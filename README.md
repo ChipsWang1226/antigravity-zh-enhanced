@@ -1,3 +1,7 @@
+<p align="center">
+  <strong>简体中文</strong> | <a href="README_EN.md">English</a>
+</p>
+
 # Google Antigravity 2.0 macOS 中文汉化与主题增强补丁 (v1.3)
 
 面向 macOS 桌面端 Google Antigravity 2.0 的开源深度融合汉化与界面增强补丁。本项目在沉淀演进的**混合模式汉化词库与动态正则**基础上，吸收并重构了开源项目 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) 与 [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) 的核心特性，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
@@ -134,7 +138,8 @@ python3 test_suite.py
 ├── test_suite.py                 # JavaScriptCore 自动化验证套件与 10,000 节点压测
 ├── LICENSE                       # MIT License
 ├── .gitignore
-└── README.md
+├── README.md                     # 中文说明文档
+└── README_EN.md                  # 英文说明文档
 ```
 
 ---
