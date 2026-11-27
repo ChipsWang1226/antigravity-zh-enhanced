@@ -52,7 +52,18 @@
 
 ## 🚀 快速开始（安装 / 更新 / 校验 / 还原）
 
-### 1. 克隆仓库并安装补丁
+### 方式一：直接交给 Antigravity 自动安装（最推荐，小白零门槛）
+
+如果你不熟悉终端命令，可以直接把本仓库链接发给 **Antigravity**，让它帮你全自动安装：
+
+```text
+请帮我下载并安装这个仓库里的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+https://github.com/ChipsWang1226/antigravity-zh-enhanced
+```
+
+> 安装完成后，按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效。
+
+### 方式二：手动克隆仓库并安装补丁
 
 ```bash
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git

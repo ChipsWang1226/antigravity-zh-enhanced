@@ -52,7 +52,18 @@ To keep core controls intuitive and protect user workspaces from accidental tran
 
 ## 🚀 Quick Start (Install / Update / Verify / Restore)
 
-### 1. Clone and Install
+### Option 1: Let Antigravity Install It Automatically (Recommended for Beginners)
+
+If you prefer not to run terminal commands manually, simply paste this repository URL into **Antigravity** and ask it to install it for you:
+
+```text
+Please clone and install the Antigravity Chinese localization & UI enhancement patch from this repository following its README:
+https://github.com/ChipsWang1226/antigravity-zh-enhanced
+```
+
+> Once installed, quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it for the patch to take full effect.
+
+### Option 2: Manual Clone & Install
 
 ```bash
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
