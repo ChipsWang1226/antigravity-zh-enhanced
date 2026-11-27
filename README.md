@@ -161,6 +161,7 @@ python3 test_suite.py
 
 - [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) — 主题配色体系、WeakMap 双语切换思路、指标胶囊、Token 统计、右键菜单与增补词库（协议见 [`upstream_chuanban/LICENSE`](upstream_chuanban/LICENSE)）
 - [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) — 常驻模型配额条与远程指标插件（协议见 [`upstream_ghang/LICENSE`](upstream_ghang/LICENSE)）
+- 同时感谢早期基础汉化词库整理者与社区贡献者们提供的灵感与基础积累（如有遗漏署名或需要补充出处，欢迎通过 Issue 联系补充）。
 
 ---
 

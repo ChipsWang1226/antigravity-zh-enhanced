@@ -161,6 +161,7 @@ Open-sourced under the [**MIT License**](LICENSE). Built with inspiration and co
 
 - [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) — Theme system, WeakMap bilingual switching, metrics pill, Token Analytics, context menu, and extended dictionary (see [`upstream_chuanban/LICENSE`](upstream_chuanban/LICENSE))
 - [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) — Persistent quota bar and remote metrics plugin (see [`upstream_ghang/LICENSE`](upstream_ghang/LICENSE))
+- Thanks also to the early base localization dictionary maintainers and community contributors whose work made this integration possible (if any attribution is missing, please feel free to open an issue).
 
 ---
 
