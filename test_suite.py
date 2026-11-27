@@ -1,0 +1,1193 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Antigravity 深度融合引擎自动化验证套件与性能基准测试 (test_suite.py)
+使用 macOS 自带 JavaScriptCore 运行完整注入脚本，检验：
+  1. JS 语法零错误
+  2. 核心 27 项混合模式断言与动态正则
+  3. 增量词条、标点/省略号/冒号归一化、日期/相对时间、模型名保留
+  4. [ EN | 中文 ] WeakMap 无损往返切换 + localStorage / ipcRenderer 双写持久化
+  5. 默认 'native' 原版外观、5 套主题秒切、独立字体混搭与模拟跨重启恢复（含旧版 ag.v10.* 键迁移）
+  6. TanStack Router 设置弹窗死锁自愈
+  7. 10,000 节点 DOM 批处理性能压测 (< 50 ms)
+"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+
+import antigravity_patcher
+
+JSC_PATH = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+
+
+def build_test_js(compiled_v10_js: str) -> str:
+    harness_head = r"""
+const window = globalThis;
+window.top = window;
+const Node = { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+const NodeFilter = {
+  SHOW_ELEMENT: 1,
+  SHOW_TEXT: 4,
+  FILTER_ACCEPT: 1,
+  FILTER_REJECT: 2,
+  FILTER_SKIP: 3
+};
+if (typeof console === 'undefined') {
+  var console = {
+    log: (...a) => print(a.join(' ')),
+    error: (...a) => print('ERR: ' + a.join(' ')),
+    warn: (...a) => print('WARN: ' + a.join(' '))
+  };
+}
+if (typeof performance === 'undefined') {
+  var performance = { now: () => Date.now() };
+}
+
+// Persistent mock storage across simulated restarts
+const __memLocalStorage = Object.create(null);
+const __memDiskStorage = Object.create(null);
+function Storage() {}
+Storage.prototype.getItem = function (k) {
+  return Object.prototype.hasOwnProperty.call(this, k) ? this[k] : null;
+};
+Storage.prototype.setItem = function (k, v) {
+  this[k] = String(v);
+};
+Storage.prototype.removeItem = function (k) {
+  delete this[k];
+};
+const localStorage = new Storage();
+window.localStorage = localStorage;
+window.Storage = Storage;
+
+let __metricsSubCalls = [];
+let __openEditorCalls = [];
+let __openBrowserCalls = [];
+let __uiLangIpcCalls = [];
+let __taQueryCalls = [];
+let __mainWorldExecCount = 0;
+let __ipcListeners = Object.create(null);
+function __emitIpc(ch, payload) {
+  const list = __ipcListeners[ch] || [];
+  for (let i = 0; i < list.length; i++) {
+    list[i]({}, payload);
+  }
+}
+const __userBundleMock = {
+  version: '__EXPECTED_BUILD_ID__',
+  enabled: true,
+  preset: 'native',
+  darkPreset: 'onyx',
+  installedLocale: 'zh-CN',
+  metricsMode: 'compact',
+  contextLimit: 256000,
+  contextLimitOverride: 0,
+  modules: {
+    i18n: true,
+    metrics: true,
+    tokenAnalytics: true,
+    contextMenu: true,
+    composerWaxSeal: true,
+    deadlockHealer: true,
+    zoomShortcuts: true,
+    customCss: true,
+    customJs: true,
+    quotaBar: true,
+    googleFonts: false,
+    coldBootHealer: false,
+    cdpAutoRelaunch: false
+  },
+  themeVars: {},
+  darkThemeVars: {},
+  customCss: '/* __AG_PLUGIN_QUOTA_BAR_START__ */\n.ag-qb-test{opacity:1;}\n/* __AG_PLUGIN_QUOTA_BAR_END__ */\n.ag-user-extra{color:red;}',
+  customJs: 'window.__ag_test_main_runs = (window.__ag_test_main_runs || 0) + 1; ctx.onCleanup(function(){ window.__ag_test_main_cleaned = (window.__ag_test_main_cleaned || 0) + 1; });',
+  customJsHash: 'hash-v1',
+  i18nOverride: { 'Custom Test Word': '测试覆盖词' },
+  installedEditors: [{ id: 'cursor', label: 'Cursor', scheme: 'cursor' }],
+  customFonts: ['LXGW WenKai'],
+  config: { enabled: true, preset: 'native', darkPreset: 'onyx' },
+  sqliteAvailable: true
+};
+
+const electron_1 = {
+  webFrame: {
+    executeJavaScript(code) {
+      __mainWorldExecCount++;
+      try {
+        return Promise.resolve(new Function(code)());
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    }
+  },
+  ipcRenderer: {
+    sendSync(ch) {
+      if (ch === 'storage:get-items-sync') return Object.assign({}, __memDiskStorage);
+      if (ch === 'v10:user-config:read-sync') return __userBundleMock;
+      return null;
+    },
+    send(ch, payload) {
+      if (ch === 'v10:metrics:subscribe') __metricsSubCalls.push(payload);
+      else if (ch === 'v10:open-in-editor') __openEditorCalls.push(payload);
+      else if (ch === 'v10:open-in-browser') __openBrowserCalls.push(payload);
+      else if (ch === 'v10:ui-lang:set') __uiLangIpcCalls.push(payload);
+    },
+    on(ch, fn) {
+      if (!__ipcListeners[ch]) __ipcListeners[ch] = [];
+      __ipcListeners[ch].push(fn);
+    },
+    removeListener(ch, fn) {
+      if (!__ipcListeners[ch]) return;
+      __ipcListeners[ch] = __ipcListeners[ch].filter(x => x !== fn);
+    },
+    invoke(ch, payload) {
+      if (ch === 'storage:update-items' && payload && typeof payload === 'object') {
+        for (const k of Object.keys(payload)) {
+          if (payload[k] === null) delete __memDiskStorage[k];
+          else __memDiskStorage[k] = payload[k];
+        }
+        return Promise.resolve();
+      }
+      if (ch === 'v10:token-analytics:query') {
+        __taQueryCalls.push(payload);
+        return Promise.resolve({ ok: true, data: { version: 1, facts: [], dailySummary: [], projects: [], conversations: {} } });
+      }
+      return Promise.resolve();
+    }
+  }
+};
+
+let __replacedUrl = null;
+window.location = {
+  protocol: 'http:',
+  hostname: '127.0.0.1',
+  href: 'http://127.0.0.1:54321/?settingsOpen=true&settingsScreen=General',
+  search: '?settingsOpen=true&settingsScreen=General',
+  origin: 'http://127.0.0.1:54321'
+};
+window.history = {
+  state: {},
+  replaceState(_s, _t, nextUrl) {
+    __replacedUrl = String(nextUrl);
+    window.location.href = __replacedUrl;
+    const qIdx = __replacedUrl.indexOf('?');
+    window.location.search = qIdx >= 0 ? __replacedUrl.slice(qIdx) : '';
+  }
+};
+if (typeof URL === 'undefined') {
+  globalThis.URL = class MockURL {
+    constructor(str) {
+      const qIdx = str.indexOf('?');
+      this.base = qIdx >= 0 ? str.slice(0, qIdx) : str;
+      const qs = qIdx >= 0 ? str.slice(qIdx + 1) : '';
+      const map = new Map();
+      if (qs) {
+        for (const part of qs.split('&')) {
+          if (!part) continue;
+          const eq = part.indexOf('=');
+          if (eq >= 0) map.set(decodeURIComponent(part.slice(0, eq)), decodeURIComponent(part.slice(eq + 1)));
+          else map.set(decodeURIComponent(part), '');
+        }
+      }
+      this.searchParams = {
+        delete: (k) => map.delete(k),
+        get: (k) => map.get(k) ?? null,
+        has: (k) => map.has(k),
+        _map: map
+      };
+    }
+    toString() {
+      const pairs = [];
+      for (const [k, v] of this.searchParams._map.entries()) {
+        pairs.push(encodeURIComponent(k) + '=' + encodeURIComponent(v));
+      }
+      return pairs.length ? this.base + '?' + pairs.join('&') : this.base;
+    }
+  };
+}
+
+const __selCache = new Map();
+function compileSelectorList(sel) {
+  let cached = __selCache.get(sel);
+  if (cached) return cached;
+  const parts = [];
+  let cur = '';
+  let br = 0, pr = 0, q = '';
+  for (let i = 0; i < sel.length; i++) {
+    const c = sel[i];
+    if (q) {
+      cur += c;
+      if (c === q && sel[i - 1] !== '\\') q = '';
+      continue;
+    }
+    if (c === '"' || c === "'") { q = c; cur += c; }
+    else if (c === '[') { br++; cur += c; }
+    else if (c === ']') { if (br > 0) br--; cur += c; }
+    else if (c === '(') { pr++; cur += c; }
+    else if (c === ')') { if (pr > 0) pr--; cur += c; }
+    else if (c === ',' && br === 0 && pr === 0) { if (cur.trim()) parts.push(cur.trim()); cur = ''; }
+    else cur += c;
+  }
+  if (cur.trim()) parts.push(cur.trim());
+
+  // Pre-compile each selector part for fast matching (mimicking native C++ fast-path)
+  const compiled = { tags: new Set(), ids: new Set(), classes: new Set(), attrs: [], complex: [] };
+  for (let i = 0; i < parts.length; i++) {
+    const p = parts[i];
+    if (p.includes(' ') || (p.includes('.') && !p.startsWith('.')) || (p.includes('[') && !p.startsWith('['))) {
+      compiled.complex.push(p);
+    } else if (p.startsWith('#')) {
+      compiled.ids.add(p.slice(1));
+    } else if (p.startsWith('.')) {
+      compiled.classes.add(p.slice(1));
+    } else if (p.startsWith('[') && p.endsWith(']')) {
+      const inner = p.slice(1, -1);
+      const mEq = inner.match(/^([A-Za-z0-9_-]+)(?:([\^*]?)=["']?([^"']*)["']?)?$/);
+      if (mEq) {
+        compiled.attrs.push({ attr: mEq[1], op: mEq[2] || (inner.includes('=') ? '=' : ''), val: mEq[3] });
+      } else {
+        compiled.complex.push(p);
+      }
+    } else {
+      compiled.tags.add(p.toLowerCase());
+    }
+  }
+  __selCache.set(sel, compiled);
+  return compiled;
+}
+
+function matchSingleSelector(el, sel) {
+  if (!el || el.nodeType !== 1 || !sel) return false;
+  const s = sel.trim();
+  if (!s) return false;
+  if (s.includes(' ') && !s.includes('[')) {
+    const parts = s.split(/\s+/);
+    if (!matchSingleSelector(el, parts[parts.length - 1])) return false;
+    let cur = el.parentElement;
+    for (let i = parts.length - 2; i >= 0; i--) {
+      while (cur && !matchSingleSelector(cur, parts[i])) cur = cur.parentElement;
+      if (!cur) return false;
+      cur = cur.parentElement;
+    }
+    return true;
+  }
+  if (s.startsWith('#')) return el.id === s.slice(1);
+  if (s.startsWith('.')) return el.classList.contains(s.slice(1));
+  if (/^[a-z0-9]+$/i.test(s)) return el.tagName.toLowerCase() === s.toLowerCase();
+  if (s.startsWith('[') && s.endsWith(']')) {
+    const inner = s.slice(1, -1);
+    const mEq = inner.match(/^([A-Za-z0-9_-]+)(?:([\^*]?)=["']?([^"']*)["']?)?$/);
+    if (!mEq) return false;
+    const attr = mEq[1];
+    const op = mEq[2] || (inner.includes('=') ? '=' : '');
+    const val = mEq[3];
+    const actual = el.getAttribute(attr);
+    if (!op && !inner.includes('=')) return actual !== null;
+    if (actual === null) return false;
+    if (op === '^') return actual.startsWith(val);
+    if (op === '*') return actual.includes(val);
+    return actual === val;
+  }
+  const mTagAttr = s.match(/^([a-z0-9]+)(\[[^\]]+\])$/i);
+  if (mTagAttr) return el.tagName.toLowerCase() === mTagAttr[1].toLowerCase() && matchSingleSelector(el, mTagAttr[2]);
+  const mTagCls = s.match(/^([a-z0-9]+)\.([A-Za-z0-9_-]+)$/i);
+  if (mTagCls) return el.tagName.toLowerCase() === mTagCls[1].toLowerCase() && el.classList.contains(mTagCls[2]);
+  return false;
+}
+
+function elMatches(el, selectorList) {
+  if (!el || el.nodeType !== 1) return false;
+  const c = compileSelectorList(selectorList);
+  if (c.tags.size > 0 && c.tags.has(el.tagName.toLowerCase())) return true;
+  if (el._hasId && c.ids.has(el.id)) return true;
+  if (el._hasClasses && c.classes.size > 0) {
+    for (const cls of c.classes) {
+      if (el.classList.contains(cls)) return true;
+    }
+  }
+  if (el._hasAttrs && c.attrs.length > 0) {
+    for (let i = 0; i < c.attrs.length; i++) {
+      const rule = c.attrs[i];
+      const actual = el.getAttribute(rule.attr);
+      if (actual === null) continue;
+      if (!rule.op) return true;
+      if (rule.op === '^' ? actual.startsWith(rule.val) : rule.op === '*' ? actual.includes(rule.val) : actual === rule.val) {
+        return true;
+      }
+    }
+  }
+  if (c.complex.length > 0 && (el._hasAttrs || el._hasClasses)) {
+    for (let i = 0; i < c.complex.length; i++) {
+      if (matchSingleSelector(el, c.complex[i])) return true;
+    }
+  }
+  return false;
+}
+
+const __idRegistry = new Map();
+const __docListeners = {};
+const __winListeners = {};
+window.addEventListener = (ev, fn) => {
+  if (!__winListeners[ev]) __winListeners[ev] = [];
+  __winListeners[ev].push(fn);
+};
+window.removeEventListener = (ev, fn) => {
+  if (!__winListeners[ev]) return;
+  __winListeners[ev] = __winListeners[ev].filter(x => x !== fn);
+};
+
+function makeEl(tag, text, opts = {}) {
+  const attrs = Object.assign({}, opts.attrs || {});
+  if (opts.role) attrs.role = opts.role;
+  if (opts.id) attrs.id = opts.id;
+  const classes = Array.isArray(opts.classes) ? opts.classes.slice() : [];
+  const listeners = {};
+  const el = {
+    nodeType: 1,
+    tagName: tag.toUpperCase(),
+    _hasAttrs: Object.keys(attrs).length > 0,
+    _hasClasses: classes.length > 0,
+    _hasId: !!attrs.id,
+    isConnected: true,
+    disabled: false,
+    value: opts.value || '',
+    selected: !!opts.selected,
+    label: opts.label || '',
+    sheet: { disabled: false },
+    isContentEditable: !!opts.editable,
+    style: {
+      length: 0,
+      setProperty() {},
+      removeProperty() {},
+      getPropertyValue() { return ''; }
+    },
+    classList: {
+      contains: c => classes.includes(c),
+      add: c => { if (!classes.includes(c)) { classes.push(c); el._hasClasses = true; } },
+      remove: c => { const i = classes.indexOf(c); if (i >= 0) classes.splice(i, 1); el._hasClasses = classes.length > 0; }
+    },
+    parentElement: opts.parent || null,
+    get parentNode() { return this.parentElement; },
+    childNodes: [],
+    get children() { return this.childNodes.filter(c => c.nodeType === 1); },
+    get firstElementChild() { return this.children[0] || null; },
+    get nextElementSibling() {
+      if (!this.parentElement) return null;
+      const sibs = this.parentElement.children;
+      const idx = sibs.indexOf(this);
+      return idx >= 0 && idx + 1 < sibs.length ? sibs[idx + 1] : null;
+    },
+    get id() { return attrs.id || ''; },
+    set id(v) { attrs.id = v; el._hasId = !!v; if (v) __idRegistry.set(v, el); },
+    get className() { return classes.join(' '); },
+    set className(v) { classes.length = 0; String(v || '').split(/\s+/).filter(Boolean).forEach(x => classes.push(x)); el._hasClasses = classes.length > 0; },
+    getAttribute: k => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+    setAttribute: (k, v) => {
+      attrs[k] = String(v);
+      el._hasAttrs = true;
+      if (k === 'id' && v) { el._hasId = true; __idRegistry.set(String(v), el); }
+    },
+    hasAttribute: k => Object.prototype.hasOwnProperty.call(attrs, k),
+    removeAttribute: k => { delete attrs[k]; el._hasAttrs = Object.keys(attrs).length > 0; },
+    getBoundingClientRect: () => ({ width: 800, height: 600, top: 0, left: 0, right: 800, bottom: 600, x: 0, y: 0 }),
+    getClientRects: () => [{ width: 800, height: 600, top: 0, left: 0, right: 800, bottom: 600 }],
+    matches: sel => elMatches(el, sel),
+    closest: sel => {
+      let cur = el;
+      while (cur) {
+        if (elMatches(cur, sel)) return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    },
+    querySelectorAll: sel => {
+      const res = [];
+      const walkAll = n => {
+        for (const c of n.childNodes) {
+          if (c.nodeType === 1) {
+            if (elMatches(c, sel)) res.push(c);
+            walkAll(c);
+          }
+        }
+      };
+      walkAll(el);
+      return res;
+    },
+    querySelector: sel => el.querySelectorAll(sel)[0] || null,
+    appendChild: ch => {
+      if (ch.parentElement) {
+        const idx = ch.parentElement.childNodes.indexOf(ch);
+        if (idx >= 0) ch.parentElement.childNodes.splice(idx, 1);
+      }
+      ch.parentElement = el;
+      el.childNodes.push(ch);
+      if (ch.id) __idRegistry.set(ch.id, ch);
+      return ch;
+    },
+    insertBefore: (ch, ref) => {
+      if (!ref) return el.appendChild(ch);
+      if (ch.parentElement) {
+        const oldIdx = ch.parentElement.childNodes.indexOf(ch);
+        if (oldIdx >= 0) ch.parentElement.childNodes.splice(oldIdx, 1);
+      }
+      ch.parentElement = el;
+      const idx = el.childNodes.indexOf(ref);
+      if (idx >= 0) el.childNodes.splice(idx, 0, ch);
+      else el.childNodes.push(ch);
+      if (ch.id) __idRegistry.set(ch.id, ch);
+      return ch;
+    },
+    remove: () => {
+      if (el.id && __idRegistry.get(el.id) === el) __idRegistry.delete(el.id);
+      if (el.parentElement) {
+        const idx = el.parentElement.childNodes.indexOf(el);
+        if (idx >= 0) el.parentElement.childNodes.splice(idx, 1);
+        el.parentElement = null;
+      }
+    },
+    addEventListener: (ev, fn) => {
+      if (!listeners[ev]) listeners[ev] = [];
+      listeners[ev].push(fn);
+    },
+    click: () => {
+      const ev = { target: el, preventDefault() {}, stopPropagation() {} };
+      if (__docListeners.click) {
+        for (const fn of __docListeners.click) fn(ev);
+      }
+      if (listeners.click) {
+        for (const fn of listeners.click) fn(ev);
+      }
+    },
+    get textContent() {
+      if (this.childNodes.length) return this.childNodes.map(c => c.nodeType === 3 ? c.nodeValue : c.textContent).join(' ');
+      return this._text || '';
+    },
+    set textContent(v) {
+      this.childNodes = [{ nodeType: 3, nodeValue: String(v), textContent: String(v), parentElement: this }];
+    }
+  };
+  if (attrs.id) __idRegistry.set(attrs.id, el);
+  if (text !== undefined && text !== null) {
+    const tn = {
+      nodeType: 3,
+      _val: String(text),
+      get nodeValue() { return this._val; },
+      set nodeValue(v) { this._val = String(v); },
+      get textContent() { return this._val; },
+      set textContent(v) { this._val = String(v); },
+      parentElement: el
+    };
+    el.childNodes.push(tn);
+  }
+  for (const ch of (opts.children || [])) {
+    el.appendChild(ch);
+  }
+  return el;
+}
+
+const headEl = makeEl('head');
+const settingsBrowser = makeEl('span', 'Browser');
+const settingsKeepInMenu = makeEl('span', 'Keep In Menu Bar');
+const settingsScreenReader = makeEl('span', 'Screen Reader Mode');
+const settingsEarlyStage = makeEl('p', 'Try out early-stage features before they ship. These may be changed or removed at any time. These features are experimental, and we make no guarantees about performance or functionality.');
+const settingsDialog = makeEl('div', null, {
+  role: 'dialog',
+  classes: ['settings-modal-container'],
+  children: [
+    makeEl('span', 'General'),
+    makeEl('span', 'Appearance'),
+    makeEl('span', 'Shortcuts'),
+    settingsBrowser,
+    settingsKeepInMenu,
+    settingsScreenReader,
+    settingsEarlyStage,
+  ]
+});
+
+const addCtxBrowser = makeEl('span', 'Browser');
+const addCtxFiles = makeEl('span', 'Files');
+const addCtxActions = makeEl('span', 'Actions');
+const addCtxPopup = makeEl('div', null, {
+  role: 'menu',
+  children: [
+    makeEl('div', 'Add Context'),
+    addCtxFiles,
+    makeEl('span', 'Folders'),
+    makeEl('span', 'Mentions'),
+    addCtxActions,
+    addCtxBrowser,
+    makeEl('span', 'Drive'),
+    makeEl('span', 'Set up'),
+  ]
+});
+
+const slashCmdPopup = makeEl('div', null, {
+  role: 'listbox',
+  children: [
+    makeEl('div', null, { role: 'option', children: [makeEl('span', 'goal'), makeEl('span', 'Run until the specified goal is completely finished.')] }),
+    makeEl('div', null, { role: 'option', children: [makeEl('span', 'deep'), makeEl('span', 'Experimental. Invoke the deep agent to plan, build, verify complex coding tasks.')] }),
+    makeEl('div', null, { role: 'option', children: [makeEl('span', 'review'), makeEl('span', 'Experimental. Invoke the review agent to audit code changes, surface bugs, and verify correctness.')] }),
+    makeEl('div', null, { role: 'option', children: [makeEl('span', 'teamwork'), makeEl('span', 'Preview the multi-agent teamwork workflow.')] }),
+    makeEl('div', null, { role: 'option', children: [makeEl('span', 'compact'), makeEl('span', 'Compact the conversation now (summarize history to free up the context window).')] }),
+    makeEl('div', null, { role: 'option', children: [makeEl('span', 'automation'), makeEl('span', 'Interactive guide to design and create a scheduled background automation. Use this skill when the user wants to create an automated or recurring scheduled task (e.g. "summarize my emails every morning", "every Monday send me a to-do list"). Also triggered by the /automation slash command.')] }),
+  ]
+});
+
+const quotaPopup = makeEl('div', null, {
+  role: 'dialog',
+  children: [
+    makeEl('span', 'Usage'),
+    makeEl('span', 'Gemini Models'),
+    makeEl('span', 'Weekly limit'),
+    makeEl('span', '5h limit'),
+    makeEl('span', 'Claude and GPT models'),
+    makeEl('span', 'Model Quota'),
+    makeEl('span', 'Resets in 2h'),
+    makeEl('span', 'Weekly limit, resets in 3d'),
+  ]
+});
+
+// Also outside popup to verify hardcoded regexes were removed
+const outsideResetsIn = makeEl('span', 'Resets in 2h');
+const outsideWeeklyReset = makeEl('span', 'Weekly limit, resets in 3d');
+
+const sandboxPopup = makeEl('div', null, {
+  role: 'menu',
+  children: [
+    makeEl('div', 'Local Permissions'),
+    makeEl('span', 'Turbo'),
+    makeEl('span', 'Run all commands without restrictions.'),
+    makeEl('span', 'Auto'),
+    makeEl('span', 'Automatically decide if commands run.'),
+    makeEl('span', 'Auto (Preview)'),
+  ]
+});
+
+const breadcrumbProject = makeEl('a', null, {
+  attrs: { 'data-testid': 'breadcrumb-segment', 'aria-label': 'Project: Settings', href: '/p/settings' },
+  children: [makeEl('span', 'Settings')]
+});
+
+const settingsTriggerBtn = makeEl('button', 'Settings', { attrs: { 'data-testid': 'settings-button' } });
+
+const sidebar = makeEl('aside', null, {
+  children: [
+    makeEl('span', 'New Conversation'),
+    makeEl('span', 'Automations'),
+    makeEl('span', 'Customizations'),
+    makeEl('span', 'Demo Workspace'),
+    makeEl('span', 'Sample App v2.1'),
+    makeEl('span', 'How To Add Skill'),
+    makeEl('span', 'Greeting And Hello'),
+    makeEl('span', 'Documents'),
+    makeEl('span', 'Downloads'),
+    makeEl('button', 'Open IDE'),
+    breadcrumbProject,
+    settingsTriggerBtn,
+  ]
+});
+
+const dynamicArea = makeEl('div', null, {
+  children: [
+    makeEl('span', 'Show 8 breakdowns'),
+    makeEl('span', 'Hide 1 breakdown'),
+    makeEl('span', '+3 attachments'),
+    makeEl('span', '(Steps 1–5)'),
+    makeEl('span', 'Agent finished: build_app'),
+    makeEl('p', 'Configure agent execution,\n  queued message delivery, and permissions.'),
+  ]
+});
+
+const v10ExtraArea = makeEl('div', null, {
+  children: [
+    makeEl('span', 'Ask /btw'),
+    makeEl('span', 'Fork in Current Workspace'),
+    makeEl('span', 'Live chat'),
+    makeEl('span', 'Workspace + Worktree'),
+    makeEl('span', 'Swarm Worker'),
+    makeEl('span', 'Google Drive'),
+    makeEl('span', 'General:'),
+    makeEl('span', '5m ago'),
+    makeEl('span', 'Updated May 1, 10:30 AM'),
+    makeEl('span', 'Thought for 12s'),
+    makeEl('span', 'Orchestrator (Neon)'),
+    makeEl('span', 'Gemini 3.8 Flash (Medium)'),
+    makeEl('button', null, { attrs: { 'aria-label': 'Select model, current: Orchestrator (Neon)' } }),
+    makeEl('span', 'Loading…'),
+    makeEl('span', 'Loading...'),
+    makeEl('span', 'Adding…'),
+    makeEl('span', 'Checking availability...'),
+    makeEl('span', 'Build on Google\u2019s developer platforms, including Android, Chrome, Gemini, and Google Cloud.'),
+    makeEl('span', 'Custom Test Word'),
+  ]
+});
+
+const quotaBarWidget = makeEl('div', null, {
+  id: 'ag-sidebar-quota-wrap',
+  attrs: { 'data-ag-quota-ui': '1' },
+  children: [makeEl('span', 'Weekly'), makeEl('span', 'Custom Test Word')]
+});
+
+const codeBlock = makeEl('code', 'Settings');
+const inputEl = makeEl('textarea', 'General', { attrs: { placeholder: 'Ask anything, @ to mention, / for actions' } });
+
+const bodyEl = makeEl('body', null, {
+  children: [
+    settingsDialog, addCtxPopup, slashCmdPopup, quotaPopup, outsideResetsIn, outsideWeeklyReset,
+    sandboxPopup, sidebar, dynamicArea, v10ExtraArea, quotaBarWidget, codeBlock, inputEl
+  ]
+});
+const root = makeEl('html', null, { children: [headEl, bodyEl] });
+
+const document = {
+  readyState: 'complete',
+  documentElement: root,
+  head: headEl,
+  body: bodyEl,
+  getElementsByTagName: tag => (tag.toLowerCase() === 'head' ? [headEl] : []),
+  getElementById: id => __idRegistry.get(id) || null,
+  querySelectorAll: sel => root.querySelectorAll(sel),
+  querySelector: sel => root.querySelectorAll(sel)[0] || null,
+  createElement: tag => makeEl(tag),
+  createElementNS: (_ns, tag) => makeEl(tag),
+  createTreeWalker: (twRoot, whatToShow, filter) => {
+    const flat = [];
+    function collect(node) {
+      for (const ch of node.childNodes) {
+        if (ch.nodeType === 1) {
+          let decision = NodeFilter.FILTER_ACCEPT;
+          if (filter && typeof filter.acceptNode === 'function') {
+            decision = filter.acceptNode(ch);
+          }
+          if (decision === NodeFilter.FILTER_REJECT) continue;
+          if (decision === NodeFilter.FILTER_ACCEPT && (whatToShow & NodeFilter.SHOW_ELEMENT)) {
+            flat.push(ch);
+          }
+          collect(ch);
+        } else if (ch.nodeType === 3 && (whatToShow & NodeFilter.SHOW_TEXT)) {
+          let decision = NodeFilter.FILTER_ACCEPT;
+          if (filter && typeof filter.acceptNode === 'function') {
+            decision = filter.acceptNode(ch);
+          }
+          if (decision === NodeFilter.FILTER_ACCEPT) flat.push(ch);
+        }
+      }
+    }
+    collect(twRoot);
+    let idx = -1;
+    const walker = {
+      currentNode: null,
+      nextNode() {
+        idx++;
+        if (idx < flat.length) {
+          walker.currentNode = flat[idx];
+          return walker.currentNode;
+        }
+        return null;
+      }
+    };
+    return walker;
+  },
+  addEventListener: (ev, fn) => {
+    if (!__docListeners[ev]) __docListeners[ev] = [];
+    __docListeners[ev].push(fn);
+  },
+  removeEventListener: (ev, fn) => {
+    if (!__docListeners[ev]) return;
+    __docListeners[ev] = __docListeners[ev].filter(x => x !== fn);
+  },
+  dispatchEvent: (ev) => {
+    if (!ev || !ev.type) return true;
+    const list = (__docListeners[ev.type] || []).slice();
+    for (let i = 0; i < list.length; i++) {
+      try { list[i](ev); } catch (e) {}
+    }
+    return true;
+  }
+};
+
+let __lastI18nObserverCb = null;
+class MutationObserver {
+  constructor(cb) {
+    this.cb = cb;
+  }
+  observe(target, opts) {
+    if (target === bodyEl && opts && opts.characterData) {
+      __lastI18nObserverCb = this.cb;
+    }
+  }
+  disconnect() {}
+}
+const __rafQueue = [];
+function requestAnimationFrame(fn) {
+  __rafQueue.push(fn);
+  return __rafQueue.length;
+}
+function cancelAnimationFrame() {}
+function flushMockRafs() {
+  let guard = 0;
+  while (__rafQueue.length > 0 && guard < 20) {
+    guard++;
+    const fn = __rafQueue.shift();
+    try { fn(); } catch (e) {}
+  }
+}
+function setTimeout(fn, _ms) { return 1; }
+function clearTimeout() {}
+function setInterval() { return 1; }
+function clearInterval() {}
+function CustomEvent(name, init) { this.type = name; this.detail = init && init.detail; }
+"""
+
+    harness_tail = r"""
+let failures = 0;
+function assertEq(name, actual, expected) {
+  if (actual !== expected) {
+    console.log('FAIL:', name, '| actual:', JSON.stringify(actual), '| expected:', JSON.stringify(expected));
+    failures++;
+  } else {
+    console.log('PASS:', name, '->', JSON.stringify(actual));
+  }
+}
+function assertTrue(name, cond) {
+  if (!cond) {
+    console.log('FAIL:', name, '| cond=false');
+    failures++;
+  } else {
+    console.log('PASS:', name, '-> true');
+  }
+}
+
+// --- 1. V9 27 Core Assertions ---
+assertEq('Patch installed marker', window.__antigravity_zh_installed, true);
+assertEq('Patch version marker', window.__antigravity_zh_patch_version, '__EXPECTED_BUILD_ID__');
+assertEq('Settings Browser -> 浏览器', settingsBrowser.childNodes[0].textContent, '浏览器');
+assertEq('Settings Keep In Menu Bar', settingsKeepInMenu.childNodes[0].textContent, '常驻顶部菜单栏');
+assertEq('Settings Screen Reader Mode', settingsScreenReader.childNodes[0].textContent, '屏幕阅读器模式');
+assertTrue('Settings Early-stage features', settingsEarlyStage.childNodes[0].textContent.startsWith('抢先体验'));
+
+assertEq('AddContext Browser translated', addCtxBrowser.childNodes[0].textContent, '浏览器');
+assertEq('AddContext Files translated', addCtxFiles.childNodes[0].textContent, '文件');
+assertEq('AddContext Actions translated', addCtxActions.childNodes[0].textContent, '快捷指令 (/)');
+
+assertEq('Quota Usage translated', quotaPopup.childNodes[0].childNodes[0].textContent, '用量');
+assertEq('Quota Weekly limit translated', quotaPopup.childNodes[2].childNodes[0].textContent, '每周限额');
+assertEq('Quota 5h limit translated', quotaPopup.childNodes[3].childNodes[0].textContent, '5 小时限额');
+assertEq('Quota Model Quota translated inside popup', quotaPopup.childNodes[5].childNodes[0].textContent, '模型基础配额');
+assertEq('Quota Resets in 2h translated inside popup', quotaPopup.childNodes[6].childNodes[0].textContent, '2 小时后重置');
+assertEq('Quota Weekly limit resets translated inside popup', quotaPopup.childNodes[7].childNodes[0].textContent, '每周限额，3 天后重置');
+assertEq('Outside Resets in 2h translated', outsideResetsIn.childNodes[0].textContent, '2 小时后重置');
+assertEq('Outside Weekly limit resets translated', outsideWeeklyReset.childNodes[0].textContent, '每周限额，3 天后重置');
+
+assertEq('Sandbox Turbo stays English', sandboxPopup.childNodes[1].childNodes[0].textContent, 'Turbo');
+assertTrue('Sandbox Turbo desc translated', sandboxPopup.childNodes[2].childNodes[0].textContent.includes('直接执行'));
+assertEq('Sandbox Auto stays English', sandboxPopup.childNodes[3].childNodes[0].textContent, 'Auto');
+assertEq('Sandbox Auto (Preview) stays English', sandboxPopup.childNodes[5].childNodes[0].textContent, 'Auto (Preview)');
+assertEq('Open IDE stays English', sidebar.childNodes[9].childNodes[0].textContent, 'Open IDE');
+assertEq('User project Demo Workspace untouched', sidebar.childNodes[3].childNodes[0].textContent, 'Demo Workspace');
+assertEq('User project Sample App v2.1 untouched', sidebar.childNodes[4].childNodes[0].textContent, 'Sample App v2.1');
+assertEq('Breadcrumb project name untouched', breadcrumbProject.childNodes[0].childNodes[0].textContent, 'Settings');
+assertEq('macOS Documents untouched', sidebar.childNodes[7].childNodes[0].textContent, 'Documents');
+assertEq('macOS Downloads untouched', sidebar.childNodes[8].childNodes[0].textContent, 'Downloads');
+
+assertEq('Show 8 breakdowns', dynamicArea.childNodes[0].childNodes[0].textContent, '展开 8 项明细');
+assertEq('Hide 1 breakdown', dynamicArea.childNodes[1].childNodes[0].textContent, '收起 1 项明细');
+assertEq('+3 attachments', dynamicArea.childNodes[2].childNodes[0].textContent, '+3 个附件');
+assertEq('(Steps 1–5)', dynamicArea.childNodes[3].childNodes[0].textContent, '（第 1–5 步）');
+assertTrue('Agent finished: build_app', dynamicArea.childNodes[4].childNodes[0].textContent.includes('build_app') && /[\u4e00-\u9fff]/.test(dynamicArea.childNodes[4].childNodes[0].textContent));
+assertTrue('Multi-line whitespace normalization', dynamicArea.childNodes[5].childNodes[0].textContent.includes('配置智能体执行'));
+
+assertEq('Code block untouched', codeBlock.childNodes[0].textContent, 'Settings');
+assertEq('Textarea value untouched', inputEl.childNodes[0].textContent, 'General');
+assertTrue('Textarea placeholder translated', inputEl.getAttribute('placeholder').includes('输入问题或任务'));
+
+// --- 2. V10 Incremental Entries, Normalization, Model Preservation ---
+assertEq('V10 Ask /btw', v10ExtraArea.childNodes[0].childNodes[0].textContent, '支线提问 (/btw)');
+assertEq('V10 Fork in Current Workspace', v10ExtraArea.childNodes[1].childNodes[0].textContent, '在当前工作区中分叉');
+assertEq('V10 Live chat (V9 preserved)', v10ExtraArea.childNodes[2].childNodes[0].textContent, '实时对话');
+assertEq('V10 Workspace + Worktree (V9 preserved)', v10ExtraArea.childNodes[3].childNodes[0].textContent, '工作区 + 工作树');
+assertEq('V10 Swarm Worker', v10ExtraArea.childNodes[4].childNodes[0].textContent, '蜂群协作者');
+assertEq('V10 Google Drive stays brand English', v10ExtraArea.childNodes[5].childNodes[0].textContent, 'Google Drive');
+assertEq('V10 Colon normalization General:', v10ExtraArea.childNodes[6].childNodes[0].textContent, '通用：');
+assertEq('V10 Relative time 5m ago (V9 style)', v10ExtraArea.childNodes[7].childNodes[0].textContent, '5m 前');
+assertEq('V10 Updated date untouched (V9 style)', v10ExtraArea.childNodes[8].childNodes[0].textContent, 'Updated May 1, 10:30 AM');
+assertEq('V10 Thought for 12s', v10ExtraArea.childNodes[9].childNodes[0].textContent, '思考了 12 秒');
+assertEq('V10 Orchestrator (Neon) preserved', v10ExtraArea.childNodes[10].childNodes[0].textContent, 'Orchestrator (Neon)');
+assertEq('V10 Gemini 3.8 Flash (Medium) preserved', v10ExtraArea.childNodes[11].childNodes[0].textContent, 'Gemini 3.8 Flash (Medium)');
+assertEq('V10 Model aria-label preserves model name', v10ExtraArea.childNodes[12].getAttribute('aria-label'), '模型，当前：Orchestrator (Neon)');
+assertEq('V10 Loading…', v10ExtraArea.childNodes[13].childNodes[0].textContent, '正在加载…');
+assertEq('V10 Loading...', v10ExtraArea.childNodes[14].childNodes[0].textContent, '正在加载...');
+assertEq('V10 Ellipsis swap Adding… -> Adding...', v10ExtraArea.childNodes[15].childNodes[0].textContent, '正在添加...');
+assertEq('V10 Ellipsis swap Checking availability... -> …', v10ExtraArea.childNodes[16].childNodes[0].textContent, '正在检查可用性…');
+assertEq('V10 Curly apostrophe normalization', v10ExtraArea.childNodes[17].childNodes[0].textContent, '基于 Google 开发者平台构建，包括 Android、Chrome、Gemini 与 Google Cloud。');
+
+// --- 3. [ EN | 中文 ] WeakMap Lossless Round-Trip & Dual Persistence ---
+window.__ag_set_ui_lang_fn('en', true);
+assertEq('Lang switch EN: data-ag-lang', document.documentElement.getAttribute('data-ag-lang'), 'en');
+assertEq('Lang switch EN: localStorage', localStorage.getItem('ag-patch-ui-lang'), 'en');
+assertEq('Lang switch EN: ipc disk storage', __memDiskStorage['ag.patch.uiLang'], 'en');
+assertEq('Lang switch EN: static text restored', settingsBrowser.childNodes[0].textContent, 'Browser');
+assertEq('Lang switch EN: dynamic regex restored', dynamicArea.childNodes[0].childNodes[0].textContent, 'Show 8 breakdowns');
+assertEq('Lang switch EN: +3 attachments restored', dynamicArea.childNodes[2].childNodes[0].textContent, '+3 attachments');
+assertEq('Lang switch EN: placeholder restored', inputEl.getAttribute('placeholder'), 'Ask anything, @ to mention, / for actions');
+assertEq('Lang switch EN: aria-label restored', v10ExtraArea.childNodes[12].getAttribute('aria-label'), 'Select model, current: Orchestrator (Neon)');
+
+window.__ag_set_ui_lang_fn('target', true);
+assertEq('Lang switch ZH: data-ag-lang', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
+assertEq('Lang switch ZH: localStorage', localStorage.getItem('ag-patch-ui-lang'), 'target');
+assertEq('Lang switch ZH: static text re-translated', settingsBrowser.childNodes[0].textContent, '浏览器');
+assertEq('Lang switch ZH: dynamic regex re-translated', dynamicArea.childNodes[0].childNodes[0].textContent, '展开 8 项明细');
+assertTrue('Lang switch ZH: placeholder re-translated', inputEl.getAttribute('placeholder').includes('输入问题或任务'));
+
+// --- 4. Default 'native' Theme & Hot-Switching ---
+const customFontsStyle = document.getElementById('ag-custom-fonts');
+const fontFacesStyle = document.getElementById('ag-font-faces');
+const uiWidgetsStyle = document.getElementById('ag-ui-widgets');
+assertEq('Default preset is native', document.documentElement.getAttribute('data-ag-preset'), 'native');
+assertEq('Default #ag-custom-fonts disabled', customFontsStyle.disabled, true);
+assertEq('Default #ag-font-faces enabled', fontFacesStyle.disabled, false);
+assertEq('Default #ag-ui-widgets enabled', uiWidgetsStyle.disabled, false);
+
+window.__ag_set_light_preset_fn('morandi', true);
+assertEq('Switch to morandi: data-ag-preset', document.documentElement.getAttribute('data-ag-preset'), 'morandi');
+assertEq('Switch to morandi: #ag-custom-fonts enabled', customFontsStyle.disabled, false);
+assertEq('Switch to morandi: localStorage', localStorage.getItem('theme-color-flavor'), 'morandi');
+assertEq('Switch to morandi: ipc disk', __memDiskStorage['ag.patch.lightPreset'], 'morandi');
+
+window.__ag_set_light_preset_fn('absolutely', true);
+assertEq('Switch to absolutely: data-ag-preset', document.documentElement.getAttribute('data-ag-preset'), 'absolutely');
+assertEq('Switch to absolutely: #ag-custom-fonts enabled', customFontsStyle.disabled, false);
+
+window.__ag_set_dark_preset_fn('claude-warm', true);
+assertEq('Switch dark to claude-warm', document.documentElement.getAttribute('data-ag-dark-preset'), 'claude-warm');
+assertEq('Switch dark to claude-warm: ipc disk', __memDiskStorage['ag.patch.darkPreset'], 'claude-warm');
+
+window.__ag_set_dark_preset_fn('onyx', true);
+assertEq('Switch dark to onyx', document.documentElement.getAttribute('data-ag-dark-preset'), 'onyx');
+
+window.__ag_set_light_preset_fn('native', true);
+assertEq('Switch back to native: data-ag-preset', document.documentElement.getAttribute('data-ag-preset'), 'native');
+assertEq('Switch back to native: #ag-custom-fonts disabled', customFontsStyle.disabled, true);
+
+// --- 4.5 Items #1, #2, #3, #5, #8 Integration & Hot-Reload ---
+const pluginWidgetsStyle = document.getElementById('ag-user-plugin-widgets');
+const userThemeCustomStyle = document.getElementById('antigravity-user-custom-style');
+assertTrue('Item #8 #ag-user-plugin-widgets exists & stays enabled in native', !!pluginWidgetsStyle && pluginWidgetsStyle.disabled === false && pluginWidgetsStyle.textContent.includes('.ag-qb-test'));
+assertTrue('Item #5 #antigravity-user-custom-style exists & follows native toggle', !!userThemeCustomStyle && userThemeCustomStyle.disabled === true && userThemeCustomStyle.textContent.includes('.ag-user-extra'));
+assertTrue('Item #2 Token Analytics CSS mounted in #ag-ui-widgets', uiWidgetsStyle.textContent.includes('ag-token-analytics-panel'));
+assertTrue('Item #3 Context Menu CSS & runtime active', uiWidgetsStyle.textContent.includes('ag-ctx-card') && uiWidgetsStyle.textContent.includes('ag-custom-context-submenu') && window.__ag_core_context_menu_active === true);
+assertEq('Item #5 Custom override translated', v10ExtraArea.childNodes[18].childNodes[0].textContent, '测试覆盖词');
+assertEq('Item #5 __ag_lookup_user_override resolves override', window.__ag_lookup_user_override('Custom Test Word'), '测试覆盖词');
+assertEq('Item #8 QuotaBar DOM untouched by i18n (Weekly)', quotaBarWidget.childNodes[0].childNodes[0].textContent, 'Weekly');
+assertEq('Item #8 QuotaBar DOM untouched by i18n (Custom Test Word)', quotaBarWidget.childNodes[1].childNodes[0].textContent, 'Custom Test Word');
+assertTrue('Item #5/#8 Main World custom.js executed via webFrame', __mainWorldExecCount >= 1 && window.__ag_test_main_runs >= 1);
+
+const testCid = '11111111-2222-3333-4444-555555555555';
+window.__agRequestMetrics(JSON.stringify([testCid]));
+assertTrue('Item #1 __agRequestMetrics forwarded to IPC', __metricsSubCalls.some(x => x.includes(testCid)));
+__emitIpc('v10:metrics:update', { cascadeId: testCid, hasData: true, dbFound: true, sig: 's1', inlineHtml: '<span>50t/s</span>', tooltipHtml: '<div>ok</div>' });
+assertTrue('Item #1 metrics update cached in __ag_metrics_by_id', !!(window.__ag_metrics_by_id && window.__ag_metrics_by_id[testCid] && window.__ag_metrics_by_id[testCid].hasData));
+
+let __taCallbackData = null;
+const __origOnTa = window.__ag_on_token_analytics;
+window.__ag_on_token_analytics = (reqId, res) => { __taCallbackData = { reqId, res }; if (typeof __origOnTa === 'function') __origOnTa(reqId, res); };
+window.__agRequestTokenAnalytics(JSON.stringify({ reqId: 'ta-test-1', maxDays: 30 }));
+assertTrue('Item #2 __agRequestTokenAnalytics forwarded to IPC', __taQueryCalls.length >= 1);
+
+window.__agOpenInEditor(JSON.stringify({ id: 'cursor', fileUrl: 'file:///tmp/a.js', line: 10 }));
+window.__agOpenInBrowser('file:///tmp/a.html');
+assertTrue('Item #3 __agOpenInEditor forwarded to IPC', __openEditorCalls.length === 1 && __openEditorCalls[0].includes('cursor'));
+assertTrue('Item #3 __agOpenInBrowser forwarded to IPC', __openBrowserCalls.length === 1 && __openBrowserCalls[0].includes('a.html'));
+
+let __langEvtCount = 0;
+document.addEventListener('__ag_v10_lang_changed', () => { __langEvtCount++; });
+window.__ag_set_ui_lang_fn('en', true);
+window.__ag_set_ui_lang_fn('target', true);
+assertTrue('Item #8/#1 uiLang toggle dispatches __ag_v10_lang_changed & notifies backend IPC', __langEvtCount >= 2 && __uiLangIpcCalls.includes('en') && __uiLangIpcCalls.includes('target'));
+
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
+  customJs: 'window.__ag_test_main_runs = (window.__ag_test_main_runs || 0) + 10;',
+  customJsHash: 'hash-v2',
+  i18nOverride: { 'Custom Test Word': '热更新覆盖词' }
+}));
+assertEq('Item #5 Hot-reload cleaned up prior custom.js & re-executed', window.__ag_test_main_cleaned >= 1 && window.__ag_test_main_runs >= 11, true);
+assertEq('Item #5 Hot-reload updated i18nOverride live', v10ExtraArea.childNodes[18].childNodes[0].textContent, '热更新覆盖词');
+
+// --- 4.6 V10.2 Decoupled Font Studio & Native PingFang SC ---
+assertTrue('V10.2 Font picker CSS mounted in permanent #ag-ui-widgets', uiWidgetsStyle.textContent.includes('.ag-font-select') && uiWidgetsStyle.textContent.includes('.ag-font-size-btn'));
+const initFontPrefs = window.__ag_get_font_prefs_fn();
+assertTrue(
+  'V10.2 Initial font prefs are all default and no override style element',
+  initFontPrefs.ui === 'default' &&
+  initFontPrefs.chat === 'default' &&
+  initFontPrefs.input === 'default' &&
+  initFontPrefs.code === 'default' &&
+  initFontPrefs.chatSize === 'default' &&
+  document.getElementById('ag-v10-font-override') === null
+);
+
+const pingfangMix = { ui: 'pingfang', chat: 'anthropic-pingfang', input: 'pingfang', code: 'sf-mono-pingfang', chatSize: '17px' };
+window.__ag_set_font_prefs_fn(pingfangMix, true);
+const fontOverrideEl = document.getElementById('ag-v10-font-override');
+assertTrue('V10.2 #ag-v10-font-override created & enabled in native mode', !!fontOverrideEl && fontOverrideEl.disabled === false);
+assertTrue(
+  'V10.2 PingFang SC + Anthropic Serif + SF Mono + 17px applied in order',
+  fontOverrideEl.textContent.includes('PingFang SC') &&
+  fontOverrideEl.textContent.includes('Anthropic Serif') &&
+  fontOverrideEl.textContent.includes('SF Mono') &&
+  fontOverrideEl.textContent.includes('17px') &&
+  fontOverrideEl.textContent.indexOf('SF Mono') > fontOverrideEl.textContent.indexOf('Anthropic Serif')
+);
+const expectedFontJson = JSON.stringify(pingfangMix);
+assertEq('Font prefs persisted to localStorage', localStorage.getItem('ag-patch-font-prefs'), expectedFontJson);
+assertEq('Font prefs persisted to Electron IPC storage', __memDiskStorage['ag.patch.fontPrefs'], expectedFontJson);
+
+window.__ag_set_light_preset_fn('morandi', true);
+assertEq('V10.2 #ag-v10-font-override stays enabled in morandi mode', document.getElementById('ag-v10-font-override').disabled, false);
+window.__ag_set_light_preset_fn('native', true);
+assertEq('V10.2 #ag-v10-font-override stays enabled back in native mode', document.getElementById('ag-v10-font-override').disabled, false);
+
+const badFontPrefs = window.__ag_set_font_prefs_fn({ ui: "custom:Bad';color:red\n}" }, false);
+const badFontCss = document.getElementById('ag-v10-font-override').textContent;
+const uiRuleLine = badFontCss.split('\n').find(line => line.includes('--font-sans:')) || '';
+assertTrue(
+  'V10.2 Custom font XSS sanitized cleanly',
+  badFontPrefs.ui === 'custom:Badcolor:red' && !badFontCss.includes("';color:red") && uiRuleLine.includes("'Badcolor:red'")
+);
+
+window.__ag_set_font_prefs_fn({ ui: 'custom:LXGW WenKai' }, false);
+assertTrue('V10.2 Valid custom font included in override CSS', document.getElementById('ag-v10-font-override').textContent.includes("'LXGW WenKai'"));
+
+const fontUiGuardEl = makeEl('div', null, {
+  attrs: { 'data-ag-font-ui': '1' },
+  children: [makeEl('span', 'Settings')]
+});
+bodyEl.appendChild(fontUiGuardEl);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [fontUiGuardEl] }]);
+flushMockRafs();
+assertEq('V10.2 [data-ag-font-ui] excluded from i18n MutationObserver', fontUiGuardEl.childNodes[0].childNodes[0].textContent, 'Settings');
+fontUiGuardEl.remove();
+
+const resetFontRes = window.__ag_reset_font_prefs_fn(true);
+assertTrue(
+  'V10.2 Reset removes #ag-v10-font-override & restores defaults',
+  document.getElementById('ag-v10-font-override') === null &&
+  resetFontRes.ui === 'default' &&
+  resetFontRes.chat === 'default' &&
+  resetFontRes.input === 'default' &&
+  resetFontRes.code === 'default' &&
+  resetFontRes.chatSize === 'default'
+);
+
+// --- 4.7 v1.3 Quota Pill Guard CSS & 2.33.0 Slash Command Localization ---
+assertTrue(
+  'v1.3 #ag-ui-widgets bundles #ag-titlebar-quota-pill guard & fill: none !important',
+  uiWidgetsStyle.textContent.includes('#ag-titlebar-quota-pill') &&
+  uiWidgetsStyle.textContent.includes('__AG_QUOTA_BAR_GUARD_START__') &&
+  uiWidgetsStyle.textContent.includes('fill: none !important')
+);
+const slashCmdExpect = [
+  ['goal', '持续运行任务，直至指定目标完全达成。'],
+  ['deep', '规划、构建与验证'],
+  ['review', '代码审查智能体'],
+  ['teamwork', '团队协作工作流'],
+  ['compact', '立即压缩当前对话'],
+  ['automation', '交互式向导']
+];
+for (let i = 0; i < slashCmdExpect.length; i++) {
+  const row = slashCmdPopup.childNodes[i];
+  const cmdName = row.childNodes[0].childNodes[0].textContent;
+  const cmdDesc = row.childNodes[1].childNodes[0].textContent;
+  assertEq('v1.3 Slash cmd name preserved: ' + slashCmdExpect[i][0], cmdName, slashCmdExpect[i][0]);
+  assertTrue('v1.3 Slash cmd desc translated: ' + slashCmdExpect[i][0], cmdDesc.includes(slashCmdExpect[i][1]));
+}
+window.__ag_set_ui_lang_fn('en', true);
+assertEq(
+  'v1.3 Slash /goal desc restored to EN on toggle',
+  slashCmdPopup.childNodes[0].childNodes[1].childNodes[0].textContent,
+  'Run until the specified goal is completely finished.'
+);
+window.__ag_set_ui_lang_fn('target', true);
+assertEq(
+  'v1.3 Slash /goal desc re-translated to ZH on toggle',
+  slashCmdPopup.childNodes[0].childNodes[1].childNodes[0].textContent,
+  '持续运行任务，直至指定目标完全达成。'
+);
+assertEq('v1.3 Add Context Browser translated', addCtxBrowser.childNodes[0].textContent, '浏览器');
+
+// Early-head DCL recovery test for detached ag-user-plugin-widgets
+document.body = null;
+__runV10BootAgain();
+const earlyPluginStyle = document.getElementById('ag-user-plugin-widgets');
+if (earlyPluginStyle) earlyPluginStyle.remove();
+assertEq('v1.3 Pre-DCL detached plugin style is temporarily null', document.getElementById('ag-user-plugin-widgets'), null);
+document.body = bodyEl;
+for (const fn of (__winListeners.DOMContentLoaded || []).slice()) {
+  try { fn(); } catch (e) {}
+}
+const recoveredPluginStyle = document.getElementById('ag-user-plugin-widgets');
+assertTrue(
+  'v1.3 DCL handler recovers detached #ag-user-plugin-widgets & keeps enabled',
+  !!recoveredPluginStyle && recoveredPluginStyle.parentElement === headEl && recoveredPluginStyle.disabled === false
+);
+window.__ag_set_ui_lang_fn('target', true);
+
+// --- 5. TanStack Router Deadlock Healer ---
+const savedBodyChildren = bodyEl.childNodes.slice();
+bodyEl.childNodes = bodyEl.childNodes.filter(c => c !== settingsDialog && c !== quotaPopup);
+settingsTriggerBtn.click();
+assertTrue('Deadlock healer cleared settingsOpen from URL', __replacedUrl && !__replacedUrl.includes('settingsOpen') && !__replacedUrl.includes('settingsScreen'));
+bodyEl.childNodes = savedBodyChildren;
+
+// --- 6. Performance Benchmark (10,000 DOM text nodes via MutationObserver + rAF flush) ---
+const benchContainer = makeEl('div');
+bodyEl.appendChild(benchContainer);
+const sampleTexts = [
+  'Hello world this is a regular English sentence in a chat message',
+  'const foo = bar(123);',
+  'Demo Workspace',
+  'Sample App v2.1',
+  'Settings',
+  'Show 42 breakdowns',
+  'Random project readme file name.md',
+  'Weekly limit',
+  'Agent finished: deploy',
+  'https://example.com/foo/bar'
+];
+const benchNodes = [];
+for (let i = 0; i < 1000; i++) {
+  for (let j = 0; j < 10; j++) {
+    const sp = makeEl('span', sampleTexts[j]);
+    benchContainer.appendChild(sp);
+    benchNodes.push(sp.childNodes[0]);
+  }
+}
+const t0 = Date.now();
+__lastI18nObserverCb([{ type: 'childList', target: benchContainer, addedNodes: benchContainer.childNodes }]);
+flushMockRafs();
+const dt = Date.now() - t0;
+console.log('BENCHMARK: 10,000 text nodes processed in ' + dt + ' ms');
+assertTrue('10,000 nodes benchmark < 50 ms (got ' + dt + ' ms)', dt < 50);
+
+// --- 7. Simulated Restart Persistence Check (New Ephemeral Port & Fresh Window State) ---
+for (const k of Object.keys(localStorage)) delete localStorage[k];
+window.__ag_persist_preset_timer = null;
+window.__ag_pending_persist_map = null;
+window.__ag_host_ui_lang = null;
+window.__ag_runtime_ui_lang = null;
+window.__ag_runtime_light_preset = null;
+window.__ag_runtime_dark_preset = null;
+window.__ag_v10_font_prefs = null;
+__memDiskStorage['ag.patch.lightPreset'] = 'morandi';
+__memDiskStorage['ag.patch.darkPreset'] = 'claude-warm';
+__memDiskStorage['ag.patch.uiLang'] = 'en';
+__memDiskStorage['ag.patch.fontPrefs'] = JSON.stringify({ ui: 'pingfang', chat: 'songti', input: 'default', code: 'menlo-pingfang', chatSize: '16px' });
+__runV10BootAgain();
+assertEq('Simulated restart restored light preset from IPC', document.documentElement.getAttribute('data-ag-preset'), 'morandi');
+assertEq('Simulated restart restored dark preset from IPC', document.documentElement.getAttribute('data-ag-dark-preset'), 'claude-warm');
+assertEq('Simulated restart restored uiLang=en from IPC', document.documentElement.getAttribute('data-ag-lang'), 'en');
+assertEq('Simulated restart kept text in EN', settingsBrowser.childNodes[0].textContent, 'Browser');
+const restoredFontStyle = document.getElementById('ag-v10-font-override');
+assertTrue(
+  'Simulated restart restored font prefs from IPC into #ag-v10-font-override',
+  !!restoredFontStyle &&
+  restoredFontStyle.disabled === false &&
+  restoredFontStyle.textContent.includes('PingFang SC') &&
+  restoredFontStyle.textContent.includes('Songti SC') &&
+  restoredFontStyle.textContent.includes('Menlo') &&
+  restoredFontStyle.textContent.includes('16px')
+);
+
+// Legacy ag.v10.* IPC keys fallback migration check
+for (const k of Object.keys(localStorage)) delete localStorage[k];
+for (const k of Object.keys(__memDiskStorage)) delete __memDiskStorage[k];
+window.__ag_persist_preset_timer = null;
+window.__ag_pending_persist_map = null;
+window.__ag_host_ui_lang = null;
+window.__ag_runtime_ui_lang = null;
+window.__ag_runtime_light_preset = null;
+window.__ag_runtime_dark_preset = null;
+window.__ag_v10_font_prefs = null;
+__memDiskStorage['ag.v10.lightPreset'] = 'absolutely';
+__memDiskStorage['ag.v10.darkPreset'] = 'onyx';
+__memDiskStorage['ag.v10.uiLang'] = 'target';
+__memDiskStorage['ag.v10.fontPrefs'] = JSON.stringify({ ui: 'pingfang', chat: 'anthropic-pingfang', input: 'default', code: 'default', chatSize: '15px' });
+__runV10BootAgain();
+assertEq('Legacy migration restored light preset', document.documentElement.getAttribute('data-ag-preset'), 'absolutely');
+assertEq('Legacy migration restored dark preset', document.documentElement.getAttribute('data-ag-dark-preset'), 'onyx');
+assertEq('Legacy migration restored uiLang=target', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
+assertEq('Legacy migration restored font prefs into ag-patch-font-prefs', JSON.parse(localStorage.getItem('ag-patch-font-prefs')).chatSize, '15px');
+assertTrue('Legacy migration applied PingFang SC + Anthropic Serif + 15px', (document.getElementById('ag-v10-font-override')?.textContent || '').includes('15px'));
+
+if (failures > 0) {
+  console.log('TOTAL FAILURES:', failures);
+  throw new Error('Patch Test suite failed with ' + failures + ' failures');
+} else {
+  console.log('ALL PATCH SUITE ASSERTIONS PASSED 100%! (__EXPECTED_DISPLAY__)');
+}
+"""
+
+    harness_head = harness_head.replace("__EXPECTED_BUILD_ID__", antigravity_patcher.PATCH_BUILD_ID)
+    harness_tail = (
+        harness_tail
+        .replace("__EXPECTED_BUILD_ID__", antigravity_patcher.PATCH_BUILD_ID)
+        .replace("__EXPECTED_DISPLAY__", antigravity_patcher.PATCH_DISPLAY)
+    )
+
+    # Wrap compiled patch script so we can also invoke it a second time for simulated restart check!
+    wrapped_v10 = (
+        "function __runV10BootAgain() {\n"
+        + compiled_v10_js
+        + "\n}\n__runV10BootAgain();\n"
+    )
+    return harness_head + "\n" + wrapped_v10 + "\n" + harness_tail
+
+
+def main():
+    if not os.path.exists(JSC_PATH):
+        print(f"❌ 找不到 JavaScriptCore: {JSC_PATH}")
+        sys.exit(1)
+
+    qb_js_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_ghang", "quota-bar.js")
+    with open(qb_js_path, "r", encoding="utf-8") as f:
+        hardened_qb_js = antigravity_patcher.harden_quota_bar_js(f.read())
+    for needle in (
+        "svg.setAttribute('fill', 'none')",
+        "track.setAttribute('fill', 'none')",
+        "arc.setAttribute('fill', 'none')",
+    ):
+        assert needle in hardened_qb_js, f"harden_quota_bar_js 缺少 {needle}"
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf_qb:
+        tf_qb.write(f"new Function('ctx', {json.dumps(hardened_qb_js)}); print('QB_HARDEN_SYNTAX_OK');")
+        tmp_qb_path = tf_qb.name
+    try:
+        res_qb = subprocess.run([JSC_PATH, tmp_qb_path], capture_output=True, text=True)
+        print(res_qb.stdout.strip())
+        if res_qb.returncode != 0 or "QB_HARDEN_SYNTAX_OK" not in res_qb.stdout:
+            print("❌ harden_quota_bar_js JSC 校验失败:", res_qb.stderr)
+            sys.exit(1)
+    finally:
+        os.unlink(tmp_qb_path)
+
+    compiled_js = antigravity_patcher.generate_injection_script()
+    full_test_js = build_test_js(compiled_js)
+
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+        tf.write(full_test_js)
+        tmp_path = tf.name
+
+    try:
+        res = subprocess.run([JSC_PATH, tmp_path], capture_output=True, text=True)
+        print(res.stdout)
+        if res.stderr:
+            print("STDERR:", res.stderr)
+        sys.exit(res.returncode)
+    finally:
+        os.unlink(tmp_path)
+
+
+if __name__ == "__main__":
+    main()

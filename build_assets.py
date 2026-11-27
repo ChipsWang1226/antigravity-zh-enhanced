@@ -1,0 +1,3375 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Google Antigravity 2.0 桌面端深度融合资源构建脚本 (build_assets.py)
+================================================================================
+读取：
+  1. 版本单一数据源 (version.json，当前每代递增 +0.1)
+  2. 仓库内基础混合模式词库与动态正则 (data/base_dictionary.json, data/base_regex.json)
+  3. 上游 chuanban-antigravity-theme-patch 快照 (upstream_chuanban/)
+
+产出到 assets/：
+  - dictionary.json          : 核心混合词库 + 经严格豁免审计的船板增量 + 2.33+ 斜杠命令补全 (3,865 条)
+  - dynamic_regex.json       : 434 条首字符分桶安全动态正则模板
+  - theme.css                : 裁剪后保留三段式拆分标记的样式表
+  - patch_backend.js         : 零 CDP 主进程只读 SQLite / 热更新 IPC 后端模块
+  - runtime_template.js      : 去守护进程化 + 深度融合运行时引擎模板 (预留 __AG_PATCH_BOOT_PAYLOAD__)
+================================================================================
+"""
+
+import argparse
+import importlib.util
+import json
+import os
+import re
+import subprocess
+import sys
+
+import antigravity_patcher
+
+WORKSPACE_DIR = os.path.dirname(os.path.abspath(__file__))
+VERSION_PATH = os.path.join(WORKSPACE_DIR, "version.json")
+
+
+def load_version_info() -> dict:
+    with open(VERSION_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+VERSION_INFO = load_version_info()
+PATCH_VERSION = VERSION_INFO["version"]
+PATCH_DISPLAY = VERSION_INFO["display"]
+PATCH_BUILD_ID = VERSION_INFO["buildId"]
+
+DATA_DIR = os.path.join(WORKSPACE_DIR, "data")
+BASE_DICT_PATH = os.path.join(DATA_DIR, "base_dictionary.json")
+BASE_REGEX_PATH = os.path.join(DATA_DIR, "base_regex.json")
+UPSTREAM_DIR = os.path.join(WORKSPACE_DIR, "upstream_chuanban")
+UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
+ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
+JSC_PATH = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+
+# 严格英文豁免黑名单（大小写不敏感，含标点剥离变体拦截）
+STRICT_EXEMPT_KEYS = {
+    # 沙盒权限按钮
+    "Turbo",
+    "Auto",
+    "Auto (Preview)",
+    # 顶部操作按钮
+    "Open IDE",
+    # 品牌条目（Add Context 菜单词条与模型配额弹窗词条已放开汉化）
+    "Drive",
+    "Google Drive",
+    # macOS 系统目录与易误伤单体词 / 型号 / 品牌词
+    "Documents",
+    "Downloads",
+    "Desktop",
+    "Pictures",
+    "Music",
+    "Movies",
+    "Applications",
+    "Library",
+    "Public",
+    "Source",
+    "This",
+    "Hub",
+    "Icon",
+    "Layout",
+    "Image",
+    "Text",
+    "User",
+    "Video",
+    "Flash",
+    "Flash Lite",
+    "Pro",
+    "PID",
+    "Radar",
+    "Readme",
+    "Project 4K",
+    "including",
+    "and select",
+    "Max",
+    "Tab",
+    "Extra",
+    "Extra High",
+    "Minimal",
+    "XHigh",
+    "Low",
+    "Medium",
+    "High",
+    "Fast",
+    "Timed",
+    "Follow",
+    "Orchestrator",
+    "Orchestrator (Argon)",
+    "Orchestrator (Carbon)",
+    "Orchestrator (Hydrogen)",
+    "Orchestrator (Neon)",
+    "Google Chat",
+    "Google Chrome",
+    "Google Docs",
+    "Google Sheets",
+    "Google Slides",
+    "Finder",
+    "Jetski",
+    "Antigravity",
+    "Google",
+    "Gemini",
+    "Claude",
+    "GPT",
+    "OpenAI",
+    "Anthropic",
+    "GitHub",
+    "GitLab",
+    "Bitbucket",
+    "Jira",
+    "Confluence",
+    "Linear",
+    "Notion",
+    "Figma",
+    "Canva",
+}
+STRICT_EXEMPT_LOWER = {k.lower() for k in STRICT_EXEMPT_KEYS}
+BAD_TRANSLATION_SUBSTRINGS = ("极速免审核", "急速免审核")
+
+# Antigravity 2.33.0+ 新增/改版内置斜杠命令与内置技能说明补全（确保 `/` 菜单无英文遗漏）
+SUPPLEMENTAL_PATCH_DICT = {
+    # 内置斜杠命令（实机提取自 language_server）
+    "Run until the specified goal is completely finished.": "持续运行任务，直至指定目标完全达成。",
+    "Preview the multi-agent teamwork workflow.": "预览多智能体团队协作工作流。",
+    "Experimental. Invoke the deep agent to plan, build, verify complex coding tasks.": "实验性功能。唤起深度智能体进行复杂编程任务的规划、构建与验证。",
+    "Invoke the deep agent to plan, build, verify complex coding tasks.": "唤起深度智能体进行复杂编程任务的规划、构建与验证。",
+    "Experimental. Invoke the review agent to audit code changes, surface bugs, and verify correctness.": "实验性功能。唤起代码审查智能体审计代码变更、排查缺陷并验证正确性。",
+    "Invoke the review agent to audit code changes, surface bugs, and verify correctness.": "唤起代码审查智能体审计代码变更、排查缺陷并验证正确性。",
+    "[Teamfood] Invoke a browser with computer-use tools only with experimental model.": "[内部测试] 使用实验性模型唤起仅含视觉操控工具的浏览器智能体。",
+    "Invoke a browser with computer-use tools only with experimental model.": "使用实验性模型唤起仅含视觉操控工具的浏览器智能体。",
+    # 内置技能斜杠命令（实机提取自 ~/.gemini/antigravity/builtin/skills/*/SKILL.md）
+    "Interactive guide to design and create a scheduled background automation. Use this skill when the user wants to create an automated or recurring scheduled task (e.g. \"summarize my emails every morning\", \"every Monday send me a to-do list\"). Also triggered by the /automation slash command.": "交互式向导：设计并创建定时后台自动化任务。适用于自动或周期性任务（如每日邮件摘要、每周待办清单），亦可通过 /automation 触发。",
+    "How to manage and create plugins — namespaced bundles of skills, agents, rules, MCP servers and hooks that install, enable and disable as a single unit. Use this skill when the user wants to enable, disable, install or uninstall a plugin, when they want to create a new plugin, or when a new customization should be packaged into a plugin rather than left loose. Also triggered by the /plugin slash command. Don't use for the underlying customization system itself — discovery roots, loading priority, or authoring a standalone skill, agent, rule, hook or MCP server outside a plugin; see the customizations guide skill for those.": "管理和创建插件（集技能、智能体、规则、MCP 服务器与钩子于一体的可统一启停扩展包）。适用于安装、启用、禁用、卸载或新建插件，亦可通过 /plugin 触发。",
+    "How to manage and create plugins — namespaced bundles of skills, agents, rules, MCP servers and hooks that install, enable and disable as a single unit.": "管理和创建插件（集技能、智能体、规则、MCP 服务器与钩子于一体的可统一启停扩展包）。",
+    "(Preview & Quota Heavy) Run a swarm: several agents working in parallel on one task, each in its own conversation, collaborating through a shared message board. Use when the work splits into pieces that can be done at the same time, or when a second pair of eyes should check the first pair's work.": "（预览版 · 较耗配额）运行蜂群协作：多个智能体在各自对话中并行处理同一任务，并通过共享消息板协同配合与交叉核验。",
+    "(Preview & Quota Heavy) Run a swarm: several agents working in parallel on one task, each in its own conversation, collaborating through a shared message board.": "（预览版 · 较耗配额）运行蜂群协作：多个智能体在各自对话中并行处理同一任务，并通过共享消息板协同配合。",
+    "How to write and run a dynamic workflow script with the `run_workflow` tool: a Python script that orchestrates many agents with `agent`, `parallel`, `pipeline`, and `phase`. Use when a task splits into many independent or staged pieces of agent work (fan out over files, modules, bugs, or review angles, then aggregate), or when the user asks for a workflow. Don't use for a single delegated task (use a subagent) or for legacy workflow files (see migrate-workflows).": "使用 `run_workflow` 工具编写并运行动态 Python 工作流脚本，通过并行/流水线编排多个智能体处理批量或分阶段任务。",
+    "How to write and run a dynamic workflow script with the `run_workflow` tool: a Python script that orchestrates many agents with `agent`, `parallel`, `pipeline`, and `phase`.": "使用 `run_workflow` 工具编写并运行动态 Python 工作流脚本，编排多个智能体并行或分阶段协同。",
+    "Automatically migrate legacy workflows to modern skills across global and workspace configurations. Scans for existing workflows, creates target SKILL.md files, and safely archives old workflow files.": "将全局与工作区配置中的旧版工作流自动迁移为现代技能：扫描现有工作流，生成 SKILL.md 并安全归档旧文件。",
+    "Automatically migrate legacy workflows to modern skills across global and workspace configurations.": "将全局与工作区配置中的旧版工作流自动迁移为现代技能。",
+    "Migrates the user's MCP servers, skills, slash commands, subagents, and instruction files from other coding agents (Claude Code, Codex, Cursor, Gemini CLI) into one new Antigravity plugin. Use when the user wants to bring over, import, or migrate their setup or config from another agent or tool. Don't use for installing Marketplace plugins or authoring a new plugin from scratch (use the plugin skill).": "将其他编程智能体（Claude Code、Codex、Cursor、Gemini CLI）的 MCP 服务器、技能、斜杠命令、子智能体与指令文件一键迁移为 Antigravity 插件。",
+    "Migrates the user's MCP servers, skills, slash commands, subagents, and instruction files from other coding agents (Claude Code, Codex, Cursor, Gemini CLI) into one new Antigravity plugin.": "将 Claude Code、Codex、Cursor、Gemini CLI 等工具的配置一键迁移为 Antigravity 插件。",
+    "Comprehensive guide and reference for the Antigravity Customization System. Use to explain how customizations work, their loading priority, discovery mechanisms, and to guide the creation of skills, rules, plugins, hooks, and MCP servers.": "Antigravity 自定义系统完整指南与参考，详解加载优先级、发现机制，并指导创建技能、规则、插件、钩子与 MCP 服务器。",
+    "Comprehensive guide and reference for the Antigravity Customization System.": "Antigravity 自定义系统完整指南与参考。",
+    "Provides a comprehensive guide, quick reference, and sitemap for Google Antigravity (AGY), including the Antigravity CLI (agy), Antigravity 2.0, Antigravity IDE, Python SDK, slash commands, keybindings, and customizations (skills, rules, MCP, sidecars). Activate this skill when the user asks questions about how to use, configure, or customize Antigravity, AGY, the agy CLI, the Antigravity IDE, or Antigravity 2.0.": "提供 Google Antigravity (AGY) 全面指南与速查手册，涵盖 CLI、桌面端、IDE、Python SDK、斜杠命令、快捷键与自定义扩展。",
+    "Provides a comprehensive guide, quick reference, and sitemap for Google Antigravity (AGY), including the Antigravity CLI (agy), Antigravity 2.0, Antigravity IDE, Python SDK, slash commands, keybindings, and customizations (skills, rules, MCP, sidecars).": "提供 Google Antigravity (AGY) 全面使用指南、速查参考与功能导航。",
+    "How to render rich interactive HTML widgets inline in the chat or as standalone artifacts. Use this skill when you want to show the user diagrams, data visualizations, interactive controls, educational walkthroughs, or any rich visual content beyond plain text and markdown.": "在对话内联或独立产物中渲染交互式 HTML 富组件，适用于图表、数据可视化、交互控件与教学演示。",
+    "How to render rich interactive HTML widgets inline in the chat or as standalone artifacts.": "在对话内联或独立产物中渲染交互式 HTML 富组件。",
+    "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar. Use when adding a UI to an MCP tool, building or theming the app itself, packaging it as a plugin, or debugging an app that doesn't render or behave as expected.": "为 Antigravity 构建、打包和调试 MCP 应用，将 MCP 工具结果渲染为对话内、侧边栏或全页交互式界面。",
+    "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar.": "为 Antigravity 构建、打包和调试可渲染交互界面的 MCP 应用。",
+    "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": "GitHub 交互规范指南：在受限环境下命令失败时按规范向用户申请权限。",
+}
+
+
+def load_v9_module(v9_path: str):
+    if not os.path.exists(v9_path):
+        raise FileNotFoundError(f"找不到 V9 补丁文件: {v9_path}")
+    spec = importlib.util.spec_from_file_location("v9_patcher", v9_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"无法加载模块: {v9_path}")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def load_base_sources(v9_path: str = None):
+    if v9_path:
+        v9 = load_v9_module(v9_path)
+        return dict(v9.SYSTEM_DICTIONARY), list(v9.DYNAMIC_REGEX_PATTERNS)
+    for p in (BASE_DICT_PATH, BASE_REGEX_PATH):
+        if not os.path.exists(p):
+            raise FileNotFoundError(f"找不到基础词库/正则数据文件: {p}")
+    with open(BASE_DICT_PATH, "r", encoding="utf-8") as f:
+        base_dict = json.load(f)
+    with open(BASE_REGEX_PATH, "r", encoding="utf-8") as f:
+        base_regex = json.load(f)
+    return dict(base_dict), list(base_regex)
+
+
+def is_strict_exempt(key: str) -> bool:
+    if not key:
+        return True
+    k_norm = key.replace("\u2019", "'").replace("\u2018", "'").strip()
+    k_bare = k_norm.rstrip(".:…").strip()
+    candidates = (key.strip().lower(), k_norm.lower(), k_bare.lower())
+    return any(c in STRICT_EXEMPT_LOWER for c in candidates if c)
+
+
+def is_valid_translation(val: object) -> bool:
+    if not isinstance(val, str) or not val.strip():
+        return False
+    return not any(bad in val for bad in BAD_TRANSLATION_SUBSTRINGS)
+
+
+def must_replace(src: str, old: str, new: str, label: str) -> str:
+    count = src.count(old)
+    if count != 1:
+        raise RuntimeError(f"[build_runtime_template] 锚点 '{label}' 匹配次数={count} (期望=1)")
+    return src.replace(old, new, 1)
+
+
+def remove_block(src: str, start_marker: str, end_marker: str, include_end: bool, label: str) -> str:
+    s_idx = src.find(start_marker)
+    if s_idx == -1:
+        raise RuntimeError(f"[build_runtime_template] 找不到起始标记 '{label}': {start_marker[:60]!r}")
+    e_idx = src.find(end_marker, s_idx + len(start_marker))
+    if e_idx == -1:
+        raise RuntimeError(f"[build_runtime_template] 找不到结束标记 '{label}': {end_marker[:60]!r}")
+    if include_end:
+        e_idx += len(end_marker)
+    return src[:s_idx] + src[e_idx:]
+
+
+def extract_block(src: str, start_marker: str, end_marker: str, include_end: bool, label: str) -> str:
+    s_idx = src.find(start_marker)
+    if s_idx == -1:
+        raise RuntimeError(f"[extract_block] 找不到起始标记 '{label}': {start_marker[:60]!r}")
+    e_idx = src.find(end_marker, s_idx + len(start_marker))
+    if e_idx == -1:
+        raise RuntimeError(f"[extract_block] 找不到结束标记 '{label}': {end_marker[:60]!r}")
+    if include_end:
+        e_idx += len(end_marker)
+    return src[s_idx:e_idx]
+
+
+def copy_full_theme_css() -> int:
+    src_css = os.path.join(UPSTREAM_DIR, "theme.css")
+    dst_css = os.path.join(ASSETS_DIR, "theme.css")
+    with open(src_css, "r", encoding="utf-8") as f:
+        css_text = f.read()
+
+    for marker in (
+        "/* __AG_THEME_RULES_START__ */",
+        "/* __AG_WIDGETS_CSS_START__ */",
+        "/* __AG_TOKEN_ANALYTICS_CSS_START__ */",
+        "/* __AG_CONTEXT_MENU_CSS_START__ */",
+    ):
+        assert marker in css_text, f"upstream theme.css 缺少 {marker}"
+
+    v10_font_picker_css = """
+/* __AG_V10_FONT_PICKER_CSS_START__ */
+.ag-font-section-header {
+  border-top: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 9%, transparent);
+  margin-top: 2px;
+  padding-top: 10px !important;
+}
+.ag-font-section-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground, #1f2328);
+}
+.ag-font-section-sub {
+  font-size: 11px;
+  color: var(--muted-foreground, #6e7781);
+}
+.ag-font-reset-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 14%, transparent);
+  background: color-mix(in srgb, var(--foreground, #1f2328) 4%, transparent);
+  color: var(--foreground, #1f2328);
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+.ag-font-reset-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent);
+}
+.ag-font-reset-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.ag-font-row-label {
+  font-size: 13px;
+  color: var(--foreground, #1f2328);
+}
+.ag-font-select {
+  color-scheme: light;
+  min-width: 184px;
+  max-width: 230px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 28px;
+  color: var(--foreground, #1f2328);
+  background-color: var(--background, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 16%, transparent);
+  outline: none;
+  cursor: pointer;
+}
+.ag-font-select:hover {
+  border-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent);
+}
+.ag-font-select:focus-visible {
+  border-color: var(--primary, #0969da);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #0969da) 20%, transparent);
+}
+.ag-font-size-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--foreground, #1f2328) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent);
+}
+.ag-font-size-btn {
+  min-width: 30px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground, #6e7781);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.ag-font-size-btn:hover {
+  color: var(--foreground, #1f2328);
+}
+.ag-font-size-btn[data-active="true"] {
+  background: var(--background, #ffffff);
+  color: var(--foreground, #1f2328);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-section-header {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-select {
+  color-scheme: dark;
+  color: var(--foreground, #e6edf3);
+  background-color: var(--card, #1e2127);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-select option,
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-select optgroup {
+  background-color: var(--card, #1e2127);
+  color: var(--foreground, #e6edf3);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-reset-btn {
+  color: var(--foreground, #e6edf3);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-size-group {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-size-btn[data-active="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+/* __AG_V10_FONT_PICKER_CSS_END__ */
+"""
+    css_text = css_text.rstrip() + "\n" + v10_font_picker_css.lstrip()
+
+    qb_css_path = os.path.join(UPSTREAM_GHANG_DIR, "quota-bar.css")
+    assert os.path.exists(qb_css_path), f"upstream_ghang 缺少 {qb_css_path}"
+    with open(qb_css_path, "r", encoding="utf-8") as f:
+        qb_raw_css = f.read().strip()
+    bundled_qb_css = (
+        "/* __AG_BUNDLED_QUOTA_BAR_CSS_START__ */\n"
+        + qb_raw_css
+        + "\n/* __AG_BUNDLED_QUOTA_BAR_CSS_END__ */\n"
+    )
+    bundled_qb_css = antigravity_patcher.harden_quota_bar_css(bundled_qb_css)
+    css_text = css_text.rstrip() + "\n" + bundled_qb_css
+
+    with open(dst_css, "w", encoding="utf-8") as f:
+        f.write(css_text)
+    return len(css_text)
+
+
+def build_backend_module() -> int:
+    """从上游 daemon.mjs 提取零 CDP 只读 SQLite 指标 / Token 统计 / 外置编辑器 / patch_user 热更新逻辑，构建 CommonJS 主进程模块 assets/patch_backend.js。"""
+    src_path = os.path.join(UPSTREAM_DIR, "daemon.mjs")
+    dst_path = os.path.join(ASSETS_DIR, "patch_backend.js")
+    if not os.path.exists(src_path):
+        raise FileNotFoundError(f"缺少上游 daemon.mjs: {src_path}")
+
+    with open(src_path, "r", encoding="utf-8") as f:
+        dm = f.read()
+
+    helpers_slice = extract_block(
+        dm,
+        "function readJsonSafe(",
+        "const wslDirsCache = new Map();",
+        include_end=False,
+        label="daemon-helpers",
+    )
+    caches_slice = extract_block(
+        dm,
+        "function setMetricsCache(",
+        "const HOST_CONFIG_PATH =",
+        include_end=False,
+        label="daemon-caches-and-activeConfig",
+    )
+    editors_slice = extract_block(
+        dm,
+        "const BROWSER_PREVIEW_EXT_WHITELIST_RE =",
+        "function readHostThemeMode()",
+        include_end=False,
+        label="daemon-external-editors",
+    )
+    metrics_and_ta_slice = extract_block(
+        dm,
+        "// ============================================================================\n// 4. SQLite + Protobuf 实时会话指标解析器",
+        "// ============================================================================\n// 5. CDP 目标发现、WebSocket 会话挂载与热更新推送",
+        include_end=False,
+        label="daemon-section-4-and-4.5",
+    )
+    cm_helpers_slice = extract_block(
+        dm,
+        "const CASCADE_UUID_RE = /^[0-9a-f]{8}",
+        "const PRELOAD_CM_HOOK_REV =",
+        include_end=False,
+        label="daemon-cm-helpers",
+    )
+
+    backend_header = """'use strict';
+/**
+ * Antigravity __PATCH_DISPLAY__ 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
+ * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { performance } = require('node:perf_hooks');
+const { execFile, spawnSync } = require('node:child_process');
+const { pathToFileURL, fileURLToPath } = require('node:url');
+
+let DatabaseSync = null;
+try {
+  const sqliteMod = require('node:sqlite');
+  if (sqliteMod && typeof sqliteMod.DatabaseSync === 'function') {
+    DatabaseSync = sqliteMod.DatabaseSync;
+  }
+} catch (e) {
+  DatabaseSync = null;
+}
+
+const GEMINI_DIR = path.join(os.homedir(), '.gemini', 'antigravity');
+const USER_DIR = path.join(GEMINI_DIR, 'patch_user');
+const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
+const BASE_VERSION = '__PATCH_BUILD_ID__';
+const SAFE_MODE = false;
+const RUN_ONCE = false;
+let daemonExiting = false;
+
+let metricsConfigEpoch = 0;
+const metricsCache = new Map();
+const lastBestEffortPayloadCache = new Map();
+const incrementalMetricsMap = new Map();
+const tokenAnalyticsDbCache = new Map();
+const tokenAnalyticsSummariesCache = new Map();
+let lastTokenAnalyticsAccessMs = 0;
+let tokenAnalyticsDiskLoaded = false;
+let tokenAnalyticsPersistTimer = null;
+let tokenAnalyticsWarmupTimer = null;
+let tokenAnalyticsBgAbort = false;
+let tokenAnalyticsFgAbortSeq = 0;
+let inFlightBgWarmupPromise = null;
+let tokenAnalyticsLastJsonCache = { dataRef: null, jsonStr: '' };
+let inFlightTokenAnalyticsPromise = null;
+let inFlightTokenAnalyticsKey = '';
+const MAX_METRICS_CACHE_SIZE = 30;
+
+const wslDirsCache = new Map();
+let cachedRegWslDistros = { distros: [], probedAt: 0, promise: null };
+let cachedRunningWslDistros = { ok: false, distros: new Set(), probedAt: 0, promise: null };
+let wslUncBackoffUntil = 0;
+
+function markUncSlowIfExceeded() {
+  return false;
+}
+function ensureWin32WslProbesWarmAsync() {
+  return Promise.resolve({ ok: true });
+}
+function resolveWin32WslConversationsDirs() {
+  return [];
+}
+function resolveRunningWslDistros() {
+  return cachedRunningWslDistros;
+}
+function resolveWslDistrosFromRegistry() {
+  return [];
+}
+function sleepSync(ms) {
+  const n = Number(ms) || 0;
+  if (n <= 0) return;
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, n);
+  } catch {}
+}
+function atomicWriteTextFileSync(tmpPath, targetPath, content) {
+  fs.writeFileSync(tmpPath, content, 'utf8');
+  fs.renameSync(tmpPath, targetPath);
+}
+
+const LOCAL_ENDPOINT = {
+  channel: 'stable',
+  portFile: path.join(os.homedir(), 'Library', 'Application Support', 'Antigravity', 'DevToolsActivePort'),
+  geminiSubDir: '.gemini/antigravity',
+  explicitConvDir: false,
+  conversationsDir: path.join(GEMINI_DIR, 'conversations')
+};
+"""
+
+    backend_footer = """
+let uiLangOverride = null; // null | 'en' | 'target'
+let lastBundleDigest = '';
+let cachedCustomFonts = { sig: '', probedAt: 0, list: [] };
+
+const BUILTIN_FONT_PREFIX_RE = /^(?:Anthropic|Sarasa|PingFang|Hiragino|Heiti|Songti|Kaiti|Menlo|Monaco|SF Mono|Google Sans)/i;
+
+function readTtfFamilyName(filePath) {
+  try {
+    const st = fs.statSync(filePath, { throwIfNoEntry: false });
+    if (!st || !st.isFile() || st.size < 64) return '';
+    const readSize = Math.min(st.size, 262144);
+    const fd = fs.openSync(filePath, 'r');
+    const buf = Buffer.allocUnsafe(readSize);
+    let bytesRead = 0;
+    try {
+      bytesRead = fs.readSync(fd, buf, 0, readSize, 0);
+    } finally {
+      fs.closeSync(fd);
+    }
+    if (bytesRead < 32) return '';
+
+    let sfntOff = 0;
+    const tag4 = buf.toString('ascii', 0, 4);
+    if (tag4 === 'ttcf' && bytesRead >= 16) {
+      const numFonts = buf.readUInt32BE(8);
+      if (numFonts > 0) sfntOff = buf.readUInt32BE(12);
+    }
+    if (sfntOff + 12 > bytesRead) return '';
+    const numTables = buf.readUInt16BE(sfntOff + 4);
+    let nameOff = 0;
+    let nameLen = 0;
+    for (let i = 0; i < numTables; i++) {
+      const rec = sfntOff + 12 + i * 16;
+      if (rec + 16 > bytesRead) break;
+      if (buf.toString('ascii', rec, rec + 4) === 'name') {
+        nameOff = buf.readUInt32BE(rec + 8);
+        nameLen = buf.readUInt32BE(rec + 12);
+        break;
+      }
+    }
+    if (!nameOff || nameOff + 6 > bytesRead) return '';
+    const count = buf.readUInt16BE(nameOff + 2);
+    const stringOff = buf.readUInt16BE(nameOff + 4);
+    const storageBase = nameOff + stringOff;
+    let pref16 = '';
+    let pref1 = '';
+    for (let i = 0; i < count; i++) {
+      const rec = nameOff + 6 + i * 12;
+      if (rec + 12 > bytesRead) break;
+      const platformID = buf.readUInt16BE(rec);
+      const nameID = buf.readUInt16BE(rec + 6);
+      if (nameID !== 1 && nameID !== 16) continue;
+      const strLen = buf.readUInt16BE(rec + 8);
+      const strRel = buf.readUInt16BE(rec + 10);
+      const absStart = storageBase + strRel;
+      if (strLen <= 0 || absStart + strLen > bytesRead || (nameLen > 0 && strRel + strLen > nameLen + 64)) continue;
+      let decoded = '';
+      if (platformID === 3 || platformID === 0) {
+        const slice = buf.subarray(absStart, absStart + strLen);
+        const swapped = Buffer.allocUnsafe(slice.length - (slice.length % 2));
+        for (let b = 0; b + 1 < slice.length; b += 2) {
+          swapped[b] = slice[b + 1];
+          swapped[b + 1] = slice[b];
+        }
+        decoded = swapped.toString('utf16le');
+      } else if (platformID === 1) {
+        decoded = buf.subarray(absStart, absStart + strLen).toString('utf8');
+      }
+      decoded = decoded.replace(/['"\\\\;\\r\\n{}\\u0000]/g, '').trim();
+      if (!decoded) continue;
+      if (nameID === 16) {
+        pref16 = decoded;
+        if (platformID === 3) break;
+      } else if (!pref1 || platformID === 3) {
+        pref1 = decoded;
+      }
+    }
+    return pref16 || pref1;
+  } catch {
+    return '';
+  }
+}
+
+function detectCustomUserFonts() {
+  const dirs = [path.join(os.homedir(), 'Library', 'Fonts'), '/Library/Fonts'];
+  const sig = dirs.map(getFileMtimeSig).join('|');
+  const now = Date.now();
+  if (cachedCustomFonts.sig === sig && now - cachedCustomFonts.probedAt < 60000) {
+    return cachedCustomFonts.list;
+  }
+  const seen = new Set();
+  const out = [];
+  for (const dir of dirs) {
+    let entries = [];
+    try {
+      if (!fs.existsSync(dir)) continue;
+      entries = fs.readdirSync(dir);
+    } catch {
+      continue;
+    }
+    for (const fn of entries) {
+      if (!/\.(?:ttf|otf|ttc)$/i.test(fn)) continue;
+      if (BUILTIN_FONT_PREFIX_RE.test(fn)) continue;
+      const full = path.join(dir, fn);
+      let fam = readTtfFamilyName(full);
+      if (!fam) {
+        fam = fn.replace(/\.(?:ttf|otf|ttc)$/i, '').replace(/[-_](?:Regular|Bold|Medium|Light|SemiBold|Italic)$/i, '').replace(/['"\\\\;\\r\\n{}\\u0000]/g, '').trim();
+      }
+      if (!fam || BUILTIN_FONT_PREFIX_RE.test(fam)) continue;
+      const low = fam.toLowerCase();
+      if (seen.has(low)) continue;
+      seen.add(low);
+      out.push(fam);
+      if (out.length >= 60) break;
+    }
+    if (out.length >= 60) break;
+  }
+  out.sort((a, b) => a.localeCompare(b));
+  cachedCustomFonts = { sig, probedAt: now, list: out };
+  return out;
+}
+
+function normalizeLightPresetLocal(rawVal) {
+  const s = String(rawVal || '').trim().toLowerCase();
+  if (s === 'morandi' || s === '莫兰迪' || s === '莫兰迪色') return 'morandi';
+  if (s === 'absolutely' || s === 'claude-orange' || s === 'absolutely!' || s === 'absolutely！') return 'absolutely';
+  if (s === 'claude-desktop-purewhite' || s === 'claude-desktop-official' || s === 'claudedesktop 净白') return 'claude-desktop-purewhite';
+  if (s === 'vintage-deep' || s === 'absoulutely-chuanban' || s === '复古深色') return 'vintage-deep';
+  return 'native';
+}
+
+function normalizeDarkPresetLocal(rawVal) {
+  const s = String(rawVal || '').trim().toLowerCase();
+  if (s === 'claude-warm' || s === 'warm-paper-night' || s === 'claude-night' || s === '暖炭') return 'claude-warm';
+  return 'onyx';
+}
+
+function readUserBundle() {
+  const userCfg = readJsonSafe(path.join(USER_DIR, 'config.json'), {});
+  const enabled = userCfg.enabled !== false;
+  const preset = normalizeLightPresetLocal(userCfg.preset || 'native');
+  const darkPreset = normalizeDarkPresetLocal(userCfg.darkPreset || 'onyx');
+  const rawLocale = String(userCfg.installedLocale || 'zh-CN').trim() || 'zh-CN';
+  const installedLocale = rawLocale === 'none' || rawLocale === 'zh-CN' ? rawLocale : 'zh-CN';
+  const rawCtxLimit = Number(userCfg.contextLimit);
+  const contextLimit = Number.isFinite(rawCtxLimit) && rawCtxLimit > 0 ? rawCtxLimit : 256000;
+  const rawCtxOverride = Number(userCfg.contextLimitOverride);
+  const contextLimitOverride = Number.isFinite(rawCtxOverride) && rawCtxOverride > 0 ? rawCtxOverride : 0;
+  const rawMetricsMode = String(userCfg.metricsMode || 'compact').trim().toLowerCase();
+  const metricsMode = rawMetricsMode === 'full' || rawMetricsMode === 'legacy' ? 'full' : 'compact';
+
+  const rawModules = Object.assign({}, userCfg.features || {}, userCfg.modules || {});
+  if (typeof rawModules.metricsCapsule === 'boolean' && typeof rawModules.metrics !== 'boolean') {
+    rawModules.metrics = rawModules.metricsCapsule;
+  }
+  const modules = Object.assign(
+    {
+      i18n: true,
+      metrics: true,
+      tokenAnalytics: true,
+      composerWaxSeal: true,
+      contextMenu: true,
+      deadlockHealer: true,
+      coldBootHealer: false,
+      zoomShortcuts: true,
+      cdpAutoRelaunch: false,
+      googleFonts: false,
+      customCss: true,
+      customJs: true,
+      quotaBar: true
+    },
+    rawModules
+  );
+  // 强制保持安全约束：绝不在国内网络拉取外链字体，不使用 CDP 冷启动兜底重启
+  modules.googleFonts = false;
+  modules.coldBootHealer = false;
+  modules.cdpAutoRelaunch = false;
+  if (!DatabaseSync) {
+    modules.metrics = false;
+    modules.tokenAnalytics = false;
+  }
+  modules.metricsCapsule = modules.metrics;
+  if (uiLangOverride === 'en') modules.i18n = false;
+  else if (uiLangOverride === 'target') modules.i18n = true;
+
+  if (
+    activeConfig &&
+    (contextLimit !== activeConfig.contextLimit ||
+      contextLimitOverride !== activeConfig.contextLimitOverride ||
+      metricsMode !== activeConfig.metricsMode ||
+      modules.i18n !== activeConfig.modules?.i18n)
+  ) {
+    metricsCache.clear();
+    lastBestEffortPayloadCache.clear();
+    metricsConfigEpoch += 1;
+  }
+
+  const themeVars = userCfg.themeVars && typeof userCfg.themeVars === 'object' ? userCfg.themeVars : {};
+  const darkThemeVars = userCfg.darkThemeVars && typeof userCfg.darkThemeVars === 'object' ? userCfg.darkThemeVars : {};
+  const customEditors = Array.isArray(userCfg.installedEditors) ? userCfg.installedEditors : [];
+  const customCss = modules.customCss !== false ? readTextSafe(path.join(USER_DIR, 'custom.css'), '') : '';
+  const customJs = modules.customJs !== false ? readTextSafe(path.join(USER_DIR, 'custom.js'), '') : '';
+  const customJsHash = customJs ? crypto.createHash('sha256').update(customJs).digest('hex').slice(0, 16) : '';
+  const i18nOverride = installedLocale === 'none' ? {} : normalizeOverrideDict(readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}));
+
+  let installedEditors = [];
+  try {
+    installedEditors = getExternalEditorsBundleState().publicList || [];
+  } catch {
+    installedEditors = [];
+  }
+  const customFonts = detectCustomUserFonts();
+
+  activeConfig = {
+    enabled,
+    channel: 'stable',
+    preset,
+    darkPreset,
+    installedLocale,
+    metricsMode,
+    contextLimit,
+    contextLimitOverride,
+    modules,
+    themeVars,
+    darkThemeVars,
+    endpoints: [LOCAL_ENDPOINT]
+  };
+
+  return {
+    version: BASE_VERSION,
+    enabled,
+    preset,
+    darkPreset,
+    installedLocale,
+    metricsMode,
+    contextLimit,
+    contextLimitOverride,
+    modules,
+    themeVars,
+    darkThemeVars,
+    customCss,
+    customJs,
+    customJsHash,
+    i18nOverride,
+    installedEditors,
+    customFonts,
+    config: {
+      enabled,
+      preset,
+      darkPreset,
+      installedLocale,
+      metricsMode,
+      contextLimit,
+      contextLimitOverride,
+      modules,
+      themeVars,
+      darkThemeVars,
+      installedEditors: customEditors
+    },
+    sqliteAvailable: Boolean(DatabaseSync)
+  };
+}
+
+function initPatchBackend() {
+  if (global.__patchBackendInitialized) return;
+  global.__patchBackendInitialized = true;
+
+  const { ipcMain, webContents } = require('electron');
+  readUserBundle();
+
+  // 每窗口独立订阅状态：wcId -> { sender, watchedIds, lastHashByCid, timer }
+  const subscribers = new Map();
+
+  function syncForSubscriber(sub, forcePush = false) {
+    if (!sub || !sub.sender || sub.sender.isDestroyed()) return;
+    if (!DatabaseSync || !activeConfig.enabled || !activeConfig.modules?.metrics) return;
+    const ids = sub.watchedIds;
+    if (!Array.isArray(ids) || ids.length === 0) return;
+
+    for (let i = 0; i < ids.length; i++) {
+      const cid = ids[i];
+      const dbState = getDbState(cid, LOCAL_ENDPOINT);
+      const conversationsDir = dbState?.dbPath ? path.dirname(dbState.dbPath) : '';
+      const childSnap = conversationsDir ? getCompositeChildSnapshot(cid, conversationsDir, dbState.rawSig || dbState.sig) : null;
+      const sig = childSnap?.sig || dbState?.sig || 'empty';
+      const sessionKey = `${cid}@${sig}|${metricsConfigEpoch}`;
+      const prev = sub.lastHashByCid.get(cid);
+      if (!forcePush && prev && !childSnap?.isDraining && !childSnap?.partialStale && prev.sessionKey === sessionKey) {
+        continue;
+      }
+
+      const payload = parseConversationMetrics(cid, LOCAL_ENDPOINT, dbState, childSnap);
+      if (!payload || payload.transientError) {
+        if (forcePush && payload?.cachedPayload) {
+          try {
+            sub.sender.send('v10:metrics:update', payload.cachedPayload);
+          } catch {}
+        }
+        continue;
+      }
+
+      const renderedSig = `${payload.hasData ? '1' : '0'}:${payload.dbFound ? '1' : '0'}\\n${payload.inlineHtml || ''}\\n${payload.tooltipHtml || ''}`;
+      if (forcePush || !prev || renderedSig !== prev.renderedSig) {
+        try {
+          sub.sender.send('v10:metrics:update', payload);
+          sub.lastHashByCid.set(cid, {
+            renderedSig,
+            sessionKey: !payload.isDraining && !payload.partialStale ? sessionKey : ''
+          });
+        } catch {}
+      } else if (!payload.isDraining && !payload.partialStale && prev) {
+        prev.sessionKey = sessionKey;
+      }
+    }
+  }
+
+  function stopSubscriberTimer(sub) {
+    if (sub && sub.timer) {
+      clearInterval(sub.timer);
+      sub.timer = null;
+    }
+  }
+
+  ipcMain.on('v10:user-config:read-sync', (event) => {
+    try {
+      event.returnValue = readUserBundle();
+    } catch (err) {
+      event.returnValue = null;
+    }
+  });
+
+  ipcMain.on('v10:ui-lang:set', (_event, rawLang) => {
+    const nextLang = String(rawLang || '').trim().toLowerCase() === 'en' ? 'en' : 'target';
+    if (uiLangOverride === nextLang) return;
+    uiLangOverride = nextLang;
+    if (activeConfig.modules) {
+      activeConfig.modules.i18n = nextLang !== 'en';
+    }
+    metricsCache.clear();
+    lastBestEffortPayloadCache.clear();
+    metricsConfigEpoch += 1;
+    for (const sub of subscribers.values()) {
+      syncForSubscriber(sub, true);
+    }
+  });
+
+  ipcMain.on('v10:metrics:subscribe', (event, rawPayload) => {
+    const sender = event.sender;
+    if (!sender || sender.isDestroyed()) return;
+    const wcId = sender.id;
+    let sub = subscribers.get(wcId);
+    if (!sub) {
+      sub = { sender, watchedIds: [], lastHashByCid: new Map(), timer: null };
+      subscribers.set(wcId, sub);
+      sender.once('destroyed', () => {
+        stopSubscriberTimer(sub);
+        subscribers.delete(wcId);
+      });
+    }
+
+    const parsedSub = parseMetricsSubscriptionPayload(rawPayload);
+    if (!parsedSub.valid) {
+      if (String(rawPayload || '').trim() === '[]') {
+        sub.watchedIds = [];
+        sub.lastHashByCid.clear();
+        stopSubscriberTimer(sub);
+      }
+      return;
+    }
+
+    sub.watchedIds = parsedSub.ids;
+    const keepSet = new Set(parsedSub.ids);
+    for (const k of sub.lastHashByCid.keys()) {
+      if (!keepSet.has(k)) sub.lastHashByCid.delete(k);
+    }
+    if (sub.watchedIds.length === 0) {
+      stopSubscriberTimer(sub);
+      return;
+    }
+
+    syncForSubscriber(sub, true);
+    if (!sub.timer) {
+      sub.timer = setInterval(() => {
+        if (!sub.sender || sub.sender.isDestroyed()) {
+          stopSubscriberTimer(sub);
+          subscribers.delete(wcId);
+          return;
+        }
+        syncForSubscriber(sub, false);
+      }, 1200);
+      if (typeof sub.timer.unref === 'function') sub.timer.unref();
+    }
+  });
+
+  ipcMain.handle('v10:token-analytics:query', async (_event, rawPayload) => {
+    if (!DatabaseSync || !activeConfig.enabled || activeConfig.modules?.tokenAnalytics === false) {
+      return { ok: false, error: 'SQLite Token Analytics unavailable or disabled' };
+    }
+    let req = {};
+    try {
+      req = rawPayload ? JSON.parse(String(rawPayload)) : {};
+    } catch {}
+    const maxDays = Number(req?.maxDays) > 0 ? Number(req.maxDays) : 365;
+    const force = req?.force === 'hard' ? 'hard' : Boolean(req?.force);
+    const silent = Boolean(req?.silent);
+    try {
+      const data = await runTokenAnalyticsQuery(LOCAL_ENDPOINT, { maxDays, force, silent });
+      return { ok: true, data };
+    } catch (err) {
+      return { ok: false, error: err?.message || String(err || 'token analytics failed') };
+    }
+  });
+
+  let lastExternalOpenMs = 0;
+  ipcMain.on('v10:open-in-browser', (_event, rawPayload) => {
+    if (!activeConfig.enabled || activeConfig.modules?.contextMenu === false) return;
+    const now = Date.now();
+    if (now - lastExternalOpenMs < 350) return;
+    lastExternalOpenMs = now;
+    try {
+      const resolved = resolveSafeBrowserPreviewFileUrl(String(rawPayload || ''), LOCAL_ENDPOINT);
+      if (resolved.ok) launchSafeFileUrlInDefaultBrowser(resolved.safeFileUrl);
+    } catch {}
+  });
+
+  ipcMain.on('v10:open-in-editor', (_event, rawPayload) => {
+    if (!activeConfig.enabled || activeConfig.modules?.contextMenu === false) return;
+    const now = Date.now();
+    if (now - lastExternalOpenMs < 350) return;
+    lastExternalOpenMs = now;
+    try {
+      launchSafeFileInDetectedEditor(String(rawPayload || ''), LOCAL_ENDPOINT);
+    } catch {}
+  });
+
+  // 监听 ~/.gemini/antigravity/patch_user 目录热更新（800ms 防抖，去重推）
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    let watchTimer = null;
+    const initialBundle = readUserBundle();
+    lastBundleDigest = crypto.createHash('sha1').update(JSON.stringify(initialBundle)).digest('hex');
+
+    const watcher = fs.watch(USER_DIR, { persistent: false }, (_evType, filename) => {
+      if (filename && String(filename).includes('.tmp')) return;
+      if (watchTimer) clearTimeout(watchTimer);
+      watchTimer = setTimeout(() => {
+        watchTimer = null;
+        try {
+          const nextBundle = readUserBundle();
+          const digest = crypto.createHash('sha1').update(JSON.stringify(nextBundle)).digest('hex');
+          if (digest === lastBundleDigest) return;
+          lastBundleDigest = digest;
+          for (const wc of webContents.getAllWebContents()) {
+            try {
+              if (!wc.isDestroyed()) wc.send('v10:user-config:updated', nextBundle);
+            } catch {}
+          }
+          for (const sub of subscribers.values()) {
+            syncForSubscriber(sub, true);
+          }
+        } catch {}
+      }, 800);
+      if (typeof watchTimer.unref === 'function') watchTimer.unref();
+    });
+    if (watcher && typeof watcher.unref === 'function') watcher.unref();
+  } catch {}
+}
+
+module.exports = {
+  initPatchBackend,
+  _test: {
+    readUserBundle,
+    parseConversationMetrics,
+    runTokenAnalyticsQuery,
+    detectInstalledExternalEditors,
+    detectCustomUserFonts,
+    LOCAL_ENDPOINT,
+    USER_DIR,
+    CACHE_DIR,
+    hasSqlite: Boolean(DatabaseSync)
+  }
+};
+"""
+
+    backend_js = "\n".join([
+        backend_header,
+        helpers_slice,
+        caches_slice,
+        editors_slice,
+        metrics_and_ta_slice,
+        cm_helpers_slice,
+        backend_footer,
+    ])
+    backend_js = backend_js.replace("__PATCH_DISPLAY__", PATCH_DISPLAY).replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
+
+    with open(dst_path, "w", encoding="utf-8") as f:
+        f.write(backend_js)
+
+    if os.path.exists(JSC_PATH):
+        res = subprocess.run(
+            [JSC_PATH, "-e", f"new Function({json.dumps(backend_js)}); print('JSC_BACKEND_SYNTAX_OK');"],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0 or "JSC_BACKEND_SYNTAX_OK" not in res.stdout:
+            raise RuntimeError(f"patch_backend.js JSC 语法校验失败:\n{res.stdout}\n{res.stderr}")
+
+    return len(backend_js)
+
+
+def build_runtime_template() -> int:
+    src_path = os.path.join(UPSTREAM_DIR, "runtime.js")
+    dst_path = os.path.join(ASSETS_DIR, "runtime_template.js")
+    with open(src_path, "r", encoding="utf-8") as f:
+        js = f.read()
+
+    # 1. 修复顶层窗口 & preload.js 隔离世界检测 + JSC 测试环境兼容
+    js = must_replace(
+        js,
+        "  if (window.top !== window && !IS_SWARM_PLUGIN_FRAME) return;",
+        "  if (typeof window !== 'undefined' && window.top !== undefined && window.top !== window && !IS_SWARM_PLUGIN_FRAME) return;",
+        "top-frame-check",
+    )
+
+    old_host_block = """  const isPreloadHost = () => {
+    if (IS_SWARM_PLUGIN_FRAME || (window.location && window.location.protocol === 'vscode-file:')) {
+      return true;
+    }
+    if (window.__APP_CONFIG__ && window.__APP_CONFIG__.productName === 'antigravity') {
+      return true;
+    }
+    return !!(
+      window.electronNative &&
+      ((typeof window.electronNative.setTitleBarOverlay === 'function' &&
+        window.nativeStorage &&
+        typeof window.nativeStorage.getItems === 'function') ||
+        (typeof window.electronNative.getZoomLevel === 'function' &&
+          window.electronNative.wcvBrowser &&
+          typeof window.electronNative.wcvBrowser.setThemeColor === 'function'))
+    );
+  };"""
+
+    new_host_block = """  const getNativeApi = () => {
+    if (typeof window !== 'undefined' && window.electronNative) return window.electronNative;
+    if (typeof electronNativeAPI !== 'undefined') return electronNativeAPI;
+    return null;
+  };
+  const getWcvBrowserApi = () => {
+    const nat = getNativeApi();
+    if (nat && nat.wcvBrowser) return nat.wcvBrowser;
+    if (typeof wcvBrowserAPI !== 'undefined') return wcvBrowserAPI;
+    return null;
+  };
+  const getIdeApi = () => {
+    if (typeof window !== 'undefined' && window.ide) return window.ide;
+    if (typeof ideAPI !== 'undefined') return ideAPI;
+    return null;
+  };
+  const isSshRemoteHost = () => {
+    if (typeof window !== 'undefined' && window.sshRemote && window.sshRemote.kind === 'ssh') return true;
+    if (typeof isRemoteWindow !== 'undefined' && isRemoteWindow) return true;
+    return false;
+  };
+  const v10DispatchCustomEvent = (name, detail) => {
+    try {
+      if (typeof CustomEvent === 'function' && typeof document !== 'undefined' && typeof document.dispatchEvent === 'function') {
+        document.dispatchEvent(new CustomEvent(name, detail === undefined ? undefined : { detail }));
+      }
+    } catch (e) {}
+  };
+  const isPreloadHost = () => {
+    if (IS_SWARM_PLUGIN_FRAME) return true;
+    if (typeof window === 'undefined') return false;
+    if (window.top !== undefined && window.top !== window) return false;
+    if (!window.location || !window.location.protocol) return true;
+    if (window.location.protocol === 'about:') {
+      return !!(typeof document !== 'undefined' && document.documentElement && document.documentElement.hasAttribute('data-ag-test'));
+    }
+    if (/^(?:vscode-file|app|file):$/i.test(window.location.protocol)) {
+      return true;
+    }
+    if (/^(?:127\\.0\\.0\\.1|localhost)$/i.test(window.location.hostname || '')) {
+      return true;
+    }
+    if (window.__APP_CONFIG__ && window.__APP_CONFIG__.productName === 'antigravity') {
+      return true;
+    }
+    return !!(getNativeApi() || typeof electronNativeAPI !== 'undefined');
+  };"""
+    js = must_replace(js, old_host_block, new_host_block, "isPreloadHost")
+
+    # 2. 更新版本、读取 v10_user 配置包、挂载零 CDP IPC 桥与持久化读写
+    old_boot_cfg = """  const PATCH_VERSION = boot.version || '20261126-v6.0.5';
+  const DETECTED_OS =
+    boot.platform || (/Win/i.test(navigator.platform || '') ? 'win32' : /Mac/i.test(navigator.platform || '') ? 'darwin' : 'linux');
+  const ENABLED = boot.enabled !== false;
+  const CSS_TEXT = boot.cssText || '';
+  const CUSTOM_CSS_TEXT = boot.customCss || '';
+  const THEME_VARS = boot.themeVars && typeof boot.themeVars === 'object' ? boot.themeVars : {};
+  const DARK_THEME_VARS = boot.darkThemeVars && typeof boot.darkThemeVars === 'object' ? boot.darkThemeVars : {};
+  const MODULES = Object.assign(
+    {
+      i18n: true,
+      metrics: true,
+      tokenAnalytics: true,
+      googleFonts: true,
+      composerWaxSeal: true,
+      contextMenu: true,
+      deadlockHealer: true,
+      coldBootHealer: true,
+      zoomShortcuts: true,
+      cdpAutoRelaunch: true,
+      customCss: true,
+      customJs: true
+    },
+    boot.modules || {}
+  );
+
+  const DEFAULT_PRESET = boot.preset || 'morandi';
+  const DEFAULT_DARK_PRESET = boot.darkPreset || 'onyx';"""
+
+    new_boot_cfg = """  const V10_IPC =
+    typeof electron_1 !== 'undefined' && electron_1 && electron_1.ipcRenderer ? electron_1.ipcRenderer : null;
+  let v10UserBundle = null;
+  if (!IS_SWARM_PLUGIN_FRAME && V10_IPC && typeof V10_IPC.sendSync === 'function') {
+    try {
+      const b = V10_IPC.sendSync('v10:user-config:read-sync');
+      if (b && typeof b === 'object') v10UserBundle = b;
+    } catch (e) {}
+  }
+  if (!v10UserBundle && boot.userBundle && typeof boot.userBundle === 'object') {
+    v10UserBundle = boot.userBundle;
+  }
+
+  const PATCH_VERSION = (v10UserBundle && v10UserBundle.version) || boot.version || '__PATCH_BUILD_ID__';
+  const DETECTED_OS =
+    boot.platform ||
+    (typeof navigator !== 'undefined'
+      ? /Win/i.test(navigator.platform || '')
+        ? 'win32'
+        : /Mac/i.test(navigator.platform || '')
+          ? 'darwin'
+          : 'linux'
+      : 'darwin');
+  const ENABLED = v10UserBundle && typeof v10UserBundle.enabled === 'boolean' ? v10UserBundle.enabled : boot.enabled !== false;
+  const CSS_TEXT = boot.cssText || '';
+  let CUSTOM_CSS_TEXT = (v10UserBundle && typeof v10UserBundle.customCss === 'string' ? v10UserBundle.customCss : boot.customCss) || '';
+  let USER_CUSTOM_JS_TEXT = (v10UserBundle && typeof v10UserBundle.customJs === 'string' ? v10UserBundle.customJs : boot.customJs) || '';
+  let USER_CUSTOM_JS_HASH = (v10UserBundle && v10UserBundle.customJsHash) || '';
+  let THEME_VARS = Object.assign(
+    {},
+    boot.themeVars && typeof boot.themeVars === 'object' ? boot.themeVars : {},
+    v10UserBundle && v10UserBundle.themeVars && typeof v10UserBundle.themeVars === 'object' ? v10UserBundle.themeVars : {}
+  );
+  let DARK_THEME_VARS = Object.assign(
+    {},
+    boot.darkThemeVars && typeof boot.darkThemeVars === 'object' ? boot.darkThemeVars : {},
+    v10UserBundle && v10UserBundle.darkThemeVars && typeof v10UserBundle.darkThemeVars === 'object' ? v10UserBundle.darkThemeVars : {}
+  );
+  const MODULES = Object.assign(
+    {
+      i18n: true,
+      metrics: true,
+      tokenAnalytics: true,
+      googleFonts: false,
+      composerWaxSeal: true,
+      contextMenu: true,
+      deadlockHealer: true,
+      coldBootHealer: false,
+      zoomShortcuts: true,
+      cdpAutoRelaunch: false,
+      customCss: true,
+      customJs: true,
+      quotaBar: true
+    },
+    boot.modules || {},
+    (v10UserBundle && v10UserBundle.modules) || {}
+  );
+  MODULES.googleFonts = false;
+  MODULES.coldBootHealer = false;
+  MODULES.cdpAutoRelaunch = false;
+  if (v10UserBundle && v10UserBundle.sqliteAvailable === false && !(boot.userBundle && boot.userBundle.sqliteAvailable)) {
+    MODULES.metrics = false;
+    MODULES.tokenAnalytics = false;
+  }
+
+  if (v10UserBundle) {
+    if (Array.isArray(v10UserBundle.installedEditors)) {
+      boot.installedEditors = v10UserBundle.installedEditors;
+    }
+    boot.config = Object.assign({}, boot.config || {}, v10UserBundle.config || {}, { modules: MODULES, enabled: ENABLED });
+  } else {
+    boot.config = Object.assign({}, boot.config || {}, { modules: MODULES, enabled: ENABLED });
+  }
+
+  const rawUserOverrideInit =
+    (v10UserBundle && v10UserBundle.i18nOverride && typeof v10UserBundle.i18nOverride === 'object' ? v10UserBundle.i18nOverride : null) ||
+    (boot.userI18nOverride && typeof boot.userI18nOverride === 'object' ? boot.userI18nOverride : {});
+  boot.i18nOverrideKeys = Object.keys(rawUserOverrideInit);
+
+  const DEFAULT_PRESET = (v10UserBundle && v10UserBundle.preset) || boot.preset || 'native';
+  const DEFAULT_DARK_PRESET = (v10UserBundle && v10UserBundle.darkPreset) || boot.darkPreset || 'onyx';
+  let V10_CUSTOM_FONTS = Array.isArray(v10UserBundle && v10UserBundle.customFonts)
+    ? v10UserBundle.customFonts
+    : Array.isArray(boot.customFonts)
+      ? boot.customFonts
+      : [];
+
+  if (!IS_SWARM_PLUGIN_FRAME && V10_IPC) {
+    window.__agRequestMetrics = (payloadStr) => {
+      if (typeof V10_IPC.send === 'function') {
+        try {
+          V10_IPC.send('v10:metrics:subscribe', String(payloadStr || ''));
+        } catch (e) {}
+      }
+    };
+    window.__agRequestTokenAnalytics = (payloadStr) => {
+      let reqId = '';
+      try {
+        const parsed = JSON.parse(String(payloadStr || '{}'));
+        reqId = String(parsed.reqId || '');
+      } catch (e) {}
+      if (typeof V10_IPC.invoke !== 'function') {
+        if (typeof window.__ag_on_token_analytics === 'function') {
+          window.__ag_on_token_analytics(reqId, { ok: false, error: 'IPC unavailable' });
+        }
+        return;
+      }
+      Promise.resolve(V10_IPC.invoke('v10:token-analytics:query', String(payloadStr || '{}')))
+        .then(
+          (res) => {
+            if (typeof window.__ag_on_token_analytics === 'function') {
+              window.__ag_on_token_analytics(reqId, res || { ok: false, error: 'Empty response' });
+            }
+          },
+          (err) => {
+            if (typeof window.__ag_on_token_analytics === 'function') {
+              window.__ag_on_token_analytics(reqId, { ok: false, error: (err && err.message) || String(err || 'IPC error') });
+            }
+          }
+        )
+        .catch(() => {});
+    };
+    window.__agOpenInBrowser = (payloadStr) => {
+      if (typeof V10_IPC.send === 'function') {
+        try {
+          V10_IPC.send('v10:open-in-browser', String(payloadStr || ''));
+        } catch (e) {}
+      }
+    };
+    window.__agOpenInEditor = (payloadStr) => {
+      if (typeof V10_IPC.send === 'function') {
+        try {
+          V10_IPC.send('v10:open-in-editor', String(payloadStr || ''));
+        } catch (e) {}
+      }
+    };
+  }
+
+  const V10_STORAGE_KEYS = {
+    light: { ls: 'theme-color-flavor', ipc: 'ag.patch.lightPreset', legacyIpc: 'ag.v10.lightPreset' },
+    dark: { ls: 'theme-dark-flavor', ipc: 'ag.patch.darkPreset', legacyIpc: 'ag.v10.darkPreset' },
+    uiLang: { ls: 'ag-patch-ui-lang', ipc: 'ag.patch.uiLang', legacyIpc: 'ag.v10.uiLang', legacyLs: 'ag-v10-ui-lang' },
+    fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' }
+  };
+  function v10ReadStorage(lsKey) {
+    try {
+      if (typeof Storage !== 'undefined' && Storage.prototype && typeof localStorage !== 'undefined') {
+        return Storage.prototype.getItem.call(localStorage, lsKey);
+      }
+      if (typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function') {
+        return localStorage.getItem(lsKey);
+      }
+    } catch (e) {}
+    return null;
+  }
+  function v10WriteStorage(lsKey, val) {
+    try {
+      if (typeof Storage !== 'undefined' && Storage.prototype && typeof localStorage !== 'undefined') {
+        Storage.prototype.setItem.call(localStorage, lsKey, val);
+      } else if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+        localStorage.setItem(lsKey, val);
+      }
+    } catch (e) {}
+  }
+  if (!IS_SWARM_PLUGIN_FRAME && V10_IPC && typeof V10_IPC.sendSync === 'function') {
+    try {
+      const diskItems = V10_IPC.sendSync('storage:get-items-sync');
+      if (diskItems && typeof diskItems === 'object') {
+        for (const kind of Object.keys(V10_STORAGE_KEYS)) {
+          const cfg = V10_STORAGE_KEYS[kind];
+          const diskVal =
+            (typeof diskItems[cfg.ipc] === 'string' && diskItems[cfg.ipc]) ||
+            (cfg.legacyIpc && typeof diskItems[cfg.legacyIpc] === 'string' && diskItems[cfg.legacyIpc]) ||
+            '';
+          if (diskVal) {
+            v10WriteStorage(cfg.ls, diskVal);
+          }
+        }
+      }
+    } catch (e) {}
+  }
+  if (!IS_SWARM_PLUGIN_FRAME) {
+    for (const kind of Object.keys(V10_STORAGE_KEYS)) {
+      const cfg = V10_STORAGE_KEYS[kind];
+      if (cfg.legacyLs && !v10ReadStorage(cfg.ls)) {
+        const oldLsVal = v10ReadStorage(cfg.legacyLs);
+        if (typeof oldLsVal === 'string' && oldLsVal) {
+          v10WriteStorage(cfg.ls, oldLsVal);
+        }
+      }
+    }
+  }
+  window.__agSetLightPreset = (val) => {
+    v10WriteStorage(V10_STORAGE_KEYS.light.ls, val);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.light.ipc]: val })).catch(() => {});
+    }
+  };
+  window.__agSetDarkPreset = (val) => {
+    v10WriteStorage(V10_STORAGE_KEYS.dark.ls, val);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.dark.ipc]: val })).catch(() => {});
+    }
+  };
+  window.__agSetUiLang = (val) => {
+    v10WriteStorage(V10_STORAGE_KEYS.uiLang.ls, val);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.uiLang.ipc]: val })).catch(() => {});
+    }
+  };
+  window.__agSetFontPrefs = (val) => {
+    v10WriteStorage(V10_STORAGE_KEYS.fonts.ls, val);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.fonts.ipc]: val })).catch(() => {});
+    }
+  };"""
+    js = must_replace(js, old_boot_cfg, new_boot_cfg, "boot-cfg-and-storage")
+
+    # 3. 更新 uiLang 初始化逻辑：优先从持久化读取
+    old_lang_init = """    if (!HAS_LOCALE_PACK) {
+      window.__ag_runtime_ui_lang = 'en';
+    } else if (window.__ag_host_ui_lang === 'en' || window.__ag_host_ui_lang === 'target') {
+      window.__ag_runtime_ui_lang = window.__ag_host_ui_lang;
+    } else {
+      window.__ag_runtime_ui_lang = MODULES.i18n === false ? 'en' : 'target';
+    }"""
+
+    new_lang_init = """    const persistedUiLang = v10ReadStorage(V10_STORAGE_KEYS.uiLang.ls);
+    if (!HAS_LOCALE_PACK) {
+      window.__ag_runtime_ui_lang = 'en';
+    } else if (persistedUiLang === 'en' || persistedUiLang === 'target') {
+      window.__ag_runtime_ui_lang = persistedUiLang;
+    } else if (window.__ag_host_ui_lang === 'en' || window.__ag_host_ui_lang === 'target') {
+      window.__ag_runtime_ui_lang = window.__ag_host_ui_lang;
+    } else {
+      window.__ag_runtime_ui_lang = MODULES.i18n === false ? 'en' : 'target';
+    }
+    if (!IS_SWARM_PLUGIN_FRAME && V10_IPC && typeof V10_IPC.send === 'function') {
+      try {
+        V10_IPC.send('v10:ui-lang:set', window.__ag_runtime_ui_lang);
+      } catch (e) {}
+    }"""
+    js = must_replace(js, old_lang_init, new_lang_init, "lang-init")
+
+    # 4. getNativeApi / getWcvBrowserApi 替换 window.electronNative（兼容 preload 隔离世界）
+    js = must_replace(
+        js,
+        """    if (window.electronNative?.customWindowControls === true) return;
+    try {
+      const setOverlay = window.electronNative?.setTitleBarOverlay;""",
+        """    const _natWin = getNativeApi();
+    if (_natWin?.customWindowControls === true) return;
+    try {
+      const setOverlay = _natWin?.setTitleBarOverlay;""",
+        "syncWinTitleBarOverlay-native",
+    )
+    js = must_replace(
+        js,
+        "const setThemeColor = window.electronNative?.wcvBrowser?.setThemeColor;",
+        "const setThemeColor = getWcvBrowserApi()?.setThemeColor;",
+        "syncCurtainSurfaceColor-native",
+    )
+
+    # 4.1 保护配额条插件与独立字体面板 DOM 不被汉化引擎扫描
+    js = must_replace(
+        js,
+        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"]';",
+        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui]';",
+        "exclude-quota-bar-default",
+    )
+    js = must_replace(
+        js,
+        "[data-testid=\"swarm-raw\"], #swarm-title';",
+        "[data-testid=\"swarm-raw\"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui]';",
+        "exclude-quota-bar-immutable",
+    )
+
+    # 4.2 将 user/custom.css 中的插件控件块（如 quota-bar）拆出为常驻 #ag-user-plugin-widgets，避免 native 模式下被 disabled
+    old_user_css_mount = """  let userStyle = document.getElementById('antigravity-user-custom-style');
+  if (MODULES.customCss && CUSTOM_CSS_TEXT.trim()) {
+    if (!userStyle) {
+      userStyle = document.createElement('style');
+      userStyle.id = 'antigravity-user-custom-style';
+      if (headTarget) headTarget.appendChild(userStyle);
+    }
+    if (userStyle.textContent !== CUSTOM_CSS_TEXT) {
+      userStyle.textContent = CUSTOM_CSS_TEXT;
+      window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+    }
+  } else if (userStyle) {
+    userStyle.remove();
+    window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+  }"""
+
+    new_user_css_mount = """  function splitUserCustomCss(rawCss) {
+    const src = String(rawCss || '');
+    const startMark = '/* __AG_PLUGIN_QUOTA_BAR_START__ */';
+    const endMark = '/* __AG_PLUGIN_QUOTA_BAR_END__ */';
+    const sIdx = src.indexOf(startMark);
+    const eIdx = sIdx >= 0 ? src.indexOf(endMark, sIdx + startMark.length) : -1;
+    if (sIdx >= 0 && eIdx > sIdx) {
+      const endPos = eIdx + endMark.length;
+      const pluginCss = src.slice(sIdx, endPos).trim();
+      const restCss = (src.slice(0, sIdx) + src.slice(endPos)).trim();
+      return { pluginCss, themeCss: restCss };
+    }
+    return { pluginCss: '', themeCss: src.trim() };
+  }
+
+  function applyUserCustomCss(rawCss) {
+    const h = document.head || document.getElementsByTagName('head')[0] || document.documentElement;
+    const { pluginCss, themeCss } = MODULES.customCss ? splitUserCustomCss(rawCss) : { pluginCss: '', themeCss: '' };
+
+    let pluginStyle = document.getElementById('ag-user-plugin-widgets');
+    if (pluginCss) {
+      if (!pluginStyle) {
+        pluginStyle = document.createElement('style');
+        pluginStyle.id = 'ag-user-plugin-widgets';
+        if (h) h.appendChild(pluginStyle);
+      }
+      if (pluginStyle.textContent !== pluginCss) {
+        pluginStyle.textContent = pluginCss;
+        window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+      }
+      if (pluginStyle.disabled) pluginStyle.disabled = false;
+      if (pluginStyle.sheet && pluginStyle.sheet.disabled) {
+        try {
+          pluginStyle.sheet.disabled = false;
+        } catch (e) {}
+      }
+    } else if (pluginStyle) {
+      pluginStyle.remove();
+      window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+    }
+
+    let userStyle = document.getElementById('antigravity-user-custom-style');
+    if (themeCss) {
+      if (!userStyle) {
+        userStyle = document.createElement('style');
+        userStyle.id = 'antigravity-user-custom-style';
+        if (h) h.appendChild(userStyle);
+      }
+      if (userStyle.textContent !== themeCss) {
+        userStyle.textContent = themeCss;
+        window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+      }
+    } else if (userStyle) {
+      userStyle.remove();
+      window.__ag_style_rev = (window.__ag_style_rev || 0) + 1;
+    }
+  }
+  applyUserCustomCss(CUSTOM_CSS_TEXT);"""
+    js = must_replace(js, old_user_css_mount, new_user_css_mount, "split-user-plugin-css")
+
+    new_font_engine_block = """  applyUserCustomCss(CUSTOM_CSS_TEXT);
+
+  // V10.2 独立混搭字体引擎 (#ag-v10-font-override 常驻启用，独立于配色主题，原版配色与各皮肤下均生效)
+  const V10_FONT_PREFS_DEFAULT = { ui: 'default', chat: 'default', input: 'default', code: 'default', chatSize: 'default' };
+  const V10_CHAT_SIZE_ALLOWED = new Set(['default', '14px', '15px', '16px', '17px', '18px']);
+  const V10_FONT_CATALOG = {
+    ui: [
+      { id: 'default', zh: '默认（跟随主题/原版）', en: 'Default (Theme / Native)', stack: '', resetAxes: false },
+      { id: 'pingfang', zh: '苹方 (PingFang SC)', en: 'PingFang SC (Apple)', stack: "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif", resetAxes: true },
+      { id: 'pingfang-gsf', zh: '官方西文 + 苹方中文', en: 'Google Sans + PingFang SC', stack: "'Google Sans Flex', 'Google Sans', 'PingFang SC', 'Hiragino Sans GB', sans-serif", resetAxes: false },
+      { id: 'sarasa-ui', zh: '更纱黑体 UI', en: 'Sarasa UI SC', stack: "'AgSarasaUI', 'Sarasa UI SC', '更纱黑体 UI SC', 'PingFang SC', sans-serif", resetAxes: true },
+      { id: 'sarasa-gsf', zh: '官方西文 + 更纱黑体 UI', en: 'Google Sans + Sarasa UI SC', stack: "'Google Sans Flex', 'Google Sans', 'AgSarasaUI', 'Sarasa UI SC', '更纱黑体 UI SC', 'PingFang SC', sans-serif", resetAxes: false },
+      { id: 'hiragino', zh: '冬青黑体 (Hiragino Sans GB)', en: 'Hiragino Sans GB', stack: "-apple-system, 'Hiragino Sans GB', 'PingFang SC', sans-serif", resetAxes: true },
+      { id: 'heiti', zh: '黑体-简 (Heiti SC)', en: 'Heiti SC', stack: "-apple-system, 'Heiti SC', 'PingFang SC', sans-serif", resetAxes: true },
+      { id: 'songti', zh: '宋体-简 (Songti SC)', en: 'Songti SC', stack: "Georgia, 'Songti SC', 'PingFang SC', serif", resetAxes: true },
+      { id: 'kaiti', zh: '楷体-简 (Kaiti SC)', en: 'Kaiti SC', stack: "Georgia, 'Kaiti SC', 'PingFang SC', serif", resetAxes: true },
+      { id: 'native-stock', zh: '官方原版字体 (Google Sans)', en: 'Original Stock Font', stack: "'Google Sans Flex', 'Google Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif", resetAxes: false }
+    ],
+    chat: [
+      { id: 'default', zh: '默认（跟随主题/原版）', en: 'Default (Theme / Native)', stack: '' },
+      { id: 'pingfang', zh: '苹方 (PingFang SC)', en: 'PingFang SC (Apple)', stack: "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif" },
+      { id: 'pingfang-gsf', zh: '官方西文 + 苹方中文', en: 'Google Sans + PingFang SC', stack: "'Google Sans Flex', 'Google Sans', 'PingFang SC', 'Hiragino Sans GB', sans-serif" },
+      { id: 'anthropic-pingfang', zh: 'Anthropic 衬线 + 苹方', en: 'Anthropic Serif + PingFang SC', stack: "'Anthropic Serif', 'Anthropic Serif Web', 'PingFang SC', Georgia, serif" },
+      { id: 'anthropic-sarasa', zh: 'Anthropic 衬线 + 更纱 Slab（船板原配）', en: 'Anthropic Serif + Sarasa Slab', stack: "'Anthropic Serif', 'Anthropic Serif Web', 'Sarasa Mono Slab SC', 'Sarasa UI SC', 'PingFang SC', Georgia, serif" },
+      { id: 'anthropic-songti', zh: 'Anthropic 衬线 + 宋体书卷', en: 'Anthropic Serif + Songti SC', stack: "'Anthropic Serif', 'Anthropic Serif Web', 'Songti SC', 'PingFang SC', Georgia, serif" },
+      { id: 'sarasa-ui', zh: '更纱黑体 UI', en: 'Sarasa UI SC', stack: "'AgSarasaUI', 'Sarasa UI SC', '更纱黑体 UI SC', 'PingFang SC', sans-serif" },
+      { id: 'sarasa-slab', zh: '等距更纱黑体 Slab', en: 'Sarasa Mono Slab SC', stack: "'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', 'PingFang SC', serif" },
+      { id: 'hiragino', zh: '冬青黑体 (Hiragino Sans GB)', en: 'Hiragino Sans GB', stack: "-apple-system, 'Hiragino Sans GB', 'PingFang SC', sans-serif" },
+      { id: 'songti', zh: '宋体-简 (Songti SC)', en: 'Songti SC', stack: "Georgia, 'Songti SC', 'PingFang SC', serif" },
+      { id: 'kaiti', zh: '楷体-简 (Kaiti SC)', en: 'Kaiti SC', stack: "Georgia, 'Kaiti SC', 'PingFang SC', serif" }
+    ],
+    input: [
+      { id: 'default', zh: '默认（跟随主题/原版）', en: 'Default (Theme / Native)', stack: '' },
+      { id: 'pingfang', zh: '苹方 (PingFang SC)', en: 'PingFang SC (Apple)', stack: "-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif" },
+      { id: 'pingfang-gsf', zh: '官方西文 + 苹方中文', en: 'Google Sans + PingFang SC', stack: "'Google Sans Flex', 'Google Sans', 'PingFang SC', 'Hiragino Sans GB', sans-serif" },
+      { id: 'sarasa-ui', zh: '更纱黑体 UI', en: 'Sarasa UI SC', stack: "'AgSarasaUI', 'Sarasa UI SC', '更纱黑体 UI SC', 'PingFang SC', sans-serif" },
+      { id: 'sarasa-slab', zh: '等距更纱黑体 Slab（船板原配）', en: 'Sarasa Mono Slab SC', stack: "'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', 'Anthropic Mono', 'PingFang SC', monospace" },
+      { id: 'sf-mono-pingfang', zh: 'SF Mono + 苹方', en: 'SF Mono + PingFang SC', stack: "ui-monospace, 'SF Mono', Menlo, 'PingFang SC', monospace" },
+      { id: 'anthropic-mono-pingfang', zh: 'Anthropic Mono + 苹方', en: 'Anthropic Mono + PingFang SC', stack: "'Anthropic Mono', 'Anthropic Mono Web', 'PingFang SC', ui-monospace, monospace" },
+      { id: 'hiragino', zh: '冬青黑体 (Hiragino Sans GB)', en: 'Hiragino Sans GB', stack: "-apple-system, 'Hiragino Sans GB', 'PingFang SC', sans-serif" }
+    ],
+    code: [
+      { id: 'default', zh: '默认（跟随主题/原版）', en: 'Default (Theme / Native)', stack: '' },
+      { id: 'sf-mono-pingfang', zh: 'SF Mono + 苹方', en: 'SF Mono + PingFang SC', stack: "ui-monospace, 'SF Mono', Menlo, 'PingFang SC', monospace" },
+      { id: 'menlo-pingfang', zh: 'Menlo + 苹方', en: 'Menlo + PingFang SC', stack: "Menlo, Monaco, 'PingFang SC', monospace" },
+      { id: 'monaco-pingfang', zh: 'Monaco + 苹方', en: 'Monaco + PingFang SC', stack: "Monaco, Menlo, 'PingFang SC', monospace" },
+      { id: 'anthropic-mono-pingfang', zh: 'Anthropic Mono + 苹方', en: 'Anthropic Mono + PingFang SC', stack: "'Anthropic Mono', 'Anthropic Mono Web', 'PingFang SC', ui-monospace, monospace" },
+      { id: 'anthropic-mono-sarasa', zh: 'Anthropic Mono + 更纱 Slab（船板原配）', en: 'Anthropic Mono + Sarasa Slab', stack: "'Anthropic Mono', 'Anthropic Mono Web', 'Sarasa Mono Slab SC', ui-monospace, monospace" },
+      { id: 'sarasa-slab', zh: '等距更纱黑体 Slab', en: 'Sarasa Mono Slab SC', stack: "'Sarasa Mono Slab SC', '等距更纱黑体 Slab SC', ui-monospace, Menlo, monospace" },
+      { id: 'pingfang', zh: '苹方 (PingFang SC)', en: 'PingFang SC (Apple)', stack: "'PingFang SC', 'Hiragino Sans GB', sans-serif" }
+    ]
+  };
+
+  function sanitizeFontFamilyLiteral(name) {
+    return String(name || '').replace(/['"\\\\;\\r\\n{}\\u0000]/g, '').trim().slice(0, 96);
+  }
+
+  function normalizeSingleFontChoice(slot, rawVal) {
+    const val = String(rawVal || 'default').trim();
+    if (!val || val === 'default') return 'default';
+    if (val.startsWith('custom:')) {
+      const fam = sanitizeFontFamilyLiteral(val.slice(7));
+      return fam ? 'custom:' + fam : 'default';
+    }
+    const list = V10_FONT_CATALOG[slot] || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === val) return val;
+    }
+    return 'default';
+  }
+
+  function normalizeV10FontPrefs(raw) {
+    let obj = raw;
+    if (typeof raw === 'string') {
+      try {
+        obj = JSON.parse(raw);
+      } catch (e) {
+        obj = {};
+      }
+    }
+    if (!obj || typeof obj !== 'object') obj = {};
+    const rawSize = String(obj.chatSize || 'default').trim();
+    return {
+      ui: normalizeSingleFontChoice('ui', obj.ui),
+      chat: normalizeSingleFontChoice('chat', obj.chat),
+      input: normalizeSingleFontChoice('input', obj.input),
+      code: normalizeSingleFontChoice('code', obj.code),
+      chatSize: V10_CHAT_SIZE_ALLOWED.has(rawSize) ? rawSize : 'default'
+    };
+  }
+
+  function readV10FontPrefs() {
+    const raw = v10ReadStorage(V10_STORAGE_KEYS.fonts.ls);
+    return normalizeV10FontPrefs(raw);
+  }
+
+  function resolveFontStackInfo(slot, val) {
+    if (!val || val === 'default') return null;
+    if (val.startsWith('custom:')) {
+      const fam = sanitizeFontFamilyLiteral(val.slice(7));
+      if (!fam) return null;
+      const fb = slot === 'code' ? "'PingFang SC', ui-monospace, monospace" : "'PingFang SC', sans-serif";
+      return { stack: `'${fam}', ${fb}`, resetAxes: slot === 'ui' };
+    }
+    const list = V10_FONT_CATALOG[slot] || [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].id === val && list[i].stack) return list[i];
+    }
+    return null;
+  }
+
+  function buildV10FontOverrideCss(prefs) {
+    if (!prefs || typeof prefs !== 'object') return '';
+    const rules = [];
+    const uiInfo = resolveFontStackInfo('ui', prefs.ui);
+    if (uiInfo) {
+      rules.push(
+        `:root, html, body, body[data-agy-theme], body[data-agy-theme] :where(.font-sans), body[data-agy-font], body[data-agy-font="google-sans"], body[data-agy-font="inter"], body[data-agy-font] :where(.font-sans), .pdf-sdk-root { --font-sans: ${uiInfo.stack} !important; --vscode-font-family: var(--font-sans) !important; --default-font-family: var(--font-sans) !important; --font-family: var(--font-sans) !important; --sdk-font-family: var(--font-sans) !important; --sdk-comment-font-family: var(--font-sans) !important; }`,
+        `html, body, body[data-agy-font], button, select, nav, header, aside, .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"]):not([href^="file:"]):not([href^="vscode-"]), .inline-pill:not([data-uri^="file:"]):not([data-uri^="vscode-"]):not([href^="file:"]):not([href^="vscode-"]) .select-text { font-family: var(--font-sans) !important;${uiInfo.resetAxes ? ' font-variation-settings: normal !important;' : ''} }`
+      );
+    }
+
+    const chatInfo = resolveFontStackInfo('chat', prefs.chat);
+    if (chatInfo) {
+      rules.push(
+        `:is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article), :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .select-text:not([role="dialog"] *), .prose, .markdown, article) :is(p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th, span, a):not(pre *, code *, kbd *, samp *, .font-mono, .codicon, .google-symbols, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) { font-family: ${chatInfo.stack} !important; font-variation-settings: normal !important; }`
+      );
+    }
+
+    const inputInfo = resolveFontStackInfo('input', prefs.input);
+    if (inputInfo) {
+      rules.push(
+        `div[contenteditable="true"], textarea, div[contenteditable="true"] :is(p, span, div), [data-lexical-editor="true"], [data-lexical-editor="true"] :is(p, span, div), [data-lexical-editor="true"] ~ p.pointer-events-none, :is(#antigravity\\\\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"]) div:has(> [data-lexical-editor="true"]) > p.pointer-events-none, [data-composer], .ProseMirror, .ProseMirror :is(p, span) { font-family: ${inputInfo.stack} !important; font-variation-settings: normal !important; }`
+      );
+    }
+
+    const codeInfo = resolveFontStackInfo('code', prefs.code);
+    if (codeInfo) {
+      rules.push(
+        `:root, html, body, body[data-agy-theme], body[data-agy-font] { --editor-font-family: ${codeInfo.stack} !important; --font-mono: ${codeInfo.stack} !important; --default-mono-font-family: ${codeInfo.stack} !important; --sdk-font-family-mono: ${codeInfo.stack} !important; }`,
+        `code, pre, kbd, samp, .font-mono, [class*="language-"], .monaco-editor, .monaco-editor .view-line, .monaco-diff-editor, .xterm, .xterm-rows, pre .select-text, [class*="group/file-title"], [class*="group/file-title"] .select-text, [class*="file-title"], [class*="file-path"], [data-path], [data-file-path], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], :is([data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"]) .select-text, :is([data-markdown-root], .select-text) :is(code, pre, kbd, samp, .font-mono) { font-family: ${codeInfo.stack} !important; font-variation-settings: normal !important; }`
+      );
+    }
+
+    if (prefs.chatSize && prefs.chatSize !== 'default' && V10_CHAT_SIZE_ALLOWED.has(prefs.chatSize)) {
+      rules.push(
+        `:root { --ag-chat-font-size: ${prefs.chatSize}; }`,
+        `:is([data-markdown-root], [data-testid="user-message-content"], [data-testid="user-message-content"] .select-text, .agy-user-bubble, .prose, .markdown, [class*="chat-message"]), :is([data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .prose, .markdown) :is(p, li, blockquote, td) { font-size: ${prefs.chatSize} !important; }`
+      );
+    }
+    return rules.join('\\n');
+  }
+
+  function applyV10FontOverrideStyle(prefs) {
+    const norm = normalizeV10FontPrefs(prefs);
+    window.__ag_v10_font_prefs = norm;
+    const h = document.head || document.getElementsByTagName('head')[0] || document.documentElement;
+    const cssOut = buildV10FontOverrideCss(norm);
+    let el = document.getElementById('ag-v10-font-override');
+    if (cssOut) {
+      if (!el) {
+        el = document.createElement('style');
+        el.id = 'ag-v10-font-override';
+        if (h) h.appendChild(el);
+      }
+      if (el.textContent !== cssOut) {
+        el.textContent = cssOut;
+      }
+      if (el.disabled) el.disabled = false;
+      if (el.sheet && el.sheet.disabled) {
+        try {
+          el.sheet.disabled = false;
+        } catch (e) {}
+      }
+    } else if (el) {
+      el.remove();
+    }
+    if (typeof window.__ag_sync_font_rows_fn === 'function') {
+      try {
+        window.__ag_sync_font_rows_fn();
+      } catch (e) {}
+    }
+  }
+
+  function setV10FontPrefs(partial, persist = true) {
+    const cur = window.__ag_v10_font_prefs || readV10FontPrefs();
+    const next = normalizeV10FontPrefs(Object.assign({}, cur, partial || {}));
+    applyV10FontOverrideStyle(next);
+    if (persist) {
+      const jsonStr = JSON.stringify(next);
+      v10WriteStorage(V10_STORAGE_KEYS.fonts.ls, jsonStr);
+      if (typeof window.__agSetFontPrefs === 'function') {
+        try {
+          window.__agSetFontPrefs(jsonStr);
+        } catch (e) {}
+      }
+    }
+    return next;
+  }
+
+  function resetV10FontPrefs(persist = true) {
+    return setV10FontPrefs(V10_FONT_PREFS_DEFAULT, persist);
+  }
+
+  window.__ag_get_font_prefs_fn = () => window.__ag_v10_font_prefs || readV10FontPrefs();
+  window.__ag_set_font_prefs_fn = setV10FontPrefs;
+  window.__ag_reset_font_prefs_fn = resetV10FontPrefs;
+  applyV10FontOverrideStyle(readV10FontPrefs());"""
+    js = must_replace(js, "  applyUserCustomCss(CUSTOM_CSS_TEXT);", new_font_engine_block, "v10-font-override-engine")
+
+    old_ensure_styles = """  function ensureStylesAtEndOfHead() {
+    dedupFallbackGoogleFontsLink();
+    const h = document.head || document.getElementsByTagName('head')[0];
+    if (!h) return;
+    const base = document.getElementById('ag-custom-fonts');
+    if (!base) return;
+    let needsMove = base.parentNode !== h;
+    if (!needsMove) {
+      for (let sib = base.nextElementSibling; sib; sib = sib.nextElementSibling) {
+        if (
+          sib.id !== 'ag-font-faces' &&
+          sib.id !== 'ag-ui-widgets' &&
+          sib.id !== 'ag-user-theme-vars' &&
+          sib.id !== 'antigravity-user-custom-style' &&
+          (sib.tagName === 'LINK' || sib.tagName === 'STYLE')
+        ) {
+          needsMove = true;
+          break;
+        }
+      }
+    }
+    if (needsMove) {
+      // 注意：切勿移动常驻的 #ag-font-faces，防止重建 CSSFontFace 实例
+      for (const id of ['ag-custom-fonts', 'ag-ui-widgets', 'ag-user-theme-vars', 'antigravity-user-custom-style']) {
+        const el = document.getElementById(id);
+        if (el) h.appendChild(el);
+      }
+      // 节点移动会触发 Chromium 重建 CSSStyleSheet 实例并重置 disabled=false，立即回锁状态
+      syncThemeStyleSheetEnabled(document.documentElement.getAttribute('data-ag-preset') === 'native');
+    }
+  }"""
+
+    new_ensure_styles = """  function ensureStylesAtEndOfHead() {
+    dedupFallbackGoogleFontsLink();
+    const h = document.head || document.getElementsByTagName('head')[0];
+    if (!h) return;
+    const managedIds = [
+      'ag-custom-fonts',
+      'ag-ui-widgets',
+      'ag-user-plugin-widgets',
+      'ag-user-theme-vars',
+      'antigravity-user-custom-style',
+      'ag-v10-font-override'
+    ];
+    const managedSet = new Set(managedIds);
+    const base = document.getElementById('ag-custom-fonts');
+    let needsMove = false;
+    for (let i = 0; i < managedIds.length; i++) {
+      const el = document.getElementById(managedIds[i]);
+      if (el && el.parentNode !== h) {
+        needsMove = true;
+        break;
+      }
+    }
+    if (!needsMove && base) {
+      for (let sib = base.nextElementSibling; sib; sib = sib.nextElementSibling) {
+        if (
+          sib.id !== 'ag-font-faces' &&
+          !managedSet.has(sib.id) &&
+          (sib.tagName === 'LINK' || sib.tagName === 'STYLE')
+        ) {
+          needsMove = true;
+          break;
+        }
+      }
+    }
+    if (needsMove) {
+      // 注意：切勿移动常驻的 #ag-font-faces，防止重建 CSSFontFace 实例
+      for (let i = 0; i < managedIds.length; i++) {
+        const el = document.getElementById(managedIds[i]);
+        if (el) h.appendChild(el);
+      }
+      // 节点移动会触发 Chromium 重建 CSSStyleSheet 实例并重置 disabled=false，立即回锁状态
+      syncThemeStyleSheetEnabled(document.documentElement.getAttribute('data-ag-preset') === 'native');
+    }
+    for (const permId of ['ag-ui-widgets', 'ag-user-plugin-widgets', 'ag-v10-font-override']) {
+      const el = document.getElementById(permId);
+      if (!el) continue;
+      if (el.disabled) el.disabled = false;
+      if (el.sheet && el.sheet.disabled) {
+        try {
+          el.sheet.disabled = false;
+        } catch (e) {}
+      }
+    }
+  }"""
+    js = must_replace(js, old_ensure_styles, new_ensure_styles, "ensureStylesAtEndOfHead-hardened")
+
+    js = must_replace(
+        js,
+        """    const s2 = document.getElementById('antigravity-user-custom-style');
+    if (s2) s2.remove();""",
+        """    const s2 = document.getElementById('antigravity-user-custom-style');
+    if (s2) s2.remove();
+    const s2p = document.getElementById('ag-user-plugin-widgets');
+    if (s2p) s2p.remove();
+    const s2f = document.getElementById('ag-v10-font-override');
+    if (s2f) s2f.remove();""",
+        "disabled-cleanup-extra-styles",
+    )
+
+    js = must_replace(
+        js,
+        """    window.__ag_dcl_handler = () => {
+      window.__ag_dcl_handler = null;
+      ensureStylesAtEndOfHead();""",
+        """    window.__ag_dcl_handler = () => {
+      window.__ag_dcl_handler = null;
+      if (MODULES.customCss && CUSTOM_CSS_TEXT && !document.getElementById('ag-user-plugin-widgets')) {
+        applyUserCustomCss(CUSTOM_CSS_TEXT);
+      }
+      ensureStylesAtEndOfHead();""",
+        "dcl-handler-reverify-custom-css",
+    )
+
+    # 5. 移除外链 Google Fonts 插入逻辑，杜绝国内无代理网络阻塞
+    old_gf_block = """  if (!dedupFallbackGoogleFontsLink() && headTarget && !document.getElementById('ag-google-sans-flex-fonts')) {
+    try {
+      const gfLink = document.createElement('link');
+      gfLink.id = 'ag-google-sans-flex-fonts';
+      gfLink.rel = 'stylesheet';
+      gfLink.href =
+        'https://fonts.googleapis.com/css2?family=Google+Sans:ital,wght@0,400..700;1,400..700&family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Google+Sans+Flex:ROND,opsz,slnt,wdth,wght@0..100,6..144,-10..0,92..100,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap';
+      gfLink.onerror = () => {
+        try {
+          gfLink.remove();
+        } catch (e) {}
+      };
+      headTarget.appendChild(gfLink);
+    } catch (e) {}
+  }"""
+    js = must_replace(js, old_gf_block, "  dedupFallbackGoogleFontsLink();", "disable-google-fonts-network")
+
+    # 6. 剔除 Section 2.05 (coldBootHealer)
+    js = remove_block(
+        js,
+        "  // ============================================================================\n  // 2.05 冷启动内嵌兜底包漂移安全自愈",
+        "  // ============================================================================\n  // 2.1 缩放快捷键修复",
+        include_end=False,
+        label="section-2.05-coldboot",
+    )
+
+    # 7. zoomShortcuts 使用 getNativeApi()
+    js = must_replace(
+        js,
+        "const initZoom = window.electronNative?.getZoomLevel?.();",
+        "const initZoom = getNativeApi()?.getZoomLevel?.();",
+        "zoom-init",
+    )
+    js = must_replace(
+        js,
+        "  window.__ag_zoom_resize_fn = () => {\n    const native = window.electronNative;",
+        "  window.__ag_zoom_resize_fn = () => {\n    const native = getNativeApi();",
+        "zoom-resize-native",
+    )
+    js = must_replace(
+        js,
+        "    const native = window.electronNative;\n    if (!native) return;",
+        "    const native = getNativeApi();\n    if (!native) return;",
+        "zoom-keydown-native",
+    )
+
+    # 8. 默认保持官方原版外观 ('native') + 不覆写已持久化的主题偏好
+    old_resolve_light = """  function resolveNormalizedLightPreset(rawVal) {
+    const s = String(rawVal || '').trim().toLowerCase();
+    if (s === PRESETS.NATIVE || s === 'stock' || s === 'original' || s === '原版配色') {
+      return PRESETS.NATIVE;
+    }
+    if (s === PRESETS.ABSOLUTELY || s === 'claude-orange' || s === 'absolutely!' || s === 'absolutely！') {
+      return PRESETS.ABSOLUTELY;
+    }
+    if (s === PRESETS.CLAUDE_PUREWHITE || s === PRESETS.LEGACY_OFFICIAL || s === 'claudedesktop 净白') {
+      return PRESETS.CLAUDE_PUREWHITE;
+    }
+    if (s === PRESETS.VINTAGE_DEEP || s === PRESETS.LEGACY_CHUANBAN || s === '复古深色') {
+      return PRESETS.VINTAGE_DEEP;
+    }
+    return PRESETS.MORANDI;
+  }"""
+
+    new_resolve_light = """  function resolveNormalizedLightPreset(rawVal) {
+    const s = String(rawVal || '').trim().toLowerCase();
+    if (s === PRESETS.MORANDI || s === '莫兰迪' || s === '莫兰迪色') {
+      return PRESETS.MORANDI;
+    }
+    if (s === PRESETS.ABSOLUTELY || s === 'claude-orange' || s === 'absolutely!' || s === 'absolutely！') {
+      return PRESETS.ABSOLUTELY;
+    }
+    if (s === PRESETS.CLAUDE_PUREWHITE || s === PRESETS.LEGACY_OFFICIAL || s === 'claudedesktop 净白') {
+      return PRESETS.CLAUDE_PUREWHITE;
+    }
+    if (s === PRESETS.VINTAGE_DEEP || s === PRESETS.LEGACY_CHUANBAN || s === '复古深色') {
+      return PRESETS.VINTAGE_DEEP;
+    }
+    if (s === PRESETS.NATIVE || s === 'stock' || s === 'original' || s === '原版配色') {
+      return PRESETS.NATIVE;
+    }
+    return PRESETS.NATIVE;
+  }"""
+    js = must_replace(js, old_resolve_light, new_resolve_light, "resolveNormalizedLightPreset")
+
+    old_boot_overwrite = """  // 当用户在 user/config.json 中修改了 preset / darkPreset 时，同步刷新 localStorage 中的预设标记（跳过处于防抖待提交窗口内的页面防回滚）
+  const hasPendingLightPersist =
+    !!window.__ag_persist_preset_timer ||
+    !!(window.__ag_pending_persist_map && window.__ag_pending_persist_map.light !== undefined);
+  const hasPendingDarkPersist =
+    !!window.__ag_persist_preset_timer ||
+    !!(window.__ag_pending_persist_map && window.__ag_pending_persist_map.dark !== undefined);
+
+  const effectiveBootLightPreset = resolveNormalizedLightPreset(
+    IS_SWARM_PLUGIN_FRAME && window.__ag_host_light_preset ? window.__ag_host_light_preset : DEFAULT_PRESET
+  );
+  if (effectiveBootLightPreset !== PRESETS.NATIVE && !window.__ag_last_non_native_light) {
+    window.__ag_last_non_native_light = effectiveBootLightPreset;
+  }
+  if (!hasPendingLightPersist && effectiveBootLightPreset && window.__ag_last_boot_preset !== effectiveBootLightPreset) {
+    window.__ag_last_boot_preset = effectiveBootLightPreset;
+    window.__ag_runtime_light_preset = effectiveBootLightPreset;
+    try {
+      Storage.prototype.setItem.call(localStorage, 'theme-color-flavor', effectiveBootLightPreset);
+    } catch (e) {}
+  }
+  const effectiveBootDarkPreset =
+    IS_SWARM_PLUGIN_FRAME &&
+    (window.__ag_host_dark_preset === DARK_PRESETS.CLAUDE_WARM || window.__ag_host_dark_preset === DARK_PRESETS.ONYX)
+      ? window.__ag_host_dark_preset
+      : DEFAULT_DARK_PRESET;
+  if (!hasPendingDarkPersist && effectiveBootDarkPreset && window.__ag_last_boot_dark_preset !== effectiveBootDarkPreset) {
+    window.__ag_last_boot_dark_preset = effectiveBootDarkPreset;
+    window.__ag_runtime_dark_preset = effectiveBootDarkPreset;
+    try {
+      Storage.prototype.setItem.call(localStorage, 'theme-dark-flavor', effectiveBootDarkPreset);
+    } catch (e) {}
+  }"""
+
+    new_boot_preserve = """  // 读取本地持久化主题偏好，仅在无任何存储记录时回落到 DEFAULT_PRESET ('native')，绝不覆盖用户手动切换的选择
+  const persistedLight = v10ReadStorage('theme-color-flavor');
+  const persistedDark = v10ReadStorage('theme-dark-flavor');
+  window.__ag_runtime_light_preset = resolveNormalizedLightPreset(
+    (IS_SWARM_PLUGIN_FRAME && window.__ag_host_light_preset) || persistedLight || DEFAULT_PRESET
+  );
+  window.__ag_runtime_dark_preset = resolveNormalizedDarkPreset(
+    (IS_SWARM_PLUGIN_FRAME && window.__ag_host_dark_preset) || persistedDark || DEFAULT_DARK_PRESET
+  );
+  if (window.__ag_runtime_light_preset !== PRESETS.NATIVE && !window.__ag_last_non_native_light) {
+    window.__ag_last_non_native_light = window.__ag_runtime_light_preset;
+  }"""
+    js = must_replace(js, old_boot_overwrite, new_boot_preserve, "boot-preset-preserve")
+
+    js = must_replace(
+        js,
+        "        DEFAULT_PRESET ||\n        PRESETS.MORANDI;",
+        "        DEFAULT_PRESET ||\n        PRESETS.NATIVE;",
+        "syncChuanbanPreset-fallback",
+    )
+    js = must_replace(
+        js,
+        "const currentPreset = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;",
+        "const currentPreset = document.documentElement.getAttribute('data-ag-preset') || PRESETS.NATIVE;",
+        "syncAppearanceWarmNightToggle-fallback",
+    )
+    js = must_replace(
+        js,
+        "const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;",
+        "const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.NATIVE;",
+        "mountWarmNightBtnOnGroup-fallback",
+    )
+
+    # 9. 强化 setRuntimeUiLang / setRuntimeDarkPreset / setRuntimeLightPreset 双写持久化与主进程/主世界联动
+    old_setters = """    function setRuntimeUiLang(nextUiLang, persist = true) {
+      const normalized = !HAS_LOCALE_PACK || String(nextUiLang || '').trim().toLowerCase() === 'en' ? 'en' : 'target';
+      const prev = isUiEnglish() ? 'en' : 'target';
+      window.__ag_runtime_ui_lang = normalized;
+      window.__ag_host_ui_lang = normalized;
+      if (document.documentElement) {
+        document.documentElement.setAttribute('data-ag-lang', isUiEnglish() ? 'en' : INSTALLED_LOCALE);
+      }
+      hideThemeBtnTooltip(false);
+      if (prev !== normalized && typeof window.__ag_apply_i18n_dom_state === 'function') {
+        window.__ag_apply_i18n_dom_state();
+      }
+      refreshSelfOwnedUiLang();
+      if (persist) {
+        schedulePresetPersist('uiLang', normalized);
+      }
+    }
+    window.__ag_set_ui_lang_fn = setRuntimeUiLang;
+
+    function setRuntimeDarkPreset(nextPreset, persist = true) {
+      const normalized = resolveNormalizedDarkPreset(nextPreset);
+      window.__ag_runtime_dark_preset = normalized;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'theme-dark-flavor', normalized);
+      } catch (e) {}
+      syncChuanbanPreset();
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist) {
+        schedulePresetPersist('dark', normalized);
+      }
+    }
+
+    function setRuntimeLightPreset(nextPreset, persist = true) {
+      const normalized = resolveNormalizedLightPreset(nextPreset);
+      window.__ag_runtime_light_preset = normalized;
+      try {
+        Storage.prototype.setItem.call(localStorage, 'theme-color-flavor', normalized);
+      } catch (e) {}
+      syncChuanbanPreset();
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist) {
+        schedulePresetPersist('light', normalized);
+      }
+    }"""
+
+    new_setters = """    function setRuntimeUiLang(nextUiLang, persist = true) {
+      const normalized = !HAS_LOCALE_PACK || String(nextUiLang || '').trim().toLowerCase() === 'en' ? 'en' : 'target';
+      const prev = isUiEnglish() ? 'en' : 'target';
+      window.__ag_runtime_ui_lang = normalized;
+      window.__ag_host_ui_lang = normalized;
+      v10WriteStorage(V10_STORAGE_KEYS.uiLang.ls, normalized);
+      if (document.documentElement) {
+        document.documentElement.setAttribute('data-ag-lang', isUiEnglish() ? 'en' : INSTALLED_LOCALE);
+      }
+      hideThemeBtnTooltip(false);
+      if (prev !== normalized && typeof window.__ag_apply_i18n_dom_state === 'function') {
+        window.__ag_apply_i18n_dom_state();
+      }
+      refreshSelfOwnedUiLang();
+      if (!IS_SWARM_PLUGIN_FRAME && V10_IPC && typeof V10_IPC.send === 'function') {
+        try {
+          V10_IPC.send('v10:ui-lang:set', normalized);
+        } catch (e) {}
+      }
+      v10DispatchCustomEvent('__ag_v10_lang_changed', normalized);
+      if (persist) {
+        if (typeof window.__agSetUiLang === 'function') {
+          try {
+            window.__agSetUiLang(normalized);
+          } catch (e) {}
+        }
+        schedulePresetPersist('uiLang', normalized);
+      }
+    }
+    window.__ag_set_ui_lang_fn = setRuntimeUiLang;
+
+    function setRuntimeDarkPreset(nextPreset, persist = true) {
+      const normalized = resolveNormalizedDarkPreset(nextPreset);
+      window.__ag_runtime_dark_preset = normalized;
+      v10WriteStorage('theme-dark-flavor', normalized);
+      syncChuanbanPreset();
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist) {
+        if (typeof window.__agSetDarkPreset === 'function') {
+          try {
+            window.__agSetDarkPreset(normalized);
+          } catch (e) {}
+        }
+        schedulePresetPersist('dark', normalized);
+      }
+    }
+
+    function setRuntimeLightPreset(nextPreset, persist = true) {
+      const normalized = resolveNormalizedLightPreset(nextPreset);
+      window.__ag_runtime_light_preset = normalized;
+      v10WriteStorage('theme-color-flavor', normalized);
+      syncChuanbanPreset();
+      if (typeof window.__ag_sync_warm_night_btn_fn === 'function') {
+        window.__ag_sync_warm_night_btn_fn();
+      }
+      if (persist) {
+        if (typeof window.__agSetLightPreset === 'function') {
+          try {
+            window.__agSetLightPreset(normalized);
+          } catch (e) {}
+        }
+        schedulePresetPersist('light', normalized);
+      }
+    }"""
+    js = must_replace(js, old_setters, new_setters, "setRuntime-setters")
+
+    # 9.5 设置 → 外观界面「独立字体搭配」面板（4 个独立选择器 + 6 档字号 + 自动扫描 ~/Library/Fonts）
+    js = must_replace(
+        js,
+        """          if (sw.getAttribute('aria-label') !== uiStr.followSystemLabel) {
+            sw.setAttribute('aria-label', uiStr.followSystemLabel);
+          }
+        }
+      }
+    }""",
+        """          if (sw.getAttribute('aria-label') !== uiStr.followSystemLabel) {
+            sw.setAttribute('aria-label', uiStr.followSystemLabel);
+          }
+        }
+      }
+      if (typeof window.__ag_sync_font_rows_fn === 'function') {
+        try {
+          window.__ag_sync_font_rows_fn();
+        } catch (e) {}
+      }
+    }""",
+        "syncAppearanceFontRows-hook",
+    )
+
+    old_lang_row_tail = """          langGroup.appendChild(mkLangBtn('en', 'EN', () => getSelfUiStrings().enTooltip));
+          langGroup.appendChild(mkLangBtn('target', localeInfo.btnLabel, () => localeInfo.tooltip));
+          rightCol.appendChild(langGroup);
+          langRow.appendChild(leftCol);
+          langRow.appendChild(rightCol);
+          card.appendChild(langRow);
+        }
+      }
+      return true;
+    }"""
+
+    new_lang_row_tail = """          langGroup.appendChild(mkLangBtn('en', 'EN', () => getSelfUiStrings().enTooltip));
+          langGroup.appendChild(mkLangBtn('target', localeInfo.btnLabel, () => localeInfo.tooltip));
+          rightCol.appendChild(langGroup);
+          langRow.appendChild(leftCol);
+          langRow.appendChild(rightCol);
+          card.appendChild(langRow);
+        }
+      }
+
+      function getFontUiStrings() {
+        const en = isUiEnglish();
+        return en
+          ? {
+              sectionTitle: 'Custom Font Mix',
+              sectionSub: 'Independent of color theme (works in Original too)',
+              resetLabel: 'Reset Fonts',
+              uiLabel: 'UI Font',
+              chatLabel: 'Chat Prose',
+              inputLabel: 'Input Box',
+              codeLabel: 'Code & Terminal',
+              sizeLabel: 'Chat Size',
+              sizeDefault: 'Auto',
+              customOptGroup: 'Installed in Fonts Folder'
+            }
+          : {
+              sectionTitle: '独立字体搭配',
+              sectionSub: '不捆绑主题配色，原版配色与各皮肤下均独立生效',
+              resetLabel: '恢复默认',
+              uiLabel: '界面字体',
+              chatLabel: '对话正文',
+              inputLabel: '输入框字体',
+              codeLabel: '代码与终端',
+              sizeLabel: '正文字号',
+              sizeDefault: '默认',
+              customOptGroup: '本机字体文件夹'
+            };
+      }
+
+      function populateFontSelectOptions(sel, slot, curVal, en, customGroupLabel) {
+        const list = V10_FONT_CATALOG[slot] || [];
+        const customList = Array.isArray(V10_CUSTOM_FONTS) ? V10_CUSTOM_FONTS.slice() : [];
+        if (curVal && curVal.startsWith('custom:')) {
+          const curFam = sanitizeFontFamilyLiteral(curVal.slice(7));
+          if (curFam && !customList.some((x) => String(x).toLowerCase() === curFam.toLowerCase())) {
+            customList.push(curFam);
+          }
+        }
+        const sig = (en ? 'en' : 'zh') + '|' + customList.join(',') + '|' + curVal;
+        if (sel.getAttribute('data-ag-opt-sig') === sig) {
+          if (sel.value !== curVal) sel.value = curVal;
+          return;
+        }
+        sel.setAttribute('data-ag-opt-sig', sig);
+        while (sel.childNodes && sel.childNodes.length > 0) {
+          const last = sel.childNodes[sel.childNodes.length - 1];
+          if (typeof last.remove === 'function') last.remove();
+          else break;
+        }
+        for (let i = 0; i < list.length; i++) {
+          const item = list[i];
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = en ? item.en : item.zh;
+          if (item.id === curVal) opt.selected = true;
+          sel.appendChild(opt);
+        }
+        if (customList.length > 0) {
+          const og = document.createElement('optgroup');
+          og.label = customGroupLabel;
+          for (let j = 0; j < customList.length; j++) {
+            const fam = sanitizeFontFamilyLiteral(customList[j]);
+            if (!fam) continue;
+            const cVal = 'custom:' + fam;
+            const opt = document.createElement('option');
+            opt.value = cVal;
+            opt.textContent = fam;
+            if (cVal === curVal) opt.selected = true;
+            og.appendChild(opt);
+          }
+          sel.appendChild(og);
+        }
+        sel.value = curVal;
+      }
+
+      function syncAppearanceFontRows() {
+        const prefs = window.__ag_v10_font_prefs || readV10FontPrefs();
+        const en = isUiEnglish();
+        const fsStr = getFontUiStrings();
+        const anyCustom =
+          prefs.ui !== 'default' ||
+          prefs.chat !== 'default' ||
+          prefs.input !== 'default' ||
+          prefs.code !== 'default' ||
+          prefs.chatSize !== 'default';
+
+        const hdrs = document.querySelectorAll('[data-ag-font-section="1"]');
+        for (let i = 0; i < hdrs.length; i++) {
+          const h = hdrs[i];
+          const tEl = h.querySelector('[data-ag-font-section-title="1"]');
+          if (tEl && tEl.textContent !== fsStr.sectionTitle) tEl.textContent = fsStr.sectionTitle;
+          const sEl = h.querySelector('[data-ag-font-section-sub="1"]');
+          if (sEl && sEl.textContent !== fsStr.sectionSub) sEl.textContent = fsStr.sectionSub;
+          const rBtn = h.querySelector('[data-ag-font-reset-btn="1"]');
+          if (rBtn) {
+            if (rBtn.textContent !== fsStr.resetLabel) rBtn.textContent = fsStr.resetLabel;
+            rBtn.disabled = !anyCustom;
+          }
+        }
+
+        const labelMap = {
+          ui: fsStr.uiLabel,
+          chat: fsStr.chatLabel,
+          input: fsStr.inputLabel,
+          code: fsStr.codeLabel
+        };
+        const slotRows = document.querySelectorAll('[data-ag-font-slot-row]');
+        for (let i = 0; i < slotRows.length; i++) {
+          const row = slotRows[i];
+          const slot = row.getAttribute('data-ag-font-slot-row');
+          if (!slot || !labelMap[slot]) continue;
+          const lbl = row.querySelector('[data-ag-font-slot-label]');
+          if (lbl && lbl.textContent !== labelMap[slot]) lbl.textContent = labelMap[slot];
+          const sel = row.querySelector('select[data-ag-font-select]');
+          if (sel) {
+            populateFontSelectOptions(sel, slot, prefs[slot] || 'default', en, fsStr.customOptGroup);
+          }
+        }
+
+        const sizeRows = document.querySelectorAll('[data-ag-font-size-row="1"]');
+        for (let i = 0; i < sizeRows.length; i++) {
+          const sRow = sizeRows[i];
+          const sLbl = sRow.querySelector('[data-ag-font-size-label="1"]');
+          if (sLbl && sLbl.textContent !== fsStr.sizeLabel) sLbl.textContent = fsStr.sizeLabel;
+          const btns = sRow.querySelectorAll('button[data-ag-font-size-val]');
+          for (let j = 0; j < btns.length; j++) {
+            const b = btns[j];
+            const bVal = b.getAttribute('data-ag-font-size-val');
+            const active = (prefs.chatSize || 'default') === bVal;
+            b.setAttribute('data-active', active ? 'true' : 'false');
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+            if (bVal === 'default' && b.textContent !== fsStr.sizeDefault) {
+              b.textContent = fsStr.sizeDefault;
+            }
+          }
+        }
+      }
+      window.__ag_sync_font_rows_fn = syncAppearanceFontRows;
+
+      if (card && !card.querySelector('[data-ag-font-section="1"]')) {
+        const fsStr = getFontUiStrings();
+        const curPrefs = window.__ag_v10_font_prefs || readV10FontPrefs();
+        const rowCls = themeRow.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
+        const anchorBeforeQuota = card.querySelector('[data-ag-quota-style-row="1"]') || null;
+        const appendFontRow = (node) => {
+          if (anchorBeforeQuota && anchorBeforeQuota.parentElement === card && typeof card.insertBefore === 'function') {
+            card.insertBefore(node, anchorBeforeQuota);
+          } else {
+            card.appendChild(node);
+          }
+        };
+
+        // Header + Reset row
+        const hdrRow = document.createElement('div');
+        hdrRow.setAttribute('data-ag-font-section', '1');
+        hdrRow.setAttribute('data-ag-font-ui', '1');
+        hdrRow.className = rowCls + ' ag-font-section-header';
+        const hLeft = document.createElement('div');
+        hLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const hTitle = document.createElement('span');
+        hTitle.className = 'ag-font-section-title';
+        hTitle.setAttribute('data-ag-font-section-title', '1');
+        hTitle.textContent = fsStr.sectionTitle;
+        const hSub = document.createElement('span');
+        hSub.className = 'ag-font-section-sub';
+        hSub.setAttribute('data-ag-font-section-sub', '1');
+        hSub.textContent = fsStr.sectionSub;
+        hLeft.appendChild(hTitle);
+        hLeft.appendChild(hSub);
+        const hRight = document.createElement('div');
+        hRight.className = 'shrink-0 flex items-center';
+        const resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'ag-font-reset-btn';
+        resetBtn.setAttribute('data-ag-font-reset-btn', '1');
+        resetBtn.textContent = fsStr.resetLabel;
+        resetBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          resetV10FontPrefs(true);
+        });
+        hRight.appendChild(resetBtn);
+        hdrRow.appendChild(hLeft);
+        hdrRow.appendChild(hRight);
+        appendFontRow(hdrRow);
+
+        const slotDefs = [
+          { slot: 'ui', label: fsStr.uiLabel },
+          { slot: 'chat', label: fsStr.chatLabel },
+          { slot: 'input', label: fsStr.inputLabel },
+          { slot: 'code', label: fsStr.codeLabel }
+        ];
+        for (let i = 0; i < slotDefs.length; i++) {
+          const def = slotDefs[i];
+          const fRow = document.createElement('div');
+          fRow.setAttribute('data-ag-font-slot-row', def.slot);
+          fRow.setAttribute('data-ag-font-ui', '1');
+          fRow.className = rowCls;
+          const fLeft = document.createElement('div');
+          fLeft.className = 'flex-1 flex flex-col gap-0.5';
+          const fLbl = document.createElement('span');
+          fLbl.className = 'ag-font-row-label';
+          fLbl.setAttribute('data-ag-font-slot-label', def.slot);
+          fLbl.textContent = def.label;
+          fLeft.appendChild(fLbl);
+          const fRight = document.createElement('div');
+          fRight.className = 'shrink-0';
+          const sel = document.createElement('select');
+          sel.className = 'ag-font-select';
+          sel.setAttribute('data-ag-font-select', def.slot);
+          sel.setAttribute('aria-label', def.label);
+          populateFontSelectOptions(sel, def.slot, curPrefs[def.slot] || 'default', isUiEnglish(), fsStr.customOptGroup);
+          sel.addEventListener('change', () => {
+            setV10FontPrefs({ [def.slot]: sel.value }, true);
+          });
+          fRight.appendChild(sel);
+          fRow.appendChild(fLeft);
+          fRow.appendChild(fRight);
+          appendFontRow(fRow);
+        }
+
+        // Chat font-size row
+        const sRow = document.createElement('div');
+        sRow.setAttribute('data-ag-font-size-row', '1');
+        sRow.setAttribute('data-ag-font-ui', '1');
+        sRow.className = rowCls;
+        const sLeft = document.createElement('div');
+        sLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const sLbl = document.createElement('span');
+        sLbl.className = 'ag-font-row-label';
+        sLbl.setAttribute('data-ag-font-size-label', '1');
+        sLbl.textContent = fsStr.sizeLabel;
+        sLeft.appendChild(sLbl);
+        const sRight = document.createElement('div');
+        sRight.className = 'shrink-0';
+        const sGroup = document.createElement('div');
+        sGroup.className = 'ag-font-size-group';
+        sGroup.setAttribute('role', 'group');
+        const sizeOpts = [
+          { val: 'default', text: fsStr.sizeDefault },
+          { val: '14px', text: '14' },
+          { val: '15px', text: '15' },
+          { val: '16px', text: '16' },
+          { val: '17px', text: '17' },
+          { val: '18px', text: '18' }
+        ];
+        for (let i = 0; i < sizeOpts.length; i++) {
+          const so = sizeOpts[i];
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-font-size-val', so.val);
+          b.textContent = so.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setV10FontPrefs({ chatSize: so.val }, true);
+          });
+          sGroup.appendChild(b);
+        }
+        sRight.appendChild(sGroup);
+        sRow.appendChild(sLeft);
+        sRow.appendChild(sRight);
+        appendFontRow(sRow);
+
+        syncAppearanceFontRows();
+      }
+      return true;
+    }"""
+    js = must_replace(js, old_lang_row_tail, new_lang_row_tail, "appearance-font-picker-rows")
+
+    # 10. 保留 Section 3.5 (实时指标胶囊) 与 Section 4.5 (Token 统计) 与 CONTEXT_MENU_JS (主题化中文右键菜单)
+
+    # 11. 融合 V10 汉化引擎核心：USER_I18N_OVERRIDE + EXEMPT_LOWER_SET + V9 434 动态正则桶 + 多行归一化 + isExemptSubtree
+    old_dict_build = """  const RE_CURLY_APOS = /[\\u2018\\u2019]/g;
+  const DICT_APOS = new Map();
+  const DICT_CI = new Map();
+  for (const k in DICT) {
+    const v = DICT[k];
+    if (typeof v !== 'string') continue;
+    const kNorm = k.indexOf('\\u2019') !== -1 || k.indexOf('\\u2018') !== -1 ? k.replace(RE_CURLY_APOS, "'") : k;
+    if (kNorm !== k && !(kNorm in DICT) && !DICT_APOS.has(kNorm)) {
+      DICT_APOS.set(kNorm, v);
+    }
+    const lk = kNorm.toLowerCase();
+    if (!DICT_CI.has(lk)) DICT_CI.set(lk, v);
+  }"""
+
+    exempt_lower_list = sorted(STRICT_EXEMPT_LOWER)
+    exempt_lower_js = json.dumps(exempt_lower_list, ensure_ascii=False)
+    new_dict_build = f"""  const EXEMPT_LOWER_SET = new Set({exempt_lower_js});
+  const RE_CURLY_APOS = /[\\u2018\\u2019]/g;
+  const DICT_APOS = new Map();
+  const DICT_CI = new Map();
+  for (const k in DICT) {{
+    const v = DICT[k];
+    if (typeof v !== 'string') continue;
+    const kNorm = k.indexOf('\\u2019') !== -1 || k.indexOf('\\u2018') !== -1 ? k.replace(RE_CURLY_APOS, "'") : k;
+    const lk = kNorm.toLowerCase();
+    if (EXEMPT_LOWER_SET.has(lk)) {{
+      delete DICT[k];
+      continue;
+    }}
+    if (kNorm !== k && !(kNorm in DICT) && !DICT_APOS.has(kNorm)) {{
+      DICT_APOS.set(kNorm, v);
+    }}
+    if (!DICT_CI.has(lk)) DICT_CI.set(lk, v);
+  }}
+
+  // 用户额外覆盖词条（来自 ~/.gemini/antigravity/v10_user/i18n.override.json，支持热重载且优先级高于 DICT）
+  let USER_OVERRIDE_EXACT = new Map();
+  let USER_OVERRIDE_APOS = new Map();
+  let USER_OVERRIDE_CI = new Map();
+  function rebuildUserI18nOverride(rawObj) {{
+    USER_OVERRIDE_EXACT = new Map();
+    USER_OVERRIDE_APOS = new Map();
+    USER_OVERRIDE_CI = new Map();
+    const keys = [];
+    if (rawObj && typeof rawObj === 'object') {{
+      for (const k of Object.keys(rawObj)) {{
+        const v = rawObj[k];
+        if (!k || k.startsWith('_') || typeof v !== 'string') continue;
+        const kNorm = k.indexOf('\\u2019') !== -1 || k.indexOf('\\u2018') !== -1 ? k.replace(RE_CURLY_APOS, "'") : k;
+        const lk = kNorm.toLowerCase();
+        if (EXEMPT_LOWER_SET.has(lk)) continue;
+        USER_OVERRIDE_EXACT.set(k, v);
+        if (kNorm !== k && !USER_OVERRIDE_APOS.has(kNorm)) USER_OVERRIDE_APOS.set(kNorm, v);
+        if (!USER_OVERRIDE_CI.has(lk)) USER_OVERRIDE_CI.set(lk, v);
+        keys.push(k);
+      }}
+    }}
+    boot.i18nOverrideKeys = keys;
+  }}
+  rebuildUserI18nOverride(rawUserOverrideInit);
+
+  // V10 融合：编译 V9 的 434 条首字符分桶安全动态正则模板
+  const RAW_V9_DYNAMIC_PATTERNS = Array.isArray(boot.dynamicPatterns) ? boot.dynamicPatterns : [];
+  const V9_DIGIT_REGEXES = [];
+  const V9_REGEX_BUCKETS = Object.create(null);
+  const V9_FALLBACK_REGEXES = [];
+  for (let i = 0; i < RAW_V9_DYNAMIC_PATTERNS.length; i++) {{
+    const item = RAW_V9_DYNAMIC_PATTERNS[i];
+    if (!Array.isArray(item) || item.length < 2) continue;
+    const pat = item[0];
+    const rep = item[1];
+    let compiledRe = null;
+    try {{
+      compiledRe = new RegExp(pat);
+    }} catch (e) {{
+      continue;
+    }}
+    const entry = [compiledRe, rep];
+    if (pat.startsWith('^([0-9]') || pat.startsWith('^\\\\d')) {{
+      V9_DIGIT_REGEXES.push(entry);
+    }} else if (pat.length >= 2 && pat[0] === '^') {{
+      const ch = pat[1];
+      if (ch === '\\\\' && pat.length >= 3 && '+()[]?.$'.includes(pat[2])) {{
+        const bKey = pat[2];
+        if (!V9_REGEX_BUCKETS[bKey]) V9_REGEX_BUCKETS[bKey] = [];
+        V9_REGEX_BUCKETS[bKey].push(entry);
+      }} else if (/[A-Za-z0-9 @'"#%<>:,;-]/.test(ch)) {{
+        if (!V9_REGEX_BUCKETS[ch]) V9_REGEX_BUCKETS[ch] = [];
+        V9_REGEX_BUCKETS[ch].push(entry);
+      }} else {{
+        V9_FALLBACK_REGEXES.push(entry);
+      }}
+    }} else {{
+      V9_FALLBACK_REGEXES.push(entry);
+    }}
+  }}
+  function applyV9RegexBucket(trimmed, bucket) {{
+    if (!bucket) return null;
+    for (let i = 0; i < bucket.length; i++) {{
+      const pair = bucket[i];
+      if (pair[0].test(trimmed)) {{
+        return trimmed.replace(pair[0], pair[1]);
+      }}
+    }}
+    return null;
+  }}"""
+    js = must_replace(js, old_dict_build, new_dict_build, "dict-build-and-v9-buckets")
+
+    # 12. dictLookupCore + dictLookup 增加 EXEMPT_LOWER_SET 兜底、USER_OVERRIDE_* 优先查询 & 多行空白归一化
+    old_dict_lookup = """  function dictLookupCore(s) {
+    const exact = DICT[s];"""
+    new_dict_lookup = """  function isExemptKey(s) {
+    if (!s) return false;
+    const sNorm = (s.indexOf('\\u2019') !== -1 || s.indexOf('\\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s).trim();
+    const low = sNorm.toLowerCase();
+    if (EXEMPT_LOWER_SET.has(low)) return true;
+    const bare = low.replace(/[.:…]+$/, '').trim();
+    return bare ? EXEMPT_LOWER_SET.has(bare) : false;
+  }
+
+  function userOverrideLookupCore(s) {
+    if (USER_OVERRIDE_EXACT.size === 0 || !s) return undefined;
+    const ovExact = USER_OVERRIDE_EXACT.get(s);
+    if (typeof ovExact === 'string') return ovExact;
+    const sNorm = s.indexOf('\\u2019') !== -1 || s.indexOf('\\u2018') !== -1 ? s.replace(RE_CURLY_APOS, "'") : s;
+    if (sNorm !== s) {
+      const ovNorm = USER_OVERRIDE_EXACT.get(sNorm);
+      if (typeof ovNorm === 'string') return ovNorm;
+    }
+    const ovApos = USER_OVERRIDE_APOS.get(sNorm);
+    if (typeof ovApos === 'string') return ovApos;
+    const c0 = sNorm.charCodeAt(0);
+    if (c0 >= 65 && c0 <= 90) {
+      return USER_OVERRIDE_CI.get(sNorm.toLowerCase());
+    }
+    return undefined;
+  }
+
+  function dictLookupCore(s) {
+    if (isExemptKey(s)) return undefined;
+    const ovHit = userOverrideLookupCore(s);
+    if (typeof ovHit === 'string') return ovHit;
+    const exact = DICT[s];"""
+    js = must_replace(js, old_dict_lookup, new_dict_lookup, "dictLookupCore-exempt")
+
+    old_dict_lookup_tail = """    if (s.length > 2 && s.endsWith(':')) {
+      const bareColonHit = dictLookupCore(s.slice(0, -1));
+      if (typeof bareColonHit === 'string') {
+        return bareColonHit.endsWith('：') || bareColonHit.endsWith(':') ? bareColonHit : bareColonHit + '：';
+      }
+    }
+    return undefined;
+  }"""
+
+    new_dict_lookup_tail = """    if (s.length > 2 && s.endsWith(':')) {
+      const bareColonHit = dictLookupCore(s.slice(0, -1));
+      if (typeof bareColonHit === 'string') {
+        return bareColonHit.endsWith('：') || bareColonHit.endsWith(':') ? bareColonHit : bareColonHit + '：';
+      }
+    }
+    if (s.indexOf('\\n') !== -1 || s.indexOf('  ') !== -1) {
+      const wsNorm = s.replace(/\\s+/g, ' ');
+      if (wsNorm !== s) {
+        const wsHit = dictLookupCore(wsNorm);
+        if (typeof wsHit === 'string') return wsHit;
+      }
+    }
+    return undefined;
+  }"""
+    js = must_replace(js, old_dict_lookup_tail, new_dict_lookup_tail, "dictLookup-multiline-ws")
+
+    # 13. 保留配额/限额动态正则，仅移除模型名称与思考档位正则常量
+    js = must_replace(
+        js,
+        "    const RE_ORCHESTRATOR_MODEL = /^Orchestrator\\s*\\(([^)]+)\\)$/i;\n",
+        "",
+        "remove-RE_ORCHESTRATOR_MODEL-const",
+    )
+    js = must_replace(
+        js,
+        """    const RE_MODEL_EFFORT_LABEL =
+      /^(Gemini\\b[\\w .+-]*?|Claude\\b[\\w .+-]*?|GPT\\b[\\w .+-]*?)\\s+(?:\\((Extra\\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max)\\)|(Extra\\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max))$/i;\n""",
+        "",
+        "remove-RE_MODEL_EFFORT_LABEL-const",
+    )
+
+    # 14. 接入 isExemptSubtree 到 isExcludedElement & canTranslateElementAttrs & walkerFilter & computeTextTranslation
+    old_is_excluded = """    function isExcludedElement(el, batchSafeSet) {
+      if (!el || el.nodeType !== 1) return true;
+      if (immutableTextExclCache.get(el) === true) return true;
+      if (batchSafeSet && batchSafeSet.has(el)) return false;
+      if (el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
+        if (el.isConnected) immutableTextExclCache.set(el, true);
+        return true;
+      }
+      if (DYNAMIC_TEXT_EXCLUDE_SELECTOR && el.closest(DYNAMIC_TEXT_EXCLUDE_SELECTOR)) {
+        return true;
+      }
+      if (batchSafeSet) batchSafeSet.add(el);
+      return false;
+    }"""
+
+    new_is_excluded = """    const EXEMPT_POPUP_SELECTOR =
+      '[role="menu"], [role="dialog"], [role="listbox"], [data-radix-popper-content-wrapper], [data-floating-ui-portal], [data-slot$="-content"], [data-base-ui-portal] > *, [data-hover-card-popup]';
+
+    function isExemptSubtree(el) {
+      return false;
+    }
+
+    function isExcludedElement(el, batchSafeSet) {
+      if (!el || el.nodeType !== 1) return true;
+      if (immutableTextExclCache.get(el) === true) return true;
+      if (isExemptSubtree(el)) return true;
+      if (batchSafeSet && batchSafeSet.has(el)) return false;
+      if (typeof el.closest === 'function' && el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
+        if (el.isConnected) immutableTextExclCache.set(el, true);
+        return true;
+      }
+      if (DYNAMIC_TEXT_EXCLUDE_SELECTOR && typeof el.closest === 'function' && el.closest(DYNAMIC_TEXT_EXCLUDE_SELECTOR)) {
+        return true;
+      }
+      if (batchSafeSet) batchSafeSet.add(el);
+      return false;
+    }"""
+    js = must_replace(js, old_is_excluded, new_is_excluded, "isExemptSubtree-and-isExcludedElement")
+
+    old_can_attr = """    function canTranslateElementAttrs(el, batchSafeSet) {
+      if (!el || el.nodeType !== 1) return false;
+      if (isMarkdownChromeAttrTarget(el)) return true;
+      if (isFormAttrTarget(el)) {
+        if (immutableContainerExclCache.get(el) === true) return false;
+        if (el.closest(CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR)) {
+          if (el.isConnected) immutableContainerExclCache.set(el, true);
+          return false;
+        }
+        return FORM_ATTR_EXCLUDE_SELECTOR ? !el.closest(FORM_ATTR_EXCLUDE_SELECTOR) : true;
+      }
+      return !isExcludedElement(el, batchSafeSet);
+    }"""
+
+    new_can_attr = """    function canTranslateElementAttrs(el, batchSafeSet) {
+      if (!el || el.nodeType !== 1) return false;
+      if (isExemptSubtree(el)) return false;
+      if (isMarkdownChromeAttrTarget(el)) return true;
+      if (isFormAttrTarget(el)) {
+        if (immutableContainerExclCache.get(el) === true) return false;
+        if (typeof el.closest === 'function' && el.closest(CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR)) {
+          if (el.isConnected) immutableContainerExclCache.set(el, true);
+          return false;
+        }
+        return FORM_ATTR_EXCLUDE_SELECTOR && typeof el.closest === 'function' ? !el.closest(FORM_ATTR_EXCLUDE_SELECTOR) : true;
+      }
+      return !isExcludedElement(el, batchSafeSet);
+    }"""
+    js = must_replace(js, old_can_attr, new_can_attr, "canTranslateElementAttrs")
+
+    # 15. computeTextTranslation 入口加入 isExemptSubtree + 相对时间优先 + V9 434 正则桶 + 清除绕过配额/模型名正则
+    old_compute_head = """    function computeTextTranslation(raw, contextEl, textNode = null) {
+      if (!raw) return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      if (isUserEntityBreadcrumbText(contextEl)) return null;
+
+      // 1. 无原型静态词典 O(1) 精确匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
+      let replacement = dictLookup(trimmed);
+      if (typeof replacement !== 'string' && trimmed.endsWith('.')) {
+        const withoutDot = dictLookup(trimmed.slice(0, -1));
+        if (typeof withoutDot === 'string') {
+          replacement = withoutDot.endsWith('。') ? withoutDot : withoutDot + '。';
+        }
+      }
+      if (typeof replacement === 'string') {
+        if (RE_HAS_CJK.test(replacement) && RE_PURE_ALPHA.test(raw)) {
+          return replacement;
+        }
+        return raw.replace(trimmed, () => replacement);
+      }
+
+      // 2. 快速短路：不含任何英文字母直接跳过动态正则
+      if (!RE_HAS_ALPHA.test(trimmed)) return null;"""
+
+    new_compute_head = """    function computeTextTranslation(raw, contextEl, textNode = null, skipExemptCheck = false) {
+      if (!raw) return null;
+      if (!skipExemptCheck && contextEl && isExemptSubtree(contextEl)) return null;
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      if (isUserEntityBreadcrumbText(contextEl)) return null;
+
+      // 1. 无原型静态词典 O(1) 精确/归一化匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
+      let replacement = dictLookup(trimmed);
+      if (typeof replacement !== 'string' && trimmed.endsWith('.')) {
+        const withoutDot = dictLookup(trimmed.slice(0, -1));
+        if (typeof withoutDot === 'string') {
+          replacement = withoutDot.endsWith('。') ? withoutDot : withoutDot + '。';
+        }
+      }
+      if (typeof replacement === 'string') {
+        if (RE_HAS_CJK.test(replacement) && RE_PURE_ALPHA.test(raw)) {
+          return replacement;
+        }
+        return raw.replace(trimmed, () => replacement);
+      }
+
+      // 2. 快速短路：不含任何英文字母或属全局豁免词直接跳过动态正则
+      if (!RE_HAS_ALPHA.test(trimmed) || isExemptKey(trimmed)) return null;
+
+      // 2.8 V10 融合：执行 V9 434 条首字符分桶安全动态正则引擎（保留 V9 原版动态时间如 5m 前）
+      if (trimmed.length <= 260 && !RE_HAS_CJK.test(trimmed)) {
+        const v9First = trimmed[0];
+        let v9Hit = null;
+        if (v9First >= '0' && v9First <= '9') {
+          v9Hit = applyV9RegexBucket(trimmed, V9_DIGIT_REGEXES);
+        }
+        if (v9Hit === null && V9_REGEX_BUCKETS[v9First]) {
+          v9Hit = applyV9RegexBucket(trimmed, V9_REGEX_BUCKETS[v9First]);
+        }
+        if (v9Hit === null) {
+          v9Hit = applyV9RegexBucket(trimmed, V9_FALLBACK_REGEXES);
+        }
+        if (v9Hit !== null && v9Hit !== trimmed) {
+          return raw.replace(trimmed, () => v9Hit);
+        }
+      }"""
+    js = must_replace(js, old_compute_head, new_compute_head, "computeTextTranslation-head")
+
+    # 清除 computeTextTranslation 内部遗留的非配额绕过规则调用点（保留配额/限额/重置倒计时匹配）
+    js = must_replace(
+        js,
+        """        const mRel = trimmed.match(RE_REL_TIME);
+        if (mRel) {
+          const unit = REL_UNIT_MAP[mRel[2].toLowerCase()] || mRel[2];
+          return raw.replace(trimmed, () => mRel[1] + ' ' + unit + '前');
+        }
+""",
+        "",
+        "remove-rel-time-match",
+    )
+    js = must_replace(
+        js,
+        """        const mUpd = trimmed.match(RE_UPDATED_AT);
+        if (mUpd) {
+          return raw.replace(trimmed, () => formatUpdatedAtZh(mUpd[1], mUpd[2]));
+        }
+""",
+        "",
+        "remove-updated-at-match",
+    )
+    js = must_replace(
+        js,
+        """        if (RE_ORCHESTRATOR_MODEL.test(trimmed)) {
+          return raw.replace(RE_ORCHESTRATOR_MODEL, '编排器 ($1)');
+        }
+""",
+        "",
+        "remove-orchestrator-model-match",
+    )
+    js = must_replace(
+        js,
+        """        const mModEff = trimmed.match(RE_MODEL_EFFORT_LABEL);
+        if (mModEff) {
+          if (mModEff[2]) {
+            const effZh = EFFORT_MAP[mModEff[2].replace(/\\s+/g, ' ').toLowerCase()] || mModEff[2];
+            return raw.replace(trimmed, () => mModEff[1].trim() + ' (' + effZh + ')');
+          }
+          if (
+            mModEff[3] &&
+            (!contextEl ||
+              (contextEl.closest &&
+                contextEl.closest(
+                  '[data-testid*="model-selector"], [data-testid*="orchestrator"], [role="menu"], [role="listbox"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="dialog"], button'
+                )))
+          ) {
+            const effZh = EFFORT_MAP[mModEff[3].replace(/\\s+/g, ' ').toLowerCase()] || mModEff[3];
+            return raw.replace(trimmed, () => mModEff[1].trim() + ' · ' + effZh);
+          }
+        }
+""",
+        "",
+        "remove-model-effort-match",
+    )
+
+    # resolveAttrTranslation 中 RE_ARIA_MODEL 保持模型名原样（不用 RE_EFFORT_SUFFIX 篡改）
+    old_aria_model_effort = """        const directModelZh = dictLookup(mName) || computeTextTranslation(mName, el);
+        if (directModelZh) {
+          mName = directModelZh;
+        } else {
+          const mEff = mName.match(RE_EFFORT_SUFFIX);
+          if (mEff) {
+            const effRaw = mEff[2] || mEff[3];
+            const effZh = EFFORT_MAP[effRaw.replace(/\\s+/g, ' ').toLowerCase()] || effRaw;
+            const baseRaw = mEff[1].trim();
+            const baseZh = dictLookup(baseRaw) || computeTextTranslation(baseRaw, el) || baseRaw;
+            const ctxTail = mEff[4] ? ' · ' + mEff[4].trim() : '';
+            mName = baseZh + (mEff[2] ? ' (' + effZh + ')' : ' · ' + effZh) + ctxTail;
+          }
+        }"""
+
+    new_aria_model_effort = """        if (!isExemptKey(mName)) {
+          const directModelZh = dictLookup(mName) || computeTextTranslation(mName, el);
+          if (directModelZh) {
+            mName = directModelZh;
+          }
+        }"""
+    js = must_replace(js, old_aria_model_effort, new_aria_model_effort, "aria-model-preserve-name")
+
+    # walkerFilter.acceptNode 增加 isExemptSubtree 守卫 + scanAndTranslate 避免重复检查
+    old_walker_accept = """      acceptNode(node) {
+        if (node.nodeType === 1) {
+          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {"""
+    new_walker_accept = """      acceptNode(node) {
+        if (node.nodeType === 1) {
+          if (isExemptSubtree(node)) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {"""
+    js = must_replace(js, old_walker_accept, new_walker_accept, "walkerFilter-isExemptSubtree")
+
+    js = must_replace(
+        js,
+        """    function translateTextNode(node) {
+      const currentVal = node.nodeValue;
+      if (!currentVal) return;
+
+      const rec = origTextMap.get(node);
+      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
+        return;
+      }
+      const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
+
+      const nextVal = computeTextTranslation(origRaw, node.parentElement, node);""",
+        """    function translateTextNode(node, skipExemptCheck = false) {
+      const currentVal = node.nodeValue;
+      if (!currentVal) return;
+
+      const rec = origTextMap.get(node);
+      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
+        return;
+      }
+      const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
+
+      const nextVal = computeTextTranslation(origRaw, node.parentElement, node, skipExemptCheck);""",
+        "translateTextNode-skipExempt",
+    )
+    js = must_replace(
+        js,
+        """      while (walker.nextNode()) {
+        translateTextNode(walker.currentNode);
+      }""",
+        """      while (walker.nextNode()) {
+        translateTextNode(walker.currentNode, true);
+      }""",
+        "scanAndTranslate-skipExempt",
+    )
+
+    # 16. 接入 installNativeContextMenuTranslator 中的实时 USER_OVERRIDE_* 检查
+    js = must_replace(
+        js,
+        """      function hasUserOverrideKey(s) {
+        if (userOverrideExact.size === 0 || !s) return false;
+        if (userOverrideExact.has(s)) return true;
+        const norm = s.replace(RE_CURLY_APOS, "'");
+        if (userOverrideExact.has(norm)) return true;
+        const c0 = norm.charCodeAt(0);
+        return c0 >= 65 && c0 <= 90 && userOverrideCi.has(norm.toLowerCase());
+      }
+      function lookupUserOverride(s) {
+        if (!hasUserOverrideKey(s)) return null;
+        const hit = dictLookup(s);
+        return typeof hit === 'string' ? hit : null;
+      }""",
+        """      function hasUserOverrideKey(s) {
+        if (typeof userOverrideLookupCore(s) === 'string') return true;
+        if (userOverrideExact.size === 0 || !s) return false;
+        if (userOverrideExact.has(s)) return true;
+        const norm = s.replace(RE_CURLY_APOS, "'");
+        if (userOverrideExact.has(norm)) return true;
+        const c0 = norm.charCodeAt(0);
+        return c0 >= 65 && c0 <= 90 && userOverrideCi.has(norm.toLowerCase());
+      }
+      function lookupUserOverride(s) {
+        const directOv = userOverrideLookupCore(s);
+        if (typeof directOv === 'string') return directOv;
+        if (!hasUserOverrideKey(s)) return null;
+        const hit = dictLookup(s);
+        return typeof hit === 'string' ? hit : null;
+      }""",
+        "cm-live-user-override",
+    )
+
+    # 17. 修复 CONTEXT_MENU_JS 中的 preload 隔离世界宿主接口调用 (getIdeApi / getNativeApi / isSshRemoteHost)
+    js = must_replace(
+        js,
+        "        window.ide?.isInstalled?.().then((v) => {",
+        "        getIdeApi()?.isInstalled?.().then((v) => {",
+        "cm-ide-api",
+    )
+    js = must_replace(
+        js,
+        """      function openExternalUri(uri) {
+        if (!uri) return;
+        if (window.electronNative && typeof window.electronNative.openExternal === 'function') {
+          return window.electronNative.openExternal(uri);
+        }""",
+        """      function openExternalUri(uri) {
+        if (!uri) return;
+        const _natOpen = getNativeApi();
+        if (_natOpen && typeof _natOpen.openExternal === 'function') {
+          return _natOpen.openExternal(uri);
+        }""",
+        "cm-open-external",
+    )
+    js = must_replace(
+        js,
+        """        const isSsh = Boolean(window.sshRemote && window.sshRemote.kind === 'ssh');
+        const items = [
+          {
+            label: t.copyImage,""",
+        """        const isSsh = isSshRemoteHost();
+        const items = [
+          {
+            label: t.copyImage,""",
+        "cm-image-is-ssh",
+    )
+    js = must_replace(
+        js,
+        """          if (!isSsh && window.electronNative && typeof window.electronNative.revealInFilePicker === 'function') {
+            items.push({
+              label: t.revealInOs,
+              icon: 'folder',
+              onSelect: () => window.electronNative.revealInFilePicker(localFile.cleanFileUrl)
+            });
+          }""",
+        """          const _natImg = getNativeApi();
+          if (!isSsh && _natImg && typeof _natImg.revealInFilePicker === 'function') {
+            items.push({
+              label: t.revealInOs,
+              icon: 'folder',
+              onSelect: () => _natImg.revealInFilePicker(localFile.cleanFileUrl)
+            });
+          }""",
+        "cm-image-reveal",
+    )
+    js = must_replace(
+        js,
+        """        const isSsh = Boolean(window.sshRemote && window.sshRemote.kind === 'ssh');
+        const canDaemonOpenInBrowser = !isSsh && isBrowserPreviewable && typeof window.__agOpenInBrowser === 'function';""",
+        """        const isSsh = isSshRemoteHost();
+        const canDaemonOpenInBrowser = !isSsh && isBrowserPreviewable && typeof window.__agOpenInBrowser === 'function';""",
+        "cm-file-is-ssh",
+    )
+    js = must_replace(
+        js,
+        """        if (!isSsh && window.electronNative && typeof window.electronNative.revealInFilePicker === 'function') {
+          items.push({
+            label: t.revealInOs,
+            icon: 'folder',
+            onSelect: () => window.electronNative.revealInFilePicker(file.cleanFileUrl)
+          });
+        }""",
+        """        const _natFile = getNativeApi();
+        if (!isSsh && _natFile && typeof _natFile.revealInFilePicker === 'function') {
+          items.push({
+            label: t.revealInOs,
+            icon: 'folder',
+            onSelect: () => _natFile.revealInFilePicker(file.cleanFileUrl)
+          });
+        }""",
+        "cm-file-reveal",
+    )
+    js = must_replace(
+        js,
+        "          if (window.sshRemote && window.sshRemote.kind === 'ssh') return;",
+        "          if (isSshRemoteHost()) return;",
+        "cm-editable-is-ssh",
+    )
+
+    # 18. 更新尾部 __AG_PATCH_CTX__（保留 ensureMetricsPill）+ Main World webFrame 执行 user/custom.js + 跨世界事件/IPC 热更新桥
+    old_tail = """    syncPreset: syncChuanbanPreset,
+    ensureMetricsPill,
+    onCleanup(fn) {
+      if (typeof fn === 'function') {
+        window.__ag_cleanup_fns.push(fn);
+      }
+    }
+  };
+
+  if (MODULES.customJs && boot.customJs && typeof boot.customJs === 'string' && boot.customJs.trim()) {
+    try {
+      const fn = new Function('ctx', 'boot', boot.customJs);
+      fn(window.__AG_PATCH_CTX__, window.__AG_PATCH_CTX__);
+    } catch (err) {
+      console.error('[Antigravity Patch] Error in user/custom.js:', err);
+    }
+  }
+  if (!IS_SWARM_PLUGIN_FRAME) {
+    return window.__ag_resolved_theme_mode || null;
+  }
+})(__AG_BOOT_PAYLOAD__);"""
+
+    new_tail = """    syncPreset: syncChuanbanPreset,
+    ensureMetricsPill,
+    onCleanup(fn) {
+      if (typeof fn === 'function') {
+        window.__ag_cleanup_fns.push(fn);
+      }
+    }
+  };
+
+  const V10_WEBFRAME =
+    typeof electron_1 !== 'undefined' && electron_1 && electron_1.webFrame ? electron_1.webFrame : null;
+
+  function runUserCustomJsInMainWorld(jsCode, jsHash) {
+    if (IS_SWARM_PLUGIN_FRAME) return;
+    if (typeof window !== 'undefined' && window.top !== undefined && window.top !== window) return;
+    if (!ENABLED || MODULES.customJs === false) return;
+    const codeStr = typeof jsCode === 'string' ? jsCode : '';
+    if (!codeStr.trim()) return;
+    window.__ag_v10_last_custom_js_hash = jsHash || '';
+
+    const payloadArgs = [
+      String(PATCH_VERSION || '__PATCH_BUILD_ID__'),
+      Object.assign({}, boot.config || {}, {
+        preset: window.__ag_runtime_light_preset || DEFAULT_PRESET,
+        darkPreset: window.__ag_runtime_dark_preset || DEFAULT_DARK_PRESET,
+        enabled: ENABLED
+      }),
+      MODULES,
+      Array.isArray(boot.installedEditors) ? boot.installedEditors : [],
+      codeStr
+    ];
+    const wrappedScript = `(function(patchVer, ctxConfig, ctxModules, ctxEditors, userCode) {
+      try {
+        if (Array.isArray(window.__ag_v10_main_cleanup_fns) && window.__ag_v10_main_cleanup_fns.length > 0) {
+          var prevMainCleanups = window.__ag_v10_main_cleanup_fns.splice(0, window.__ag_v10_main_cleanup_fns.length);
+          for (var i = 0; i < prevMainCleanups.length; i++) {
+            try { if (typeof prevMainCleanups[i] === 'function') prevMainCleanups[i](); } catch (e) {}
+          }
+        }
+        window.__ag_v10_main_cleanup_fns = [];
+        if (!window.__ag_metrics_by_id || typeof window.__ag_metrics_by_id !== 'object') {
+          window.__ag_metrics_by_id = Object.create(null);
+        }
+        if (!window.__ag_v10_main_bridges_installed) {
+          window.__ag_v10_main_bridges_installed = true;
+          if (typeof window.__ag_open_token_analytics_tab !== 'function') {
+            window.__ag_open_token_analytics_tab = function () {
+              try { document.dispatchEvent(new CustomEvent('__ag_v10_open_token_analytics')); } catch (e) {}
+            };
+          }
+          if (typeof window.__ag_render_metrics !== 'function') {
+            window.__ag_render_metrics = function (payload) {
+              try {
+                if (payload && typeof payload === 'object') {
+                  document.dispatchEvent(new CustomEvent('__ag_v10_remote_metrics_push', { detail: payload }));
+                }
+              } catch (e) {}
+            };
+          }
+          document.addEventListener('__ag_v10_metrics_sync', function (ev) {
+            var d = ev && ev.detail;
+            var p = d && d.payload ? d.payload : d;
+            if (p && typeof p === 'object') {
+              var cid = String(p.cascadeId || '').trim().toLowerCase();
+              if (cid) window.__ag_metrics_by_id[cid] = p;
+              if (d && d.primaryLastMetrics !== undefined) {
+                window.__ag_last_metrics = d.primaryLastMetrics;
+              } else {
+                window.__ag_last_metrics = p;
+              }
+            }
+          });
+          document.addEventListener('__ag_v10_lang_changed', function () {
+            if (typeof window.__ag_rerender_quota_bar_fn === 'function') {
+              try { window.__ag_rerender_quota_bar_fn(); } catch (e) {}
+            }
+          });
+        }
+        var mainCtx = {
+          version: patchVer,
+          preset: ctxConfig.preset || 'native',
+          darkPreset: ctxConfig.darkPreset || 'onyx',
+          config: ctxConfig,
+          modules: ctxModules,
+          features: ctxModules,
+          installedEditors: ctxEditors,
+          get metrics() { return window.__ag_last_metrics || null; },
+          onCleanup: function (fn) {
+            if (typeof fn === 'function') window.__ag_v10_main_cleanup_fns.push(fn);
+          }
+        };
+        var userFn = new Function('ctx', 'boot', userCode);
+        userFn(mainCtx, mainCtx);
+      } catch (err) {
+        if (typeof console !== 'undefined' && console.error) {
+          console.error('[Antigravity Patch] Error in patch_user/custom.js:', err);
+        }
+      }
+    }).apply(null, ${JSON.stringify(payloadArgs)});`;
+
+    if (V10_WEBFRAME && typeof V10_WEBFRAME.executeJavaScript === 'function') {
+      try {
+        Promise.resolve(V10_WEBFRAME.executeJavaScript(wrappedScript)).catch(() => {});
+        return;
+      } catch (e) {}
+    }
+    try {
+      new Function(wrappedScript)();
+    } catch (err) {
+      if (typeof console !== 'undefined' && console.error) {
+        console.error('[Antigravity V10] Fallback custom.js error:', err);
+      }
+    }
+  }
+  window.__ag_run_user_custom_js_fn = runUserCustomJsInMainWorld;
+
+  if (!IS_SWARM_PLUGIN_FRAME && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    const onOpenTaBridge = () => {
+      if (typeof window.__ag_open_token_analytics_tab === 'function') {
+        try {
+          window.__ag_open_token_analytics_tab();
+        } catch (e) {}
+      }
+    };
+    const onRemoteMetricsBridge = (ev) => {
+      const payload = ev && ev.detail;
+      if (payload && typeof payload === 'object' && typeof window.__ag_render_metrics === 'function') {
+        try {
+          window.__ag_render_metrics(payload);
+        } catch (e) {}
+      }
+    };
+    document.addEventListener('__ag_v10_open_token_analytics', onOpenTaBridge);
+    document.addEventListener('__ag_v10_remote_metrics_push', onRemoteMetricsBridge);
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        document.removeEventListener('__ag_v10_open_token_analytics', onOpenTaBridge);
+        document.removeEventListener('__ag_v10_remote_metrics_push', onRemoteMetricsBridge);
+      } catch (e) {}
+    });
+  }
+
+  if (!IS_SWARM_PLUGIN_FRAME && V10_IPC && typeof V10_IPC.on === 'function') {
+    const onMetricsUpdateIpc = (_ev, payload) => {
+      if (payload && typeof payload === 'object') {
+        if (typeof window.__ag_render_metrics === 'function') {
+          try {
+            window.__ag_render_metrics(payload);
+          } catch (e) {}
+        }
+        v10DispatchCustomEvent('__ag_v10_metrics_sync', {
+          payload,
+          primaryLastMetrics: window.__ag_last_metrics || null
+        });
+      }
+    };
+    const onUserConfigUpdatedIpc = (_ev, nextBundle) => {
+      if (!nextBundle || typeof nextBundle !== 'object') return;
+      try {
+        if (nextBundle.modules && typeof nextBundle.modules === 'object') {
+          Object.assign(MODULES, nextBundle.modules, {
+            googleFonts: false,
+            coldBootHealer: false,
+            cdpAutoRelaunch: false
+          });
+        }
+        if (Array.isArray(nextBundle.installedEditors)) {
+          boot.installedEditors = nextBundle.installedEditors;
+        }
+        if (Array.isArray(nextBundle.customFonts)) {
+          V10_CUSTOM_FONTS = nextBundle.customFonts;
+        }
+        if (nextBundle.config && typeof nextBundle.config === 'object') {
+          boot.config = Object.assign({}, boot.config || {}, nextBundle.config, { modules: MODULES });
+        }
+        THEME_VARS = nextBundle.themeVars && typeof nextBundle.themeVars === 'object' ? nextBundle.themeVars : {};
+        DARK_THEME_VARS = nextBundle.darkThemeVars && typeof nextBundle.darkThemeVars === 'object' ? nextBundle.darkThemeVars : {};
+        applyThemeVars(THEME_VARS, DARK_THEME_VARS);
+        CUSTOM_CSS_TEXT = typeof nextBundle.customCss === 'string' ? nextBundle.customCss : '';
+        applyUserCustomCss(CUSTOM_CSS_TEXT);
+        syncChuanbanPreset();
+        applyV10FontOverrideStyle(readV10FontPrefs());
+
+        if (nextBundle.i18nOverride && typeof nextBundle.i18nOverride === 'object') {
+          rebuildUserI18nOverride(nextBundle.i18nOverride);
+          if (typeof document !== 'undefined' && document.body && typeof restoreAllTranslations === 'function') {
+            restoreAllTranslations(document.body);
+            if (typeof window.__ag_apply_i18n_dom_state === 'function') {
+              window.__ag_apply_i18n_dom_state();
+            }
+          }
+        }
+        if (typeof nextBundle.customJs === 'string') {
+          USER_CUSTOM_JS_TEXT = nextBundle.customJs;
+          const nextHash = String(nextBundle.customJsHash || '');
+          if (nextHash !== String(window.__ag_v10_last_custom_js_hash || '') || USER_CUSTOM_JS_HASH !== nextHash) {
+            USER_CUSTOM_JS_HASH = nextHash;
+            runUserCustomJsInMainWorld(USER_CUSTOM_JS_TEXT, USER_CUSTOM_JS_HASH);
+          }
+        }
+      } catch (e) {}
+    };
+    V10_IPC.on('v10:metrics:update', onMetricsUpdateIpc);
+    V10_IPC.on('v10:user-config:updated', onUserConfigUpdatedIpc);
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        if (typeof V10_IPC.removeListener === 'function') {
+          V10_IPC.removeListener('v10:metrics:update', onMetricsUpdateIpc);
+          V10_IPC.removeListener('v10:user-config:updated', onUserConfigUpdatedIpc);
+        }
+      } catch (e) {}
+    });
+  }
+
+  if (!IS_SWARM_PLUGIN_FRAME && MODULES.customJs !== false && USER_CUSTOM_JS_TEXT && USER_CUSTOM_JS_TEXT.trim()) {
+    if (typeof document !== 'undefined' && document.body) {
+      runUserCustomJsInMainWorld(USER_CUSTOM_JS_TEXT, USER_CUSTOM_JS_HASH);
+    } else if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      const runCustomOnDcl = () => {
+        runUserCustomJsInMainWorld(USER_CUSTOM_JS_TEXT, USER_CUSTOM_JS_HASH);
+      };
+      window.addEventListener('DOMContentLoaded', runCustomOnDcl, { once: true });
+      window.__ag_cleanup_fns.push(() => {
+        try {
+          window.removeEventListener('DOMContentLoaded', runCustomOnDcl);
+        } catch (e) {}
+      });
+    }
+  }
+
+  window.__antigravity_zh_installed = true;
+  window.__antigravity_zh_patch_version = PATCH_VERSION;
+  if (!IS_SWARM_PLUGIN_FRAME) {
+    return window.__ag_resolved_theme_mode || null;
+  }
+})(__AG_PATCH_BOOT_PAYLOAD__);"""
+    js = must_replace(js, old_tail, new_tail, "runtime-tail")
+    js = js.replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
+
+    with open(dst_path, "w", encoding="utf-8") as f:
+        f.write(js)
+
+    # 语法校验：替换为测试空载荷并在 JavaScriptCore 验证 new Function(...) 解析无误
+    if os.path.exists(JSC_PATH):
+        probe_code = js.replace("__AG_PATCH_BOOT_PAYLOAD__", "{}")
+        res = subprocess.run(
+            [JSC_PATH, "-e", f"new Function({json.dumps(probe_code)}); print('JSC_TEMPLATE_SYNTAX_OK');"],
+            capture_output=True,
+            text=True,
+        )
+        if res.returncode != 0 or "JSC_TEMPLATE_SYNTAX_OK" not in res.stdout:
+            raise RuntimeError(f"runtime_template.js JSC 语法校验失败:\n{res.stdout}\n{res.stderr}")
+
+    return len(js)
+
+
+def build_assets(v9_path: str = None) -> None:
+    os.makedirs(ASSETS_DIR, exist_ok=True)
+
+    v9_dict, v9_regex_patterns = load_base_sources(v9_path)
+    compiled_v9_res = [re.compile(pat) for pat, _ in v9_regex_patterns]
+
+    cb_i18n_path = os.path.join(UPSTREAM_DIR, "i18n.json")
+    with open(cb_i18n_path, "r", encoding="utf-8") as f:
+        cb_dict = json.load(f)
+
+    merged_dict = {}
+    v9_exempt_filtered = []
+    for k, v in v9_dict.items():
+        if is_strict_exempt(k):
+            v9_exempt_filtered.append(k)
+            continue
+        if not is_valid_translation(v):
+            raise ValueError(f"基础词典包含非法译文: {k!r} -> {v!r}")
+        merged_dict[k] = v
+
+    cb_added = 0
+    cb_skipped_v9 = 0
+    cb_skipped_exempt = 0
+    cb_skipped_regex = 0
+    cb_skipped_bad = 0
+
+    for k, v in cb_dict.items():
+        if k in v9_dict:
+            cb_skipped_v9 += 1
+            continue
+        if is_strict_exempt(k):
+            cb_skipped_exempt += 1
+            continue
+        if any(r.match(k) for r in compiled_v9_res):
+            cb_skipped_regex += 1
+            continue
+        if not is_valid_translation(v):
+            cb_skipped_bad += 1
+            continue
+        merged_dict[k] = v
+        cb_added += 1
+
+    supp_added = 0
+    for k, v in SUPPLEMENTAL_PATCH_DICT.items():
+        if is_strict_exempt(k):
+            continue
+        if not is_valid_translation(v):
+            raise ValueError(f"SUPPLEMENTAL_PATCH_DICT 包含非法译文: {k!r} -> {v!r}")
+        if merged_dict.get(k) != v:
+            merged_dict[k] = v
+            supp_added += 1
+
+    leaked_exempt = [k for k in merged_dict if is_strict_exempt(k)]
+    if leaked_exempt:
+        raise AssertionError(f"检测到豁免词泄漏进 V10 词典: {leaked_exempt}")
+    bad_vals = [(k, v) for k, v in merged_dict.items() if not is_valid_translation(v)]
+    if bad_vals:
+        raise AssertionError(f"检测到非法或黑名单译文: {bad_vals[:5]}")
+
+    sorted_dict = {k: merged_dict[k] for k in sorted(merged_dict.keys())}
+    dict_out_path = os.path.join(ASSETS_DIR, "dictionary.json")
+    with open(dict_out_path, "w", encoding="utf-8") as f:
+        json.dump(sorted_dict, f, ensure_ascii=False, indent=2)
+
+    regex_out_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
+    with open(regex_out_path, "w", encoding="utf-8") as f:
+        json.dump(v9_regex_patterns, f, ensure_ascii=False, indent=2)
+
+    css_bytes = copy_full_theme_css()
+    backend_bytes = build_backend_module()
+    rt_bytes = build_runtime_template()
+
+    print("==========================================================")
+    print(f"   Antigravity 融合补丁资产构建完成 {PATCH_DISPLAY} (build_assets.py)")
+    print("==========================================================")
+    print(f"基础混合词库总数    : {len(v9_dict)}")
+    print(f"严格豁免清洗        : {len(v9_exempt_filtered)} -> {v9_exempt_filtered}")
+    print(f"船板总词条数        : {len(cb_dict)}")
+    print(f"  - 基础词库已有保留 : {cb_skipped_v9}")
+    print(f"  - 严格豁免拦截     : {cb_skipped_exempt}")
+    print(f"  - 动态正则覆盖     : {cb_skipped_regex}")
+    print(f"  - 黑名单/无效过滤  : {cb_skipped_bad}")
+    print(f"  - 安全增量合入     : {cb_added}")
+    print(f"2.33+ 补充斜杠词条   : {supp_added}")
+    print(f"最终静态词典        : {len(sorted_dict)} 条 -> {dict_out_path}")
+    print(f"动态正则模板        : {len(v9_regex_patterns)} 条 -> {regex_out_path}")
+    print(f"完整主题样式表      : {css_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'theme.css')}")
+    print(f"主进程 IPC 后端     : {backend_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'patch_backend.js')} (JSC 语法校验 PASS)")
+    print(f"运行时引擎模板      : {rt_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'runtime_template.js')} (JSC 语法校验 PASS)")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=f"构建 Antigravity {PATCH_DISPLAY} 深度融合词典与样式资产")
+    parser.add_argument("--v9-path", default=None, help="可选：从旧版单文件补丁脚本导入基础词库与动态正则（默认读取 data/base_dictionary.json 与 data/base_regex.json）")
+    args = parser.parse_args()
+    build_assets(args.v9_path)
+
+
+if __name__ == "__main__":
+    main()

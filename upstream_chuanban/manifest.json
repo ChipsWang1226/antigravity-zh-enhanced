@@ -1,0 +1,29 @@
+{
+  "name": "chuanban-antigravity-theme-patch",
+  "version": "6.0.6",
+  "minNodeVersion": "22.0.0",
+  "fullMetricsNodeVersion": "22.13.0",
+  "distribution": {
+    "notionGuide": "https://chuanban.notion.site/chuanban-antigravity-theme-patch-db7c5846f37546be9481cd791aed0554",
+    "googleDriveFullBundle": "https://drive.google.com/drive/folders/1NX92SgVUqtSjWg6bt6sIJXy-cn7J_boC",
+    "githubRepo": "https://github.com/Anarcadia/chuanban-antigravity-theme-patch"
+  },
+  "files": {
+    "daemon.mjs": {
+      "sha256": "ca362ca36bf60364c2a91e416ffd0f9253117fee4270934abd5971e90daf5cd4",
+      "bytes": 352314
+    },
+    "runtime.js": {
+      "sha256": "5c78941dfe89739698b39b23e6188862df5ce571e4e3675fd1fff1c0d243ebc5",
+      "bytes": 467720
+    },
+    "theme.css": {
+      "sha256": "90ab56cad69bfee1204b305052a81c50fe89b31b9d3e00b9e126591a9e38552e",
+      "bytes": 168932
+    },
+    "i18n.json": {
+      "sha256": "08f8b9760b3c152bca37dcba2105959b35d5452940371d55a75be9ea747f403c",
+      "bytes": 136449
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "preset": "native",
+  "darkPreset": "onyx",
+  "metricsMode": "compact",
+  "contextLimit": 256000,
+  "contextLimitOverride": 0,
+  "modules": {
+    "i18n": true,
+    "metrics": true,
+    "tokenAnalytics": true,
+    "contextMenu": true,
+    "composerWaxSeal": true,
+    "deadlockHealer": true,
+    "zoomShortcuts": true,
+    "customCss": true,
+    "customJs": true,
+    "quotaBar": true
+  },
+  "themeVars": {},
+  "darkThemeVars": {},
+  "installedEditors": []
+}

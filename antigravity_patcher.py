@@ -1,0 +1,909 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Google Antigravity 2.0 桌面端 深度融合旗舰版汉化与换肤补丁 (antigravity_patcher.py)
+================================================================================
+零 Node.js、零后台守护进程、默认保持官方原版外观、严格遵守混合模式英文豁免：
+- 静态精确词典：3,865 条（基础混合词库绝对优先 + 船板 690 条安全增量 + 2.33+ 斜杠命令补全）
+- 动态正则引擎：434 条首字符分桶正则（保留原版动态时间样式，如 5m 前） + 船板 Swarm 等安全格式化
+- WeakMap 无损双语秒切：外观设置新增 [ EN | 中文 ]，支持零重启实时切换并跨端口持久化
+- 5 套精选配色预设（默认「原版配色」，可选「Absolutely！」「莫兰迪色」「暖纸深色」「深色」）
+  与「跟随系统」开关
+- 独立字体搭配面板：解耦主题配色，支持原生苹果苹方、配套字体与本机字体目录扫描
+- 死锁与快捷键修复：修复 TanStack Router 设置弹窗假死及防双倍缩放保护
+- Electron 原生汉化：同步汉化 macOS 顶部状态栏托盘菜单、退出确认弹窗、检查更新弹窗
+- 智能官方更新识别：自动探测官方升级并刷新 app.asar.bak，避免旧备份覆盖新版本
+================================================================================
+"""
+
+import argparse
+from typing import Optional, Tuple
+import hashlib
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+
+WORKSPACE_DIR = os.path.dirname(os.path.abspath(__file__))
+VERSION_PATH = os.path.join(WORKSPACE_DIR, "version.json")
+
+
+def load_version_info() -> dict:
+    with open(VERSION_PATH, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+VERSION_INFO = load_version_info()
+PATCH_VERSION = VERSION_INFO["version"]
+PATCH_DISPLAY = VERSION_INFO["display"]
+PATCH_BUILD_ID = VERSION_INFO["buildId"]
+
+ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
+UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
+
+APP_PATH = "/Applications/Antigravity.app"
+RESOURCES_DIR = os.path.join(APP_PATH, "Contents", "Resources")
+ASAR_PATH = os.path.join(RESOURCES_DIR, "app.asar")
+BACKUP_PATH = os.path.join(RESOURCES_DIR, "app.asar.bak")
+SHA_RECORD_PATH = os.path.expanduser("~/.gemini/antigravity/scratch/.patch_last_sha256")
+LEGACY_SHA_RECORD_PATH = os.path.expanduser("~/.gemini/antigravity/scratch/.v10_last_patched_sha256")
+USER_DIR = os.path.expanduser("~/.gemini/antigravity/patch_user")
+LEGACY_USER_DIR = os.path.expanduser("~/.gemini/antigravity/v10_user")
+CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/patch_cache")
+LEGACY_CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/v10_cache")
+FONTS_DIR = os.path.expanduser("~/Library/Fonts")
+IDE_ARGV_PATH = os.path.expanduser("~/.antigravity-ide/argv.json")
+JSC_PATH = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+
+PATCH_MARKERS = (
+    "__antigravity_zh_installed",
+    "__antigravity_zh_v10_installed",
+    "__antigravity_zh_v9_installed",
+    "Antigravity Chinese Localization Patch",
+)
+
+QUOTA_BAR_GUARD_BODY = """#ag-titlebar-quota-pill {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  padding: 0 9px !important;
+  margin-left: 18px !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--ag-qb-border, rgba(44, 42, 41, 0.12)) !important;
+  background: var(--ag-qb-pill-bg, rgba(44, 42, 41, 0.055)) !important;
+  color: var(--ag-qb-text, #2C2A29) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  flex: 0 0 auto !important;
+  vertical-align: middle !important;
+}
+#ag-titlebar-quota-pill:hover,
+#ag-titlebar-quota-pill[aria-expanded="true"] {
+  background: var(--ag-qb-pill-hover-bg, rgba(44, 42, 41, 0.105)) !important;
+  border-color: var(--ag-qb-border-hover, rgba(44, 42, 41, 0.22)) !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pill-item {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pill-name {
+  display: inline-block !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pill-tag {
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pct-text {
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+.ag-qb-ring-svg {
+  display: inline-block !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+  fill: none !important;
+  vertical-align: middle !important;
+}
+.ag-qb-ring-track,
+.ag-qb-ring-arc {
+  fill: none !important;
+}"""
+
+
+def sha256_file(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def read_asar_entry(asar_file: str, rel_parts: Tuple[str, ...]) -> Optional[str]:
+    if not os.path.exists(asar_file):
+        return None
+    with open(asar_file, "rb") as f:
+        header_raw = f.read(16)
+        if len(header_raw) < 16:
+            return None
+        _, _, _, header_size = struct.unpack("<IIII", header_raw)
+        header = json.loads(f.read(header_size).decode("utf-8"))
+        base_offset = 16 + header_size
+        node = header
+        for part in rel_parts:
+            files = node.get("files", {})
+            if part not in files:
+                return None
+            node = files[part]
+        if "size" not in node or "offset" not in node:
+            return None
+        f.seek(base_offset + int(node["offset"]))
+        return f.read(node["size"]).decode("utf-8", errors="ignore")
+
+
+def is_patched_asar(asar_file: str) -> bool:
+    preload_code = read_asar_entry(asar_file, ("dist", "preload.js"))
+    if not preload_code:
+        return False
+    return any(m in preload_code for m in PATCH_MARKERS)
+
+
+def upsert_marker_block(existing: str, start_marker: str, end_marker: str, block_body: str) -> str:
+    """幂等写入/更新标记区块，保留用户在标记外部手写的内容。"""
+    wrapped = f"{start_marker}\n{block_body.strip()}\n{end_marker}\n"
+    s_idx = existing.find(start_marker)
+    e_idx = existing.find(end_marker, s_idx + len(start_marker)) if s_idx >= 0 else -1
+    if s_idx >= 0 and e_idx > s_idx:
+        end_pos = e_idx + len(end_marker)
+        if end_pos < len(existing) and existing[end_pos] == "\n":
+            end_pos += 1
+        before = existing[:s_idx]
+        after = existing[end_pos:]
+        out = before + wrapped + after
+        return out if out.endswith("\n") else out + "\n"
+    if existing.strip():
+        return existing.rstrip() + "\n\n" + wrapped
+    return wrapped
+
+
+def atomic_write_text(target_path: str, content: str) -> None:
+    """通过同目录 .tmp + os.replace 原子写入文件，避免 fs.watch 读到半截内容。"""
+    tmp_path = target_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    os.replace(tmp_path, target_path)
+
+
+def harden_quota_bar_css(qb_css: str) -> str:
+    """注入高优先级 !important 布局与 fill: none 护盾，防止宿主 Reset/Tailwind 破坏顶栏胶囊与圆环。"""
+    return upsert_marker_block(
+        qb_css,
+        "/* __AG_QUOTA_BAR_GUARD_START__ */",
+        "/* __AG_QUOTA_BAR_GUARD_END__ */",
+        QUOTA_BAR_GUARD_BODY,
+    )
+
+
+def harden_quota_bar_js(qb_js: str) -> str:
+    """在部署态为 buildRingSvg 的 svg/circle 显式写入 fill=\"none\" 属性，杜绝纯黑实心圆退化。"""
+    replacements = (
+        (
+            "svg.setAttribute('height', String(sizePx));\n    svg.setAttribute('aria-hidden', 'true');",
+            "svg.setAttribute('height', String(sizePx));\n    svg.setAttribute('aria-hidden', 'true');\n    svg.setAttribute('fill', 'none');",
+            "svg-fill-none",
+        ),
+        (
+            "track.setAttribute('class', 'ag-qb-ring-track');",
+            "track.setAttribute('class', 'ag-qb-ring-track');\n      track.setAttribute('fill', 'none');",
+            "track-fill-none",
+        ),
+        (
+            "arc.setAttribute('class', 'ag-qb-ring-arc');",
+            "arc.setAttribute('class', 'ag-qb-ring-arc');\n        arc.setAttribute('fill', 'none');",
+            "arc-fill-none",
+        ),
+    )
+    out = qb_js
+    for old, new, label in replacements:
+        if new in out:
+            continue
+        cnt = out.count(old)
+        if cnt != 1:
+            raise RuntimeError(f"[harden_quota_bar_js] 锚点 '{label}' 匹配次数={cnt} (期望=1)")
+        out = out.replace(old, new, 1)
+    return out
+
+
+def ensure_user_dir(install_quota_bar: bool = True) -> None:
+    """初始化 ~/.gemini/antigravity/patch_user/ 与配额条/个人定制层，并平滑迁移旧 v10_user 数据。"""
+    os.makedirs(USER_DIR, exist_ok=True)
+    os.makedirs(CACHE_DIR, exist_ok=True)
+
+    if os.path.isdir(LEGACY_USER_DIR):
+        for entry in os.listdir(LEGACY_USER_DIR):
+            src_item = os.path.join(LEGACY_USER_DIR, entry)
+            dst_item = os.path.join(USER_DIR, entry)
+            if os.path.isfile(src_item):
+                if not os.path.exists(dst_item) or os.path.getmtime(src_item) > os.path.getmtime(dst_item):
+                    shutil.copy2(src_item, dst_item)
+            elif os.path.isdir(src_item) and not os.path.exists(dst_item):
+                shutil.copytree(src_item, dst_item)
+
+    cfg_path = os.path.join(USER_DIR, "config.json")
+    if not os.path.exists(cfg_path):
+        default_cfg = {
+            "preset": "native",
+            "darkPreset": "onyx",
+            "metricsMode": "compact",
+            "contextLimit": 256000,
+            "contextLimitOverride": 0,
+            "modules": {
+                "i18n": True,
+                "metrics": True,
+                "tokenAnalytics": True,
+                "contextMenu": True,
+                "composerWaxSeal": True,
+                "deadlockHealer": True,
+                "zoomShortcuts": True,
+                "customCss": True,
+                "customJs": True,
+                "quotaBar": True,
+            },
+            "themeVars": {},
+            "darkThemeVars": {},
+            "installedEditors": [],
+        }
+        with open(cfg_path, "w", encoding="utf-8") as f:
+            json.dump(default_cfg, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+
+    override_path = os.path.join(USER_DIR, "i18n.override.json")
+    if not os.path.exists(override_path):
+        default_ov = {
+            "_comment": "在此添加自定义中英文覆盖词条，格式：\"English\": \"自定义中文\"（保存后约 1 秒热生效，豁免项仍保持英文）"
+        }
+        with open(override_path, "w", encoding="utf-8") as f:
+            json.dump(default_ov, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+
+    custom_css_path = os.path.join(USER_DIR, "custom.css")
+    existing_css = ""
+    if os.path.exists(custom_css_path):
+        with open(custom_css_path, "r", encoding="utf-8") as f:
+            existing_css = f.read()
+    elif not install_quota_bar:
+        existing_css = f"/* {PATCH_DISPLAY} 个人自定义样式（支持实时热更新，无需重打包 app.asar） */\n"
+
+    custom_js_path = os.path.join(USER_DIR, "custom.js")
+    existing_js = ""
+    if os.path.exists(custom_js_path):
+        with open(custom_js_path, "r", encoding="utf-8") as f:
+            existing_js = f.read()
+    elif not install_quota_bar:
+        existing_js = f"// {PATCH_DISPLAY} 个人自定义脚本（运行于页面主世界，可访问 ctx.onCleanup，保存后自动热生效）\n"
+
+    if install_quota_bar:
+        qb_css_src = os.path.join(UPSTREAM_GHANG_DIR, "quota-bar.css")
+        qb_js_src = os.path.join(UPSTREAM_GHANG_DIR, "quota-bar.js")
+        rm_js_src = os.path.join(UPSTREAM_GHANG_DIR, "remote-metrics.js")
+        for p in (qb_css_src, qb_js_src, rm_js_src):
+            if not os.path.exists(p):
+                raise FileNotFoundError(f"缺少配额条插件资源: {p}")
+
+        with open(qb_css_src, "r", encoding="utf-8") as f:
+            qb_css = harden_quota_bar_css(f.read())
+        with open(qb_js_src, "r", encoding="utf-8") as f:
+            qb_js = harden_quota_bar_js(f.read())
+        with open(rm_js_src, "r", encoding="utf-8") as f:
+            rm_js = f.read()
+
+        existing_css = upsert_marker_block(
+            existing_css,
+            "/* __AG_PLUGIN_QUOTA_BAR_START__ */",
+            "/* __AG_PLUGIN_QUOTA_BAR_END__ */",
+            qb_css,
+        )
+        existing_js = upsert_marker_block(
+            existing_js,
+            "/* __AG_PLUGIN_QUOTA_BAR_START__ */",
+            "/* __AG_PLUGIN_QUOTA_BAR_END__ */",
+            qb_js,
+        )
+        existing_js = upsert_marker_block(
+            existing_js,
+            "/* __AG_PLUGIN_REMOTE_METRICS_START__ */",
+            "/* __AG_PLUGIN_REMOTE_METRICS_END__ */",
+            rm_js,
+        )
+
+    atomic_write_text(custom_css_path, existing_css)
+    atomic_write_text(custom_js_path, existing_js)
+
+    required_user_files = (cfg_path, override_path, custom_css_path, custom_js_path)
+    if all(os.path.exists(p) for p in required_user_files):
+        if os.path.isdir(LEGACY_USER_DIR):
+            shutil.rmtree(LEGACY_USER_DIR, ignore_errors=True)
+        if os.path.isdir(LEGACY_CACHE_DIR):
+            shutil.rmtree(LEGACY_CACHE_DIR, ignore_errors=True)
+        if os.path.exists(LEGACY_SHA_RECORD_PATH):
+            try:
+                os.unlink(LEGACY_SHA_RECORD_PATH)
+            except OSError:
+                pass
+
+
+def generate_injection_script() -> str:
+    dict_path = os.path.join(ASSETS_DIR, "dictionary.json")
+    regex_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
+    css_path = os.path.join(ASSETS_DIR, "theme.css")
+    tpl_path = os.path.join(ASSETS_DIR, "runtime_template.js")
+    backend_path = os.path.join(ASSETS_DIR, "patch_backend.js")
+
+    for p in (dict_path, regex_path, css_path, tpl_path, backend_path):
+        if not os.path.exists(p):
+            raise FileNotFoundError(f"缺少 {PATCH_DISPLAY} 资产文件: {p}（请先运行 build_assets.py）")
+
+    with open(dict_path, "r", encoding="utf-8") as f:
+        v10_dict = json.load(f)
+    with open(regex_path, "r", encoding="utf-8") as f:
+        v10_regex = json.load(f)
+    with open(css_path, "r", encoding="utf-8") as f:
+        theme_css = f.read()
+    with open(tpl_path, "r", encoding="utf-8") as f:
+        runtime_tpl = f.read()
+
+    if "__AG_PATCH_BOOT_PAYLOAD__" not in runtime_tpl:
+        raise RuntimeError("runtime_template.js 缺少 __AG_PATCH_BOOT_PAYLOAD__ 占位符")
+
+    boot_payload = {
+        "version": PATCH_BUILD_ID,
+        "platform": "darwin",
+        "enabled": True,
+        "preset": "native",
+        "darkPreset": "onyx",
+        "installedLocale": "zh-CN",
+        "cssText": theme_css,
+        "customCss": "",
+        "themeVars": {},
+        "darkThemeVars": {},
+        "modules": {
+            "i18n": True,
+            "metrics": True,
+            "tokenAnalytics": True,
+            "googleFonts": False,
+            "composerWaxSeal": True,
+            "contextMenu": True,
+            "deadlockHealer": True,
+            "coldBootHealer": False,
+            "zoomShortcuts": True,
+            "cdpAutoRelaunch": False,
+            "customCss": True,
+            "customJs": True,
+            "quotaBar": True,
+        },
+        "i18nDict": v10_dict,
+        "dynamicPatterns": v10_regex,
+    }
+    payload_json = json.dumps(boot_payload, ensure_ascii=False, separators=(",", ":"))
+    compiled = runtime_tpl.replace("__AG_PATCH_BOOT_PAYLOAD__", payload_json, 1)
+    return (
+        f"// --- Antigravity Chinese Localization & Theme Engine {PATCH_DISPLAY} (Start) ---\n"
+        + compiled.strip()
+        + f"\n// --- Antigravity Chinese Localization & Theme Engine {PATCH_DISPLAY} (End) ---\n"
+    )
+
+
+def patch_main_backend(extract_dir: str) -> None:
+    """将无 CDP 只读 SQLite 主进程模块 dist/patch_backend.js 部署并接入 dist/main.js。"""
+    src_backend = os.path.join(ASSETS_DIR, "patch_backend.js")
+    dst_backend = os.path.join(extract_dir, "dist", "patch_backend.js")
+    shutil.copy2(src_backend, dst_backend)
+
+    main_js_path = os.path.join(extract_dir, "dist", "main.js")
+    if not os.path.exists(main_js_path):
+        raise FileNotFoundError("未在 app.asar 中找到 dist/main.js")
+
+    with open(main_js_path, "r", encoding="utf-8") as f:
+        main_code = f.read()
+
+    anchor = "electron_1.ipcMain.handle('deep-link:get-stored',"
+    count = main_code.count(anchor)
+    if count != 1:
+        raise RuntimeError(f"dist/main.js 锚点匹配次数={count} (期望=1)")
+
+    hook_stmt = "try { require('./patch_backend').initPatchBackend(); } catch (patchErr) { console.error('[Antigravity Patch Backend Init Error]', patchErr); }\n    "
+    main_code = main_code.replace(anchor, hook_stmt + anchor, 1)
+    with open(main_js_path, "w", encoding="utf-8") as f:
+        f.write(main_code)
+    print(f"✔ 无 CDP 主进程 IPC 后端已挂载到 dist/main.js（patch_backend.js {os.path.getsize(dst_backend):,} bytes）！")
+
+
+def patch_native_electron_files(extract_dir: str) -> int:
+    """Surgical localization of macOS native tray menu, quit dialog, updater dialog, and menu bar."""
+    replacements = {
+        os.path.join("dist", "main.js"): [
+            ("buttons: ['Cancel', 'Quit'],", "buttons: ['取消', '退出'],"),
+            ("title: 'Confirm Quit',", "title: '确认退出',"),
+            ("message: 'Are you sure you want to quit?',", "message: '确定要退出 Antigravity 吗？',"),
+            ("detail: 'There may be agents or background tasks running.',", "detail: '当前可能仍有智能体或后台任务正在运行。',"),
+            ("label: 'No agents running',", "label: '当前无运行中的智能体',"),
+            ("label: `Open ${electron_1.app.getName()}`,", "label: `打开 ${electron_1.app.getName()}`,"),
+            ("label: 'Quit',", "label: '退出',"),
+            ("label: 'New Window',", "label: '新建窗口',"),
+        ],
+        os.path.join("dist", "tray.js"): [
+            (
+                "(count > 0 ? `${count}` : 'No') +\n                    ' agent' +\n                    (count === 1 ? '' : 's') +\n                    ' running';",
+                "count > 0 ? `${count} 个智能体运行中` : '当前无运行中的智能体';",
+            ),
+        ],
+        os.path.join("dist", "updater.js"): [
+            ("title: 'Check for Updates',", "title: '检查更新',"),
+            ("message: 'No updates available',", "message: '当前已是最新版本',"),
+            ("buttons: ['OK'],", "buttons: ['好的'],"),
+        ],
+        os.path.join("dist", "menu.js"): [
+            ("label: 'New Window',", "label: '新建窗口',"),
+            ("label: 'Docs',", "label: '帮助文档',"),
+        ],
+    }
+    patched_count = 0
+    for rel_path, pairs in replacements.items():
+        fp = os.path.join(extract_dir, rel_path)
+        if not os.path.exists(fp):
+            continue
+        with open(fp, "r", encoding="utf-8") as f:
+            content = f.read()
+        changed = False
+        for old, new in pairs:
+            if old in content:
+                content = content.replace(old, new)
+                changed = True
+                patched_count += 1
+        if changed:
+            with open(fp, "w", encoding="utf-8") as f:
+                f.write(content)
+    print(f"✔ 原生 Electron 菜单/托盘/弹窗汉化完成（共替换 {patched_count} 处）！")
+    return patched_count
+
+
+def unpack_asar(asar_file: str, dest_dir: str) -> None:
+    if os.path.exists(dest_dir):
+        shutil.rmtree(dest_dir)
+    os.makedirs(dest_dir, exist_ok=True)
+    with open(asar_file, "rb") as f:
+        data = f.read(16)
+        _, _, _, header_size = struct.unpack("<IIII", data)
+        header_bytes = f.read(header_size)
+        header = json.loads(header_bytes.decode("utf-8"))
+        base_offset = 16 + header_size
+
+        with open(os.path.join(dest_dir, "__asar_header__.json"), "w", encoding="utf-8") as hf:
+            json.dump(header, hf)
+
+        def extract(node, curr_path):
+            os.makedirs(curr_path, exist_ok=True)
+            for name, info in node.get("files", {}).items():
+                target = os.path.join(curr_path, name)
+                if "files" in info:
+                    extract(info, target)
+                elif info.get("unpacked"):
+                    pass
+                elif "size" in info and "offset" in info:
+                    f.seek(base_offset + int(info["offset"]))
+                    with open(target, "wb") as out_f:
+                        out_f.write(f.read(info["size"]))
+
+        extract(header, dest_dir)
+
+
+def pack_asar(src_dir: str, out_file: str) -> None:
+    with open(os.path.join(src_dir, "__asar_header__.json"), "r", encoding="utf-8") as hf:
+        header = json.load(hf)
+
+    patch_backend_disk = os.path.join(src_dir, "dist", "patch_backend.js")
+    if os.path.exists(patch_backend_disk):
+        dist_files = header.setdefault("files", {}).setdefault("dist", {}).setdefault("files", {})
+        if "patch_backend.js" not in dist_files:
+            dist_files["patch_backend.js"] = {"size": 0, "offset": "0"}
+
+    files_order = []
+
+    def update_and_collect(node, curr_path):
+        for name, info in node.get("files", {}).items():
+            file_path = os.path.join(curr_path, name)
+            if "files" in info:
+                update_and_collect(info, file_path)
+            elif info.get("unpacked"):
+                pass
+            else:
+                if os.path.exists(file_path):
+                    info["size"] = os.path.getsize(file_path)
+                    files_order.append(file_path)
+
+    update_and_collect(header, src_dir)
+    current_offset = 0
+
+    def assign_offsets(node):
+        nonlocal current_offset
+        for _, info in node.get("files", {}).items():
+            if "files" in info:
+                assign_offsets(info)
+            elif not info.get("unpacked"):
+                info["offset"] = str(current_offset)
+                current_offset += info["size"]
+
+    assign_offsets(header)
+    header_json = json.dumps(header, separators=(",", ":")).encode("utf-8")
+    header_size = len(header_json)
+
+    tmp_out = out_file + ".tmp"
+    with open(tmp_out, "wb") as f:
+        f.write(struct.pack("<IIII", 4, header_size + 8, header_size + 4, header_size))
+        f.write(header_json)
+        for fp in files_order:
+            with open(fp, "rb") as in_f:
+                shutil.copyfileobj(in_f, f)
+    os.replace(tmp_out, out_file)
+
+
+def resign_app() -> bool:
+    print("▶ 正在修复 macOS 安全隔离属性与应用代码签名...")
+    subprocess.run(["xattr", "-dr", "com.apple.quarantine", APP_PATH], stderr=subprocess.DEVNULL)
+    res = subprocess.run(["codesign", "--force", "--deep", "--sign", "-", APP_PATH], capture_output=True, text=True)
+    if res.returncode == 0:
+        print("✔ 应用代码签名修复完成！")
+        return True
+    print(f"⚠ 签名输出: {res.stderr.strip()}")
+    return False
+
+
+def install() -> bool:
+    dict_path = os.path.join(ASSETS_DIR, "dictionary.json")
+    regex_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
+    with open(dict_path, "r", encoding="utf-8") as f:
+        dict_cnt = len(json.load(f))
+    with open(regex_path, "r", encoding="utf-8") as f:
+        regex_cnt = len(json.load(f))
+
+    print("==========================================================")
+    print(f"   Google Antigravity 2.0 深度融合旗舰版补丁 {PATCH_DISPLAY} (混合模式)")
+    print(f"   静态词典: {dict_cnt} 条 | 动态模板: {regex_cnt} 条 | 默认外观: 原版")
+    print("==========================================================")
+
+    if not os.path.exists(ASAR_PATH):
+        print(f"❌ 找不到 Antigravity 应用资源: {ASAR_PATH}")
+        return False
+
+    cur_patched = is_patched_asar(ASAR_PATH)
+    if not os.path.exists(BACKUP_PATH):
+        if cur_patched:
+            print("❌ 当前 app.asar 已打过补丁且缺少 app.asar.bak，无法确保纯净源码！")
+            return False
+        print("▶ 正在备份官方原版 app.asar 到 app.asar.bak ...")
+        shutil.copy2(ASAR_PATH, BACKUP_PATH)
+        print("✔ 备份成功！")
+    elif not cur_patched:
+        print("🔄 检测到 Antigravity 官方已更新 app.asar（不含历史补丁标记），正在用新版官方原版刷新 app.asar.bak ...")
+        shutil.copy2(ASAR_PATH, BACKUP_PATH)
+        print("✔ app.asar.bak 已同步刷新为新版官方原版！")
+    else:
+        if is_patched_asar(BACKUP_PATH):
+            print("❌ 警告：检测到 app.asar.bak 本身含有补丁标记，请先恢复官方原版应用！")
+            return False
+        print("ℹ 检测到官方纯净备份 app.asar.bak，将基于纯净原版执行无残留构建。")
+
+    ensure_user_dir(install_quota_bar=True)
+    injection_content = generate_injection_script()
+
+    with tempfile.TemporaryDirectory(prefix="ag_patch_asar_") as tmp_dir:
+        print("▶ 正在从官方纯净备份解包 app.asar.bak ...")
+        unpack_asar(BACKUP_PATH, tmp_dir)
+        print("✔ 解包成功！")
+
+        preload_js = os.path.join(tmp_dir, "dist", "preload.js")
+        if not os.path.exists(preload_js):
+            print("❌ 未在 app.asar 中找到 dist/preload.js")
+            return False
+
+        with open(preload_js, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        content = content.rstrip() + "\n" + injection_content
+        with open(preload_js, "w", encoding="utf-8") as f:
+            f.write(content)
+        print(f"✔ {PATCH_DISPLAY} 融合引擎已注入 dist/preload.js（总计 {len(content):,} 字节）！")
+
+        patch_main_backend(tmp_dir)
+        patch_native_electron_files(tmp_dir)
+
+        print("▶ 正在重新打包 app.asar ...")
+        pack_asar(tmp_dir, ASAR_PATH)
+        print("✔ app.asar 重建完成！")
+
+    resign_app()
+
+    try:
+        os.makedirs(os.path.dirname(SHA_RECORD_PATH), exist_ok=True)
+        with open(SHA_RECORD_PATH, "w", encoding="utf-8") as sf:
+            sf.write(sha256_file(ASAR_PATH) + "\n")
+    except OSError as exc:
+        print(f"ℹ 跳过记录 SHA256 ({exc})")
+
+    print(f"\n🎉 Antigravity 深度融合旗舰版补丁 {PATCH_DISPLAY} 安装成功！")
+    print("   - 默认外观：官方原版（设置 → 外观界面 可独立搭配字体与热切 [A 原版 / ✳️ / MO / 📖 / 🌙]、跟随系统及 [EN | 中文]）")
+    print("   - 无 CDP 增强：实时指标胶囊 + Token 统计 + 主题中文右键菜单 + 独立字体/苹方 + patch_user 定制层 + 常驻配额条")
+    print("   - 混合豁免：Turbo / Auto / Open IDE / Add Context (+) / 模型配额弹窗 100% 保持原汁英文，动态时间保留原定制样式 (5m 前)")
+    return True
+
+
+def restore() -> bool:
+    print("==========================================================")
+    print("   恢复 Google Antigravity 官方纯净原版 (app.asar)")
+    print("==========================================================")
+    if not os.path.exists(BACKUP_PATH):
+        print(f"❌ 未找到官方备份 {BACKUP_PATH}，无法自动还原。")
+        return False
+    if is_patched_asar(BACKUP_PATH):
+        print(f"❌ 备份文件 {BACKUP_PATH} 非纯净原版，中止还原。")
+        return False
+    tmp_out = ASAR_PATH + ".restore.tmp"
+    shutil.copy2(BACKUP_PATH, tmp_out)
+    os.replace(tmp_out, ASAR_PATH)
+    print(f"✔ 已从 {BACKUP_PATH} 还原官方纯净 app.asar！")
+    resign_app()
+    return True
+
+
+def verify() -> bool:
+    print("==========================================================")
+    print(f"   Antigravity 补丁 {PATCH_DISPLAY} 实机完整性与签名校验 (verify)")
+    print("==========================================================")
+    ok = True
+
+    if not os.path.exists(BACKUP_PATH):
+        print("❌ 1. 缺失官方备份 app.asar.bak")
+        return False
+    if is_patched_asar(BACKUP_PATH):
+        print("❌ 1. app.asar.bak 非纯净原版！")
+        return False
+    print(f"✔ 1. 官方纯净备份 app.asar.bak 完整 ({os.path.getsize(BACKUP_PATH):,} bytes)")
+
+    if not os.path.exists(JSC_PATH):
+        print(f"❌ 2. 找不到 JavaScriptCore: {JSC_PATH}")
+        return False
+
+    for fname in ("preload.js", "patch_backend.js", "main.js", "tray.js", "updater.js", "menu.js"):
+        code = read_asar_entry(ASAR_PATH, ("dist", fname))
+        if code is None:
+            print(f"❌ 2. app.asar 中缺失 dist/{fname}")
+            ok = False
+            continue
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+            tf.write(f"new Function({json.dumps(code)}); print('SYNTAX_OK');")
+            tmp_js = tf.name
+        try:
+            res = subprocess.run([JSC_PATH, tmp_js], capture_output=True, text=True)
+            if res.returncode != 0 or "SYNTAX_OK" not in res.stdout:
+                print(f"❌ 2. dist/{fname} 语法校验失败:\n{res.stdout}\n{res.stderr}")
+                ok = False
+            else:
+                print(f"✔ 2. SYNTAX_OK: dist/{fname} ({len(code):,} bytes)")
+        finally:
+            os.unlink(tmp_js)
+
+        if fname == "main.js":
+            if "require('./patch_backend').initPatchBackend()" not in code:
+                print("❌ 3. dist/main.js 未包含 patch_backend 初始化钩子")
+                ok = False
+            else:
+                print("✔ 3. dist/main.js 无 CDP IPC 后端初始化钩子: PASS")
+
+        if fname == "preload.js":
+            required_markers = [
+                "__antigravity_zh_installed",
+                "__antigravity_zh_patch_version",
+                PATCH_BUILD_ID,
+                "v10:metrics:subscribe",
+                "v10:token-analytics:query",
+                "v10:open-in-editor",
+                "v10:user-config:read-sync",
+                "ag-custom-context-menu",
+                "ag-token-analytics-panel",
+                "ensureMetricsPill",
+                "ag-user-plugin-widgets",
+                "[data-ag-quota-ui]",
+                "#ag-titlebar-quota-pill",
+                "__AG_QUOTA_BAR_GUARD_START__",
+                "ag-v10-font-override",
+                "[data-ag-font-ui]",
+                "V10_FONT_CATALOG",
+                "isExemptSubtree",
+                "V9_DIGIT_REGEXES",
+                "storage:update-items",
+                "EXEMPT_LOWER_SET",
+            ]
+            for rm in required_markers:
+                if rm not in code:
+                    print(f"❌ 3. preload.js 缺失关键标记: {rm}")
+                    ok = False
+
+            forbidden_leaks = [
+                '"Turbo":',
+                '"Auto":',
+                '"Open IDE":',
+                '"Add Context":',
+                '"Files":',
+                '"Folders":',
+                '"Mentions":',
+                '"Actions":',
+                '"Weekly limit":',
+                '"5h limit":',
+                '"Model Quota":',
+                '"Google Drive":',
+                "极速免审核",
+                "急速免审核",
+            ]
+            leaked = [b for b in forbidden_leaks if b in code]
+            if leaked:
+                print(f"❌ 3. preload.js 检测到豁免/机翻词泄漏: {leaked}")
+                ok = False
+            else:
+                print(f"✔ 3. preload.js {PATCH_DISPLAY} 全量标记与混合模式豁免防泄漏校验: PASS")
+
+    # 校验 patch_user 个人定制层与配额条 + 可选扩展字体检测
+    user_ok = True
+    for uf in ("config.json", "i18n.override.json", "custom.css", "custom.js"):
+        upath = os.path.join(USER_DIR, uf)
+        if not os.path.exists(upath):
+            print(f"❌ 4. 缺失个人定制文件: {upath}")
+            user_ok = False
+            ok = False
+            continue
+        if uf.endswith(".json"):
+            try:
+                with open(upath, "r", encoding="utf-8") as f:
+                    json.load(f)
+            except Exception as exc:
+                print(f"❌ 4. {upath} JSON 解析失败: {exc}")
+                user_ok = False
+                ok = False
+        elif uf == "custom.css":
+            with open(upath, "r", encoding="utf-8") as f:
+                ccss = f.read()
+            if (
+                "__AG_PLUGIN_QUOTA_BAR_START__" not in ccss
+                or "__AG_QUOTA_BAR_GUARD_START__" not in ccss
+                or "#ag-titlebar-quota-pill" not in ccss
+            ):
+                print("❌ 4. custom.css 缺少配额条样式或防退化护盾区块")
+                user_ok = False
+                ok = False
+        elif uf == "custom.js":
+            with open(upath, "r", encoding="utf-8") as f:
+                cjs = f.read()
+            if "__AG_PLUGIN_QUOTA_BAR_START__" not in cjs or "__AG_PLUGIN_REMOTE_METRICS_START__" not in cjs:
+                print("❌ 4. custom.js 缺少配额条 / 远程指标插件区块")
+                user_ok = False
+                ok = False
+            if "track.setAttribute('fill', 'none')" not in cjs or "arc.setAttribute('fill', 'none')" not in cjs:
+                print("❌ 4. custom.js 缺少 SVG fill=\"none\" 显式属性加固")
+                user_ok = False
+                ok = False
+            with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+                tf.write(f"new Function('ctx', 'boot', {json.dumps(cjs)}); print('CJS_OK');")
+                tmp_cjs = tf.name
+            try:
+                res = subprocess.run([JSC_PATH, tmp_cjs], capture_output=True, text=True)
+                if res.returncode != 0 or "CJS_OK" not in res.stdout:
+                    print(f"❌ 4. patch_user/custom.js JSC 语法校验失败:\n{res.stderr}")
+                    user_ok = False
+                    ok = False
+            finally:
+                os.unlink(tmp_cjs)
+
+    if user_ok:
+        print("✔ 4. patch_user 个人定制层与配额条插件校验 (JSON / CSS 护盾 / JS 语法): PASS")
+
+    font_files = os.listdir(FONTS_DIR) if os.path.isdir(FONTS_DIR) else []
+    sarasa_cnt = sum(1 for fn in font_files if fn.startswith("Sarasa") and fn.lower().endswith(".ttf"))
+    has_anthropic = (
+        "AnthropicSerif-Regular.ttf" in font_files
+        and "AnthropicSerif-Bold.ttf" in font_files
+        and "AnthropicMono-Regular.ttf" in font_files
+    )
+    if has_anthropic and sarasa_cnt >= 10:
+        print(f"✔ 4b. 可选扩展字体已就绪 (Anthropic Serif/Mono + Sarasa TTF x{sarasa_cnt})")
+    else:
+        ant_state = "已安装" if has_anthropic else "未安装"
+        print(
+            f"ℹ 4b. 可选扩展字体未全部安装 (Anthropic={ant_state}, Sarasa TTF x{sarasa_cnt})"
+            " — 系统自带苹方 (PingFang SC) 与原版字体可直接使用，不影响补丁运行"
+        )
+
+    cs_res = subprocess.run(["codesign", "-v", APP_PATH], capture_output=True, text=True)
+    if cs_res.returncode == 0:
+        print("✔ 5. macOS codesign -v 验证: PASS")
+    else:
+        print(f"❌ 5. macOS codesign -v 验证失败: {cs_res.stderr.strip()}")
+        ok = False
+
+    if os.path.exists(IDE_ARGV_PATH):
+        with open(IDE_ARGV_PATH, "r", encoding="utf-8") as f:
+            ide_cfg = f.read()
+        has_zh = '"locale": "zh-cn"' in ide_cfg
+        print(f"{'✔' if has_zh else '⚠'} 6. Antigravity IDE locale zh-cn 保持生效: {has_zh}")
+    else:
+        print("ℹ 6. 未检测到 ~/.antigravity-ide/argv.json")
+
+    return ok
+
+
+def status() -> None:
+    print("==========================================================")
+    print(f"   Antigravity 补丁状态检查 (当前工作区版本 {PATCH_DISPLAY})")
+    print("==========================================================")
+    print(f"应用路径        : {APP_PATH}")
+    print(f"app.asar 存在   : {os.path.exists(ASAR_PATH)}")
+    print(f"app.asar.bak    : {os.path.exists(BACKUP_PATH)}")
+    preload_code = read_asar_entry(ASAR_PATH, ("dist", "preload.js")) or ""
+    ver_match = re.search(r'"version":"([^"]+)"', preload_code)
+    installed_ver = ver_match.group(1) if ver_match else ""
+    if "__antigravity_zh_installed" in preload_code:
+        print(f"当前补丁状态    : 已安装 Antigravity 中文增强补丁 {PATCH_DISPLAY if PATCH_BUILD_ID == installed_ver else ''} ({installed_ver or 'unknown'})".strip())
+    elif "__antigravity_zh_v10_installed" in preload_code:
+        print(f"当前补丁状态    : 已安装旧版补丁 ({installed_ver or 'v1.1/v1.0'})（可运行 install 升级至 {PATCH_DISPLAY}）")
+    elif "__antigravity_zh_v9_installed" in preload_code:
+        print(f"当前补丁状态    : 已安装旧版 V9/v0.9 补丁（可运行 install 升级至 {PATCH_DISPLAY}）")
+    else:
+        print("当前补丁状态    : 官方原版（未安装汉化补丁）")
+    cs_res = subprocess.run(["codesign", "-v", APP_PATH], capture_output=True, text=True)
+    print(f"codesign 状态   : {'PASS' if cs_res.returncode == 0 else 'FAIL'}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=f"Antigravity 2.0 深度融合汉化与换肤补丁管理工具 ({PATCH_DISPLAY})")
+    parser.add_argument(
+        "action",
+        nargs="?",
+        default="install",
+        choices=["install", "restore", "verify", "status"],
+        help="执行动作：install（默认）/ restore / verify / status",
+    )
+    args = parser.parse_args()
+
+    if args.action == "install":
+        sys.exit(0 if install() else 1)
+    elif args.action == "restore":
+        sys.exit(0 if restore() else 1)
+    elif args.action == "verify":
+        sys.exit(0 if verify() else 1)
+    elif args.action == "status":
+        status()
+        sys.exit(0)
+
+
+if __name__ == "__main__":
+    main()
