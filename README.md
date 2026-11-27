@@ -8,6 +8,18 @@
 
 ---
 
+## 📸 效果预览
+
+| 外观设置与独立字体搭配 | Token 消耗分析热力图 |
+| :---: | :---: |
+| <img src="docs/images/appearance-settings.jpg" alt="外观设置与独立字体搭配" width="420"/> | <img src="docs/images/token-analytics.jpg" alt="Token 消耗分析" width="420"/> |
+
+| 模型配额与重置倒计时 | 实时性能指标悬浮卡 |
+| :---: | :---: |
+| <img src="docs/images/quota-popup.png" alt="模型配额详情" width="360"/> | <img src="docs/images/metrics-card.png" alt="实时性能指标卡" width="420"/> |
+
+---
+
 ## 💻 适用环境与前置要求
 
 - **操作系统**：**仅支持 macOS 桌面端**（Apple Silicon / Intel 均可；当前脚本直接读取 `/Applications/Antigravity.app` 并调用 macOS 原生 `codesign` 与 `JavaScriptCore`）。

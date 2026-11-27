@@ -8,6 +8,18 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ---
 
+## 📸 Screenshots
+
+| Appearance Settings & Font Picker | Token Analytics Heatmap |
+| :---: | :---: |
+| <img src="docs/images/appearance-settings.jpg" alt="Appearance Settings & Font Picker" width="420"/> | <img src="docs/images/token-analytics.jpg" alt="Token Analytics" width="420"/> |
+
+| Model Quota & Reset Countdown | Live Performance Metrics Card |
+| :---: | :---: |
+| <img src="docs/images/quota-popup.png" alt="Model Quota Popup" width="360"/> | <img src="docs/images/metrics-card.png" alt="Live Metrics Card" width="420"/> |
+
+---
+
 ## 💻 Requirements
 
 - **OS**: **macOS Desktop only** (Apple Silicon & Intel supported; the installer patches `/Applications/Antigravity.app` and uses native macOS `codesign` and `JavaScriptCore`).
