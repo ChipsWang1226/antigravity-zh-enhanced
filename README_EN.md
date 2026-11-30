@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong>
 </p>
 
-# Google Antigravity 2.0 macOS Chinese Localization & UI Enhancement Patch (v1.3)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.3)
 
 An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0 on macOS. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project incorporates and refactors core features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) and [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
 
