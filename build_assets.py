@@ -4398,16 +4398,35 @@ def build_runtime_template() -> int:
     if (!DICT_CI.has(lk)) DICT_CI.set(lk, v);
   }}
 
-  // 用户额外覆盖词条（来自 ~/.gemini/antigravity/v10_user/i18n.override.json，支持热重载且优先级高于 DICT）
+  // 用户额外覆盖词条（来自 ~/.gemini/antigravity/patch_user/i18n.override.json，支持热重载且优先级高于 DICT）
   let USER_OVERRIDE_EXACT = new Map();
   let USER_OVERRIDE_APOS = new Map();
   let USER_OVERRIDE_CI = new Map();
+  let USER_EXEMPT_REGEXES = [];
+  let USER_EXEMPT_POPUPS = new Set();
   function rebuildUserI18nOverride(rawObj) {{
     USER_OVERRIDE_EXACT = new Map();
     USER_OVERRIDE_APOS = new Map();
     USER_OVERRIDE_CI = new Map();
+    USER_EXEMPT_REGEXES = [];
+    USER_EXEMPT_POPUPS = new Set();
     const keys = [];
     if (rawObj && typeof rawObj === 'object') {{
+      if (Array.isArray(rawObj._exemptRegexes)) {{
+        for (const pat of rawObj._exemptRegexes) {{
+          if (typeof pat !== 'string' || !pat) continue;
+          try {{
+            USER_EXEMPT_REGEXES.push(new RegExp(pat, 'i'));
+          }} catch (e) {{}}
+        }}
+      }}
+      if (Array.isArray(rawObj._exemptPopups)) {{
+        for (const p of rawObj._exemptPopups) {{
+          if (typeof p === 'string' && p.trim()) {{
+            USER_EXEMPT_POPUPS.add(p.trim().toLowerCase());
+          }}
+        }}
+      }}
       for (const k of Object.keys(rawObj)) {{
         const v = rawObj[k];
         if (!k || k.startsWith('_') || typeof v !== 'string') continue;
@@ -4569,6 +4588,25 @@ def build_runtime_template() -> int:
       '[role="menu"], [role="dialog"], [role="listbox"], [data-radix-popper-content-wrapper], [data-floating-ui-portal], [data-slot$="-content"], [data-base-ui-portal] > *, [data-hover-card-popup]';
 
     function isExemptSubtree(el) {
+      if (USER_EXEMPT_POPUPS.size === 0 || !el || typeof el.closest !== 'function') return false;
+      const popup = el.closest(EXEMPT_POPUP_SELECTOR);
+      if (!popup) return false;
+      const txt = popup.textContent || '';
+      if (
+        USER_EXEMPT_POPUPS.has('addcontext') &&
+        (txt.includes('Add Context') || txt.includes('添加上下文')) &&
+        (txt.includes('Files') || txt.includes('Folders') || txt.includes('Mentions') || txt.includes('文件') || txt.includes('目录'))
+      ) {
+        return true;
+      }
+      if (
+        USER_EXEMPT_POPUPS.has('quota') &&
+        (txt.includes('Weekly limit') || txt.includes('5h limit') || txt.includes('每周限额') || txt.includes('5 小时限额')) &&
+        !txt.includes('Appearance') &&
+        !txt.includes('外观')
+      ) {
+        return true;
+      }
       return false;
     }
 
@@ -4668,6 +4706,11 @@ def build_runtime_template() -> int:
 
       // 2. 快速短路：不含任何英文字母或属全局豁免词直接跳过动态正则
       if (!RE_HAS_ALPHA.test(trimmed) || isExemptKey(trimmed)) return null;
+      if (USER_EXEMPT_REGEXES.length > 0) {
+        for (let i = 0; i < USER_EXEMPT_REGEXES.length; i++) {
+          if (USER_EXEMPT_REGEXES[i].test(trimmed)) return null;
+        }
+      }
 
       // 2.8 V10 融合：执行 V9 434 条首字符分桶安全动态正则引擎（保留 V9 原版动态时间如 5m 前）
       if (trimmed.length <= 260 && !RE_HAS_CJK.test(trimmed)) {
