@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.4 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.5 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -26,7 +26,7 @@ try {
 const GEMINI_DIR = path.join(os.homedir(), '.gemini', 'antigravity');
 const USER_DIR = path.join(GEMINI_DIR, 'patch_user');
 const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
-const BASE_VERSION = '20261201-v1.4';
+const BASE_VERSION = '20261201-v1.5';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -4566,7 +4566,8 @@ function readUserBundle() {
       googleFonts: false,
       customCss: true,
       customJs: true,
-      quotaBar: true
+      quotaBar: true,
+      nextPrompt: true
     },
     rawModules
   );
@@ -4609,6 +4610,9 @@ function readUserBundle() {
     installedEditors = [];
   }
   const customFonts = detectCustomUserFonts();
+  const nextPromptCfgRaw = userCfg.nextPrompt && typeof userCfg.nextPrompt === 'object' ? userCfg.nextPrompt : {};
+  const npCfgResolved = resolveNextPromptConfig(nextPromptCfgRaw);
+  const rehydrateEnabled = readRehydrateHookEnabled();
 
   activeConfig = {
     enabled,
@@ -4622,6 +4626,7 @@ function readUserBundle() {
     modules,
     themeVars,
     darkThemeVars,
+    nextPrompt: nextPromptCfgRaw,
     endpoints: [LOCAL_ENDPOINT]
   };
 
@@ -4643,6 +4648,9 @@ function readUserBundle() {
     i18nOverride,
     installedEditors,
     customFonts,
+    rehydrateEnabled,
+    nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
+    nextPromptModel: npCfgResolved.model,
     config: {
       enabled,
       preset,
@@ -4654,10 +4662,334 @@ function readUserBundle() {
       modules,
       themeVars,
       darkThemeVars,
-      installedEditors: customEditors
+      installedEditors: customEditors,
+      rehydrateEnabled,
+      nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
+      nextPromptModel: npCfgResolved.model
     },
     sqliteAvailable: Boolean(DatabaseSync)
   };
+}
+
+const HOOKS_CONFIG_PATH = path.join(os.homedir(), '.gemini', 'config', 'hooks.json');
+const REHYDRATE_HOOK_KEY = 'ag-post-compact-rehydrate';
+const REHYDRATE_SCRIPT_PATH = path.join(USER_DIR, 'rehydrate_after_compact.py');
+
+function readRehydrateHookEnabled() {
+  try {
+    if (!fs.existsSync(HOOKS_CONFIG_PATH)) return false;
+    const raw = fs.readFileSync(HOOKS_CONFIG_PATH, 'utf8');
+    if (!raw || !raw.trim()) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return false;
+    const entry = parsed[REHYDRATE_HOOK_KEY];
+    return Boolean(entry && entry.enabled !== false);
+  } catch {
+    return false;
+  }
+}
+
+function setRehydrateHookEnabled(enabled) {
+  const nextEnabled = Boolean(enabled);
+  try {
+    const dir = path.dirname(HOOKS_CONFIG_PATH);
+    fs.mkdirSync(dir, { recursive: true });
+    let cfg = {};
+    if (fs.existsSync(HOOKS_CONFIG_PATH)) {
+      const raw = fs.readFileSync(HOOKS_CONFIG_PATH, 'utf8');
+      if (raw && raw.trim()) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          cfg = parsed;
+        }
+      }
+    }
+    cfg[REHYDRATE_HOOK_KEY] = {
+      enabled: nextEnabled,
+      PreInvocation: [
+        {
+          type: 'command',
+          command: `/usr/bin/python3 "${REHYDRATE_SCRIPT_PATH}"`,
+          timeout: 10
+        }
+      ]
+    };
+    const tmpPath = `${HOOKS_CONFIG_PATH}.tmp.${process.pid}`;
+    atomicWriteTextFileSync(tmpPath, HOOKS_CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\n');
+    return { ok: true, enabled: nextEnabled };
+  } catch (err) {
+    return { ok: false, enabled: readRehydrateHookEnabled(), error: err?.message || String(err || 'hooks update failed') };
+  }
+}
+
+const NP_ABSTENTION_RE = /^(?:no_suggestion|none|n\/a|null|empty|skip|\(none\)|无建议|留空)$/i;
+const NP_FILLER_RE = /^(?:继续|继续吧|请继续|好的|好|行|收到|谢谢|感谢|明白|ok|okay|continue|go ahead|proceed|thanks|thank you|looks good|sounds good|yes|no|done)\s*[。.!！?？]*$/i;
+const npPredictionCache = new Map();
+
+function redactPredictionText(rawText) {
+  if (typeof rawText !== 'string' || !rawText) return '';
+  return rawText
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]{12,}/gi, 'Bearer [REDACTED]')
+    .replace(/\b(?:ya29\.[A-Za-z0-9_-]{16,}|AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{12,}|github_pat_[A-Za-z0-9_]{12,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|1\/\/[A-Za-z0-9_-]{16,})\b/g, '[REDACTED_SECRET]')
+    .replace(/\beyJ[A-Za-z0-9_-]{4,}\.eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\b/g, '[REDACTED_JWT]')
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, '[REDACTED_EMAIL]')
+    .replace(/\r\n/g, '\n')
+    .trim();
+}
+
+function parseTaskChecklistMd(markdown) {
+  const completed = [];
+  const inProgress = [];
+  const pending = [];
+  const lines = String(markdown || '').split(/\r?\n/);
+  for (const line of lines) {
+    const m = line.match(/^\s*(?:[-*]|\d+\.)\s*\[([ xX/])\]\s*(.+)$/);
+    if (!m) continue;
+    const mark = m[1];
+    const item = redactPredictionText(m[2].replace(/<!--.*?-->/g, '').trim());
+    if (!item) continue;
+    if (mark === 'x' || mark === 'X') completed.push(item);
+    else if (mark === '/') inProgress.push(item);
+    else pending.push(item);
+  }
+  return { completed, inProgress, pending };
+}
+
+function detectDominantLang(text) {
+  const s = String(text || '');
+  return /[\u4e00-\u9fa5]/.test(s) ? 'zh-CN' : 'en';
+}
+
+function sanitizeNextPromptSuggestion(rawOutput, taskChecklist) {
+  if (typeof rawOutput !== 'string') return '';
+  let text = rawOutput
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!text || NP_ABSTENTION_RE.test(text)) return '';
+  text = text
+    .replace(/^[-*•\d.)]+\s+/, '')
+    .replace(/^["'`「『]+|["'`」』]+$/g, '')
+    .trim();
+  if (!text || NP_ABSTENTION_RE.test(text) || NP_FILLER_RE.test(text)) return '';
+  if (text.length > 120) return '';
+
+  const normSug = text.toLowerCase().replace(/[\s，。,.!！?？:：]/g, '');
+  const doneList = Array.isArray(taskChecklist?.completed) ? taskChecklist.completed : [];
+  for (const doneItem of doneList) {
+    const normDone = String(doneItem || '').toLowerCase().replace(/[\s，。,.!！?？:：]/g, '');
+    if (normDone && normDone.length >= 6 && (normSug === normDone || normSug.includes(normDone) || normDone.includes(normSug))) {
+      return '';
+    }
+  }
+  return text;
+}
+
+function unwrapUserTranscriptText(rawContent) {
+  const s = String(rawContent || '');
+  const m = s.match(/<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/);
+  const clean = m ? m[1] : s.replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/g, '');
+  return redactPredictionText(clean);
+}
+
+function extractConversationTurnContext(cascadeId) {
+  const cid = String(cascadeId || '').trim().toLowerCase();
+  if (!/^[0-9a-f-]{8,64}$/i.test(cid)) return null;
+  const convDir = path.join(GEMINI_DIR, 'brain', cid);
+  const transcriptPath = path.join(convDir, '.system_generated', 'logs', 'transcript.jsonl');
+  let entries = [];
+  try {
+    const st = fs.statSync(transcriptPath, { throwIfNoEntry: false });
+    if (!st || !st.isFile() || st.size === 0) return null;
+    const readBytes = Math.min(st.size, 98304);
+    const fd = fs.openSync(transcriptPath, 'r');
+    const buf = Buffer.allocUnsafe(readBytes);
+    try {
+      fs.readSync(fd, buf, 0, readBytes, st.size - readBytes);
+    } finally {
+      fs.closeSync(fd);
+    }
+    const rawStr = buf.toString('utf8');
+    const lines = rawStr.split(/\r?\n/);
+    const startIdx = st.size > readBytes ? 1 : 0;
+    for (let i = startIdx; i < lines.length; i++) {
+      const ln = lines[i].trim();
+      if (!ln) continue;
+      try {
+        entries.push(JSON.parse(ln));
+      } catch {}
+    }
+  } catch {
+    return null;
+  }
+
+  let lastUserText = '';
+  let lastAssistantText = '';
+  let lastTurnStatus = 'DONE';
+  let recentToolError = '';
+  let isBackgroundTurn = false;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const obj = entries[i];
+    if (!obj || typeof obj !== 'object') continue;
+    const typ = String(obj.type || '');
+    if (!lastAssistantText && typ === 'PLANNER_RESPONSE') {
+      lastTurnStatus = String(obj.status || 'DONE');
+      const txt = redactPredictionText(String(obj.content || ''));
+      if (txt) lastAssistantText = txt;
+    } else if (!recentToolError && typ === 'GENERIC' && !lastUserText) {
+      const c = String(obj.content || '');
+      if (/Command exited with code (?!0\b)\d+/.test(c) || c.startsWith('Error:')) {
+        recentToolError = redactPredictionText(c).slice(0, 260);
+      }
+    } else if (typ === 'USER_INPUT' && !lastUserText) {
+      const rawC = String(obj.content || '');
+      if (rawC.includes('[plan review]') || obj.source === 'SYSTEM') {
+        isBackgroundTurn = true;
+        break;
+      }
+      const txt = unwrapUserTranscriptText(rawC);
+      if (txt) {
+        lastUserText = txt.slice(-800);
+        break;
+      }
+    }
+  }
+
+  let taskMdRaw = '';
+  try {
+    const tPath = path.join(convDir, 'task.md');
+    const tst = fs.statSync(tPath, { throwIfNoEntry: false });
+    if (tst && tst.isFile() && tst.size <= 65536) {
+      taskMdRaw = fs.readFileSync(tPath, 'utf8');
+    }
+  } catch {}
+  const taskChecklist = parseTaskChecklistMd(taskMdRaw);
+  const language = detectDominantLang(lastUserText || lastAssistantText);
+
+  return {
+    cascadeId: cid,
+    lastUserText,
+    lastAssistantText: lastAssistantText.slice(-1600),
+    lastTurnStatus,
+    recentToolError,
+    isBackgroundTurn,
+    taskChecklist,
+    language
+  };
+}
+
+function predictNextPromptLocal(ctx) {
+  if (!ctx || !ctx.lastAssistantText || !ctx.lastUserText) return '';
+  if (ctx.isBackgroundTurn || ctx.lastTurnStatus === 'ERROR' || ctx.lastTurnStatus === 'STREAMING') return '';
+  const tail = String(ctx.lastAssistantText || '').trim().slice(-700);
+  const isEn = ctx.language === 'en';
+
+  // 若助手结尾在让用户做 A/B 多选且用户未指定偏好，严格留空不瞎猜
+  const tailQuestionZone = tail.slice(-280);
+  if (
+    /[？?]\s*$/.test(tailQuestionZone) &&
+    (/(?:还是|或者|选一下|哪种方式|哪一种|more like|which option|option\s*[a1]|A\s*\/\s*B)/i.test(tailQuestionZone) ||
+      (/1\.\s+[^\n]+\n\s*2\.\s+/m.test(tailQuestionZone) && /[？?]\s*$/.test(tailQuestionZone)))
+  ) {
+    return '';
+  }
+
+  // Priority 1: task.md 未完成待办项
+  const nextTask = (ctx.taskChecklist?.inProgress?.[0] || ctx.taskChecklist?.pending?.[0] || '').trim();
+  if (nextTask && nextTask.length >= 4 && nextTask.length <= 90) {
+    const cleanTask = nextTask.replace(/[`*]/g, '').trim();
+    const cand = isEn ? `Continue with: ${cleanTask}` : `继续完成：${cleanTask}`;
+    const valid = sanitizeNextPromptSuggestion(cand, ctx.taskChecklist);
+    if (valid) return valid;
+  }
+
+  // Priority 2: 助手结尾明确询问的单一后续动作确认
+  if (!isEn) {
+    const zhOffer = tailQuestionZone.match(/(?:需要我|要我|要不要|是否需要我|我可以)?(?:顺便|直接)?帮你([^？?\n。!！]{4,50}?)(?:吗|么|行吗|好吗)[？?]?/);
+    if (zhOffer && zhOffer[1]) {
+      const act = zhOffer[1].trim().replace(/^[，,、\s]+|[，,、\s]+$/g, '');
+      if (act && !/(?:还是|或者|选)/.test(act)) {
+        const valid = sanitizeNextPromptSuggestion(`好的，帮我${act}`, ctx.taskChecklist);
+        if (valid) return valid;
+      }
+    }
+  } else {
+    const enOffer = tailQuestionZone.match(/(?:Want|Would you like|Should I) (?:me to )?([^?\n.!]{6,64})\?/i);
+    if (enOffer && enOffer[1] && !/\bor\b/i.test(enOffer[1])) {
+      const valid = sanitizeNextPromptSuggestion(`Yes, please ${enOffer[1].trim()}`, ctx.taskChecklist);
+      if (valid) return valid;
+    }
+  }
+
+  // Priority 3: 助手结尾推荐的具体验证命令
+  const cmdMatches = [...tail.matchAll(/`((?:python3|pytest|npm test|pnpm test|node |git status|git diff|codesign )[^`\n]{2,56})`/g)];
+  if (cmdMatches.length > 0 && !/PASS|PASSED|ALL .* PASSED|SYNTAX_OK|CODESIGN_OK/i.test(tail)) {
+    const cmd = cmdMatches[cmdMatches.length - 1][1].trim();
+    const cand = isEn ? `Run ${cmd} and check the output` : `帮我执行 ${cmd} 看看结果`;
+    const valid = sanitizeNextPromptSuggestion(cand, ctx.taskChecklist);
+    if (valid) return valid;
+  }
+
+  // Priority 4: 存在未解决的命令/工具报错
+  if (ctx.recentToolError) {
+    const cand = isEn ? 'Diagnose and fix the error above' : '帮我排查并修复上面的报错';
+    const valid = sanitizeNextPromptSuggestion(cand, ctx.taskChecklist);
+    if (valid) return valid;
+  }
+
+  return '';
+}
+
+function resolveNextPromptConfig(rawCfgObj) {
+  const cfg = rawCfgObj && typeof rawCfgObj === 'object' ? rawCfgObj : (activeConfig.nextPrompt || {});
+  const apiKey = String(cfg.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  const model = String(cfg.model || 'gemini-2.5-flash').trim().replace(/^models\//i, '') || 'gemini-2.5-flash';
+  return { apiKey, model };
+}
+
+async function callOfficialGeminiPrediction(ctx, apiKey, model) {
+  if (!apiKey || typeof fetch !== 'function') return '';
+  const langLabel = ctx.language === 'zh-CN' ? 'Simplified Chinese' : 'English';
+  const sysText = [
+    'Predict the single most likely next short message the USER will type into chat after the assistant turn.',
+    `Output MUST be in ${langLabel}.`,
+    'Output ONLY one short directly-sendable sentence (max 100 chars), OR output ONLY the exact token NO_SUGGESTION.',
+    'Output NO_SUGGESTION if the task is complete, the assistant asked a multiple-choice question, or predicting would guess unstated preferences.',
+    'Never repeat completed [x] tasks and never emit filler like "continue", "ok", "继续", or "好的".'
+  ].join('\n');
+
+  const todoLines = [];
+  if (ctx.taskChecklist?.completed?.length) todoLines.push(`Completed [x]: ${ctx.taskChecklist.completed.slice(-6).join('; ')}`);
+  if (ctx.taskChecklist?.inProgress?.length) todoLines.push(`In progress [/]: ${ctx.taskChecklist.inProgress.join('; ')}`);
+  if (ctx.taskChecklist?.pending?.length) todoLines.push(`Pending [ ]: ${ctx.taskChecklist.pending.slice(0, 5).join('; ')}`);
+
+  const userParts = [
+    `[USER]\n${ctx.lastUserText}`,
+    todoLines.length ? `[CHECKLIST]\n${todoLines.join('\n')}` : '',
+    ctx.recentToolError ? `[TOOL_ERROR]\n${ctx.recentToolError}` : '',
+    `[ASSISTANT]\n${ctx.lastAssistantText}`
+  ].filter(Boolean).join('\n\n');
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: sysText }] },
+      contents: [{ role: 'user', parts: [{ text: userParts }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 80 }
+    }),
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`Gemini API HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  const rawOut = data?.candidates?.[0]?.content?.parts?.map((p) => p?.text || '').join('') || '';
+  return sanitizeNextPromptSuggestion(rawOut, ctx.taskChecklist);
 }
 
 const OFFICIAL_GOOGLE_CODESIGN_REQ =
@@ -5092,6 +5424,73 @@ function initPatchBackend() {
     }
   });
 
+  ipcMain.handle('v10:rehydrate:toggle', (_event, rawEnabled) => {
+    const res = setRehydrateHookEnabled(Boolean(rawEnabled));
+    if (res.ok) {
+      try {
+        const nextBundle = readUserBundle();
+        lastBundleDigest = crypto.createHash('sha1').update(JSON.stringify(nextBundle)).digest('hex');
+        for (const wc of webContents.getAllWebContents()) {
+          try {
+            if (!wc.isDestroyed()) wc.send('v10:user-config:updated', nextBundle);
+          } catch {}
+        }
+      } catch {}
+    }
+    return res;
+  });
+
+  ipcMain.handle('v10:next-prompt:predict', async (_event, rawPayload) => {
+    if (!activeConfig.enabled || activeConfig.modules?.nextPrompt === false) {
+      return { ok: true, suggestion: '', source: 'disabled' };
+    }
+    let req = {};
+    try {
+      req = rawPayload ? JSON.parse(String(rawPayload)) : {};
+    } catch {}
+    const cid = String(req?.cascadeId || '').trim().toLowerCase();
+    const turnSig = String(req?.turnSig || '').trim();
+    if (!cid || !/^[0-9a-f-]{8,64}$/i.test(cid)) {
+      return { ok: true, suggestion: '', source: 'invalid' };
+    }
+    const cacheKey = `${cid}|${turnSig}|${String(req?.lang || '')}`;
+    if (npPredictionCache.has(cacheKey)) {
+      return npPredictionCache.get(cacheKey);
+    }
+
+    const ctx = extractConversationTurnContext(cid);
+    if (!ctx) {
+      return { ok: true, suggestion: '', source: 'no-context' };
+    }
+    if (req?.lang === 'en' || req?.lang === 'zh-CN') {
+      ctx.language = req.lang;
+    }
+
+    const { apiKey, model } = resolveNextPromptConfig();
+    let suggestion = '';
+    let source = 'local';
+    if (apiKey) {
+      try {
+        suggestion = await callOfficialGeminiPrediction(ctx, apiKey, model);
+        source = 'gemini-api';
+      } catch {
+        suggestion = predictNextPromptLocal(ctx);
+        source = 'local-fallback';
+      }
+    } else {
+      suggestion = predictNextPromptLocal(ctx);
+      source = 'local';
+    }
+
+    const out = { ok: true, suggestion, source, model: source === 'gemini-api' ? model : 'local' };
+    if (npPredictionCache.size >= 30) {
+      const oldest = npPredictionCache.keys().next().value;
+      if (oldest !== undefined) npPredictionCache.delete(oldest);
+    }
+    npPredictionCache.set(cacheKey, out);
+    return out;
+  });
+
   let lastExternalOpenMs = 0;
   ipcMain.on('v10:open-in-browser', (_event, rawPayload) => {
     if (!activeConfig.enabled || activeConfig.modules?.contextMenu === false) return;
@@ -5155,6 +5554,12 @@ module.exports = {
     runTokenAnalyticsQuery,
     detectInstalledExternalEditors,
     detectCustomUserFonts,
+    redactPredictionText,
+    parseTaskChecklistMd,
+    sanitizeNextPromptSuggestion,
+    predictNextPromptLocal,
+    readRehydrateHookEnabled,
+    setRehydrateHookEnabled,
     OFFICIAL_GOOGLE_CODESIGN_REQ,
     resolveRunningMacAppPath,
     buildMacPostQuitUpdateScript,

@@ -6,6 +6,53 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.5.0] - 2026-12-01 (`20261201-v1.5`)
+
+### ✨ 新增功能（Added）
+
+- **长对话压缩后防失忆 Hook（`rehydrate_after_compact.py`）**：
+  - 安装器自动部署 `rehydrate_after_compact.py` 至 `~/.gemini/antigravity/patch_user/`，并增量注册官方 `~/.gemini/config/hooks.json` 的 `PreInvocation` Hook（`ag-post-compact-rehydrate`）。
+  - 检测到长上下文触发压缩（`CHECKPOINT`）后，自动脱敏提取并恢复用户需求时间线、近期关键交互、已修改/阅读文件列表及 `task.md` 待办进度，注入模型上下文防遗忘；支持在「**系统设置 → 外观界面 → 智能增强工具**」一键开关。
+- **Token 统计面板 API 参考成本估算（`tokenAnalytics`）**：
+  - 顶部新增 **API 参考成本栏**：支持 USD `$` / CNY `¥` 一键切换、**缓存已省金额**徽章与按模型拆分的成本列，覆盖 Gemini 4（Argon / Carbon / Hydrogen / Neon）、Gemini 3.8 Flash、Claude 与 GPT 等公开费率估算。
+- **下一句提示词预测 Ghost Bar（`nextPrompt`）**：
+  - 在空输入框上方以半透明虚线提示条展示预测的下一句用户提示词，默认使用零消耗本地上下文引擎（自动识别 `task.md` 待办、助手单步提议、验证命令或未解决报错，并在 A/B 多选与已勾选 `[x]` 任务上严格留空）。
+  - 可选在 `~/.gemini/antigravity/patch_user/config.json` 配置 `nextPrompt.geminiApiKey`（或环境变量 `GEMINI_API_KEY`）启用官方 Gemini API 增强预测。
+  - 内置 8 重安全门控：按 **`Tab`** 或点击「**Tab 填入**」**仅填入不自动发送**，按 `Esc` 或点击 `×` 立即关闭，并在外观设置「智能增强工具」提供一键开关。
+- **校验与自动化测试增强**：
+  - `antigravity_patcher.py verify` 升级 **`3b`** 检查项以校验更新桥接、提示词预测与防失忆 IPC 标记，并新增 **`4c`** 检查项验证 `rehydrate_after_compact.py` 的 Python 3.9 语法编译与 `hooks.json` 注册状态。
+  - `test_suite.py` 新增 API 费率与成本计算单测、Ghost Bar 8 重门控与 `Tab`/`Esc` 交互单测、`NEXT_PROMPT_BACKEND_OK`、`NEXT_PROMPT_IPC_ASYNC_OK` 与 `REHYDRATE_HOOK_TEST_OK` 子进程校验。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.4.0` 升级至 `v1.5.0`）**：
+  ```bash
+  git pull
+  python3 antigravity_patcher.py install
+  ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效（原有 `~/.gemini/antigravity/patch_user/` 定制配置、主题配色与独立字体设置均自动保留）。
+- **使用「重启以更新」升级官方客户端后**：
+  - 官方客户端更新覆盖 `app.asar` 后，只需重新运行一次 `python3 antigravity_patcher.py install`（或发给 AI 帮你重装），补丁器会自动识别新版 `app.asar`、同步刷新纯净备份 `app.asar.bak` 并恢复中文增强补丁。
+
+### English Summary
+
+- **Added — Post-Compaction Context Rehydration Hook (`rehydrate_after_compact.py`)**: Automatically deployed to `~/.gemini/antigravity/patch_user/` and incrementally registered as `ag-post-compact-rehydrate` (`PreInvocation`) in `~/.gemini/config/hooks.json`. After long-context `CHECKPOINT` compaction, redacts and restores the requirement timeline, recent turns, read/modified files, and `task.md`; toggleable under **Settings → Appearance → Smart Enhancement Tools**.
+- **Added — Token Analytics API Cost Estimator (`tokenAnalytics`)**: Added a top **API reference cost bar** with USD `$` / CNY `¥` toggle, cache-savings badge, and per-model cost column covering Gemini 4 (Argon / Carbon / Hydrogen / Neon), Gemini 3.8 Flash, Claude, and GPT public pricing.
+- **Added — Next-Prompt Prediction Ghost Bar (`nextPrompt`)**: Subtle dashed suggestion bar above an empty composer powered by a zero-cost local context engine by default (with optional official Gemini API via `nextPrompt.geminiApiKey` or `GEMINI_API_KEY`). Protected by 8 safety gates: **`Tab`** / **Tab Fill** fills **without auto-sending**, `Esc` / `×` dismisses, and it can be toggled under **Settings → Appearance → Smart Enhancement Tools**.
+- **Verification & Tests**: Updated check `3b` and added check `4c` (`rehydrate_after_compact.py` Python 3.9 syntax + `hooks.json` registration) in `antigravity_patcher.py verify`; expanded `test_suite.py` with cost estimation, 8-gate Ghost Bar, `NEXT_PROMPT_BACKEND_OK`, `NEXT_PROMPT_IPC_ASYNC_OK`, and `REHYDRATE_HOOK_TEST_OK` checks.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it. After any future official update via **Restart to Update**, re-run `python3 antigravity_patcher.py install` to refresh `app.asar.bak` and reapply the patch.
+
+---
+
 ## [v1.4.0] - 2026-12-01 (`20261201-v1.4`)
 
 ### ✨ 新增与修复（Added & Fixed）
@@ -67,5 +114,6 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **`v1.0`** *(原 V10)*：融合 `WeakMap` 无损双语秒切、5 套精选主题、默认保持官方原版外观与 TanStack Router 死锁 / 防双倍缩放快捷键修复。
 - **`v0.1 – v0.9`** *(原 V1–V9)*：混合模式汉化词库与动态正则引擎奠基迭代。
 
+[v1.5.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.4.0...v1.5.0
 [v1.4.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases/tag/v1.3.0

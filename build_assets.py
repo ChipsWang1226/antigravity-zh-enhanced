@@ -374,6 +374,153 @@ def copy_full_theme_css() -> int:
 """
     css_text = css_text.rstrip() + "\n" + v10_font_picker_css.lstrip()
 
+    v15_enhance_css = """
+/* __AG_V15_ENHANCE_CSS_START__ */
+#ag-token-analytics-panel .ag-ta-cost-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+}
+#ag-token-analytics-panel .ag-ta-cost-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 200px;
+}
+#ag-token-analytics-panel .ag-ta-cost-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#ag-token-analytics-panel .ag-ta-cost-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#ag-token-analytics-panel .ag-ta-cost-primary {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ag-ta-fg);
+}
+#ag-token-analytics-panel .ag-ta-cost-sec {
+  font-size: 12.5px;
+  color: var(--ag-ta-muted);
+}
+#ag-token-analytics-panel .ag-ta-cost-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 1 1 280px;
+}
+#ag-token-analytics-panel .ag-ta-cost-pills {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+#ag-token-analytics-panel .ag-ta-cost-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  border: 1px solid var(--ag-ta-border);
+  background: var(--ag-ta-hover);
+  color: var(--ag-ta-fg);
+}
+#ag-token-analytics-panel .ag-ta-cost-saved {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--ag-ta-success) 40%, transparent);
+  background: color-mix(in srgb, var(--ag-ta-success) 13%, transparent);
+  color: var(--ag-ta-success);
+}
+#ag-token-analytics-panel .ag-ta-cost-note {
+  font-size: 11px;
+  color: var(--ag-ta-muted);
+  text-align: right;
+}
+#ag-token-analytics-panel .ag-ta-row-cost {
+  color: var(--ag-ta-primary);
+  font-weight: 500;
+}
+.ag-np-ghost {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 10px 2px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in srgb, var(--foreground, #1f2328) 24%, transparent);
+  background: color-mix(in srgb, var(--foreground, #1f2328) 4%, transparent);
+  color: color-mix(in srgb, var(--foreground, #1f2328) 78%, transparent);
+  font-size: 12px;
+  line-height: 1.4;
+  user-select: none;
+}
+.ag-np-ghost[hidden] {
+  display: none !important;
+}
+.ag-np-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 18%, transparent);
+  background: color-mix(in srgb, var(--foreground, #1f2328) 7%, transparent);
+}
+.ag-np-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+}
+.ag-np-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.ag-np-btn,
+.ag-np-dismiss {
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 18%, transparent);
+  background: color-mix(in srgb, var(--foreground, #1f2328) 6%, transparent);
+  color: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+.ag-np-btn:hover,
+.ag-np-dismiss:hover {
+  background: color-mix(in srgb, var(--primary, #0969da) 16%, transparent);
+  border-color: color-mix(in srgb, var(--primary, #0969da) 45%, transparent);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-np-ghost {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.05);
+  color: rgba(230, 237, 243, 0.86);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-np-btn,
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-np-dismiss,
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-np-badge {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+}
+/* __AG_V15_ENHANCE_CSS_END__ */
+"""
+    css_text = css_text.rstrip() + "\n" + v15_enhance_css.lstrip()
+
     qb_css_path = os.path.join(UPSTREAM_GHANG_DIR, "quota-bar.css")
     assert os.path.exists(qb_css_path), f"upstream_ghang 缺少 {qb_css_path}"
     with open(qb_css_path, "r", encoding="utf-8") as f:
@@ -699,7 +846,8 @@ function readUserBundle() {
       googleFonts: false,
       customCss: true,
       customJs: true,
-      quotaBar: true
+      quotaBar: true,
+      nextPrompt: true
     },
     rawModules
   );
@@ -742,6 +890,9 @@ function readUserBundle() {
     installedEditors = [];
   }
   const customFonts = detectCustomUserFonts();
+  const nextPromptCfgRaw = userCfg.nextPrompt && typeof userCfg.nextPrompt === 'object' ? userCfg.nextPrompt : {};
+  const npCfgResolved = resolveNextPromptConfig(nextPromptCfgRaw);
+  const rehydrateEnabled = readRehydrateHookEnabled();
 
   activeConfig = {
     enabled,
@@ -755,6 +906,7 @@ function readUserBundle() {
     modules,
     themeVars,
     darkThemeVars,
+    nextPrompt: nextPromptCfgRaw,
     endpoints: [LOCAL_ENDPOINT]
   };
 
@@ -776,6 +928,9 @@ function readUserBundle() {
     i18nOverride,
     installedEditors,
     customFonts,
+    rehydrateEnabled,
+    nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
+    nextPromptModel: npCfgResolved.model,
     config: {
       enabled,
       preset,
@@ -787,10 +942,334 @@ function readUserBundle() {
       modules,
       themeVars,
       darkThemeVars,
-      installedEditors: customEditors
+      installedEditors: customEditors,
+      rehydrateEnabled,
+      nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
+      nextPromptModel: npCfgResolved.model
     },
     sqliteAvailable: Boolean(DatabaseSync)
   };
+}
+
+const HOOKS_CONFIG_PATH = path.join(os.homedir(), '.gemini', 'config', 'hooks.json');
+const REHYDRATE_HOOK_KEY = 'ag-post-compact-rehydrate';
+const REHYDRATE_SCRIPT_PATH = path.join(USER_DIR, 'rehydrate_after_compact.py');
+
+function readRehydrateHookEnabled() {
+  try {
+    if (!fs.existsSync(HOOKS_CONFIG_PATH)) return false;
+    const raw = fs.readFileSync(HOOKS_CONFIG_PATH, 'utf8');
+    if (!raw || !raw.trim()) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return false;
+    const entry = parsed[REHYDRATE_HOOK_KEY];
+    return Boolean(entry && entry.enabled !== false);
+  } catch {
+    return false;
+  }
+}
+
+function setRehydrateHookEnabled(enabled) {
+  const nextEnabled = Boolean(enabled);
+  try {
+    const dir = path.dirname(HOOKS_CONFIG_PATH);
+    fs.mkdirSync(dir, { recursive: true });
+    let cfg = {};
+    if (fs.existsSync(HOOKS_CONFIG_PATH)) {
+      const raw = fs.readFileSync(HOOKS_CONFIG_PATH, 'utf8');
+      if (raw && raw.trim()) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          cfg = parsed;
+        }
+      }
+    }
+    cfg[REHYDRATE_HOOK_KEY] = {
+      enabled: nextEnabled,
+      PreInvocation: [
+        {
+          type: 'command',
+          command: `/usr/bin/python3 "${REHYDRATE_SCRIPT_PATH}"`,
+          timeout: 10
+        }
+      ]
+    };
+    const tmpPath = `${HOOKS_CONFIG_PATH}.tmp.${process.pid}`;
+    atomicWriteTextFileSync(tmpPath, HOOKS_CONFIG_PATH, JSON.stringify(cfg, null, 2) + '\\n');
+    return { ok: true, enabled: nextEnabled };
+  } catch (err) {
+    return { ok: false, enabled: readRehydrateHookEnabled(), error: err?.message || String(err || 'hooks update failed') };
+  }
+}
+
+const NP_ABSTENTION_RE = /^(?:no_suggestion|none|n\\/a|null|empty|skip|\\(none\\)|无建议|留空)$/i;
+const NP_FILLER_RE = /^(?:继续|继续吧|请继续|好的|好|行|收到|谢谢|感谢|明白|ok|okay|continue|go ahead|proceed|thanks|thank you|looks good|sounds good|yes|no|done)\\s*[。.!！?？]*$/i;
+const npPredictionCache = new Map();
+
+function redactPredictionText(rawText) {
+  if (typeof rawText !== 'string' || !rawText) return '';
+  return rawText
+    .replace(/Bearer\\s+[A-Za-z0-9._~+/=-]{12,}/gi, 'Bearer [REDACTED]')
+    .replace(/\\b(?:ya29\\.[A-Za-z0-9_-]{16,}|AIza[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9]{12,}|github_pat_[A-Za-z0-9_]{12,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9-]{10,}|1\\/\\/[A-Za-z0-9_-]{16,})\\b/g, '[REDACTED_SECRET]')
+    .replace(/\\beyJ[A-Za-z0-9_-]{4,}\\.eyJ[A-Za-z0-9_-]{4,}\\.[A-Za-z0-9_-]{4,}\\b/g, '[REDACTED_JWT]')
+    .replace(/\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b/g, '[REDACTED_EMAIL]')
+    .replace(/\\r\\n/g, '\\n')
+    .trim();
+}
+
+function parseTaskChecklistMd(markdown) {
+  const completed = [];
+  const inProgress = [];
+  const pending = [];
+  const lines = String(markdown || '').split(/\\r?\\n/);
+  for (const line of lines) {
+    const m = line.match(/^\\s*(?:[-*]|\\d+\\.)\\s*\\[([ xX/])\\]\\s*(.+)$/);
+    if (!m) continue;
+    const mark = m[1];
+    const item = redactPredictionText(m[2].replace(/<!--.*?-->/g, '').trim());
+    if (!item) continue;
+    if (mark === 'x' || mark === 'X') completed.push(item);
+    else if (mark === '/') inProgress.push(item);
+    else pending.push(item);
+  }
+  return { completed, inProgress, pending };
+}
+
+function detectDominantLang(text) {
+  const s = String(text || '');
+  return /[\\u4e00-\\u9fa5]/.test(s) ? 'zh-CN' : 'en';
+}
+
+function sanitizeNextPromptSuggestion(rawOutput, taskChecklist) {
+  if (typeof rawOutput !== 'string') return '';
+  let text = rawOutput
+    .replace(/[\\u0000-\\u001f\\u007f]/g, ' ')
+    .replace(/\\s+/g, ' ')
+    .trim();
+  if (!text || NP_ABSTENTION_RE.test(text)) return '';
+  text = text
+    .replace(/^[-*•\\d.)]+\\s+/, '')
+    .replace(/^["'`「『]+|["'`」』]+$/g, '')
+    .trim();
+  if (!text || NP_ABSTENTION_RE.test(text) || NP_FILLER_RE.test(text)) return '';
+  if (text.length > 120) return '';
+
+  const normSug = text.toLowerCase().replace(/[\\s，。,.!！?？:：]/g, '');
+  const doneList = Array.isArray(taskChecklist?.completed) ? taskChecklist.completed : [];
+  for (const doneItem of doneList) {
+    const normDone = String(doneItem || '').toLowerCase().replace(/[\\s，。,.!！?？:：]/g, '');
+    if (normDone && normDone.length >= 6 && (normSug === normDone || normSug.includes(normDone) || normDone.includes(normSug))) {
+      return '';
+    }
+  }
+  return text;
+}
+
+function unwrapUserTranscriptText(rawContent) {
+  const s = String(rawContent || '');
+  const m = s.match(/<USER_REQUEST>([\\s\\S]*?)<\\/USER_REQUEST>/);
+  const clean = m ? m[1] : s.replace(/<ADDITIONAL_METADATA>[\\s\\S]*?<\\/ADDITIONAL_METADATA>/g, '');
+  return redactPredictionText(clean);
+}
+
+function extractConversationTurnContext(cascadeId) {
+  const cid = String(cascadeId || '').trim().toLowerCase();
+  if (!/^[0-9a-f-]{8,64}$/i.test(cid)) return null;
+  const convDir = path.join(GEMINI_DIR, 'brain', cid);
+  const transcriptPath = path.join(convDir, '.system_generated', 'logs', 'transcript.jsonl');
+  let entries = [];
+  try {
+    const st = fs.statSync(transcriptPath, { throwIfNoEntry: false });
+    if (!st || !st.isFile() || st.size === 0) return null;
+    const readBytes = Math.min(st.size, 98304);
+    const fd = fs.openSync(transcriptPath, 'r');
+    const buf = Buffer.allocUnsafe(readBytes);
+    try {
+      fs.readSync(fd, buf, 0, readBytes, st.size - readBytes);
+    } finally {
+      fs.closeSync(fd);
+    }
+    const rawStr = buf.toString('utf8');
+    const lines = rawStr.split(/\\r?\\n/);
+    const startIdx = st.size > readBytes ? 1 : 0;
+    for (let i = startIdx; i < lines.length; i++) {
+      const ln = lines[i].trim();
+      if (!ln) continue;
+      try {
+        entries.push(JSON.parse(ln));
+      } catch {}
+    }
+  } catch {
+    return null;
+  }
+
+  let lastUserText = '';
+  let lastAssistantText = '';
+  let lastTurnStatus = 'DONE';
+  let recentToolError = '';
+  let isBackgroundTurn = false;
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const obj = entries[i];
+    if (!obj || typeof obj !== 'object') continue;
+    const typ = String(obj.type || '');
+    if (!lastAssistantText && typ === 'PLANNER_RESPONSE') {
+      lastTurnStatus = String(obj.status || 'DONE');
+      const txt = redactPredictionText(String(obj.content || ''));
+      if (txt) lastAssistantText = txt;
+    } else if (!recentToolError && typ === 'GENERIC' && !lastUserText) {
+      const c = String(obj.content || '');
+      if (/Command exited with code (?!0\\b)\\d+/.test(c) || c.startsWith('Error:')) {
+        recentToolError = redactPredictionText(c).slice(0, 260);
+      }
+    } else if (typ === 'USER_INPUT' && !lastUserText) {
+      const rawC = String(obj.content || '');
+      if (rawC.includes('[plan review]') || obj.source === 'SYSTEM') {
+        isBackgroundTurn = true;
+        break;
+      }
+      const txt = unwrapUserTranscriptText(rawC);
+      if (txt) {
+        lastUserText = txt.slice(-800);
+        break;
+      }
+    }
+  }
+
+  let taskMdRaw = '';
+  try {
+    const tPath = path.join(convDir, 'task.md');
+    const tst = fs.statSync(tPath, { throwIfNoEntry: false });
+    if (tst && tst.isFile() && tst.size <= 65536) {
+      taskMdRaw = fs.readFileSync(tPath, 'utf8');
+    }
+  } catch {}
+  const taskChecklist = parseTaskChecklistMd(taskMdRaw);
+  const language = detectDominantLang(lastUserText || lastAssistantText);
+
+  return {
+    cascadeId: cid,
+    lastUserText,
+    lastAssistantText: lastAssistantText.slice(-1600),
+    lastTurnStatus,
+    recentToolError,
+    isBackgroundTurn,
+    taskChecklist,
+    language
+  };
+}
+
+function predictNextPromptLocal(ctx) {
+  if (!ctx || !ctx.lastAssistantText || !ctx.lastUserText) return '';
+  if (ctx.isBackgroundTurn || ctx.lastTurnStatus === 'ERROR' || ctx.lastTurnStatus === 'STREAMING') return '';
+  const tail = String(ctx.lastAssistantText || '').trim().slice(-700);
+  const isEn = ctx.language === 'en';
+
+  // 若助手结尾在让用户做 A/B 多选且用户未指定偏好，严格留空不瞎猜
+  const tailQuestionZone = tail.slice(-280);
+  if (
+    /[？?]\\s*$/.test(tailQuestionZone) &&
+    (/(?:还是|或者|选一下|哪种方式|哪一种|more like|which option|option\\s*[a1]|A\\s*\\/\\s*B)/i.test(tailQuestionZone) ||
+      (/1\\.\\s+[^\\n]+\\n\\s*2\\.\\s+/m.test(tailQuestionZone) && /[？?]\\s*$/.test(tailQuestionZone)))
+  ) {
+    return '';
+  }
+
+  // Priority 1: task.md 未完成待办项
+  const nextTask = (ctx.taskChecklist?.inProgress?.[0] || ctx.taskChecklist?.pending?.[0] || '').trim();
+  if (nextTask && nextTask.length >= 4 && nextTask.length <= 90) {
+    const cleanTask = nextTask.replace(/[`*]/g, '').trim();
+    const cand = isEn ? `Continue with: ${cleanTask}` : `继续完成：${cleanTask}`;
+    const valid = sanitizeNextPromptSuggestion(cand, ctx.taskChecklist);
+    if (valid) return valid;
+  }
+
+  // Priority 2: 助手结尾明确询问的单一后续动作确认
+  if (!isEn) {
+    const zhOffer = tailQuestionZone.match(/(?:需要我|要我|要不要|是否需要我|我可以)?(?:顺便|直接)?帮你([^？?\\n。!！]{4,50}?)(?:吗|么|行吗|好吗)[？?]?/);
+    if (zhOffer && zhOffer[1]) {
+      const act = zhOffer[1].trim().replace(/^[，,、\\s]+|[，,、\\s]+$/g, '');
+      if (act && !/(?:还是|或者|选)/.test(act)) {
+        const valid = sanitizeNextPromptSuggestion(`好的，帮我${act}`, ctx.taskChecklist);
+        if (valid) return valid;
+      }
+    }
+  } else {
+    const enOffer = tailQuestionZone.match(/(?:Want|Would you like|Should I) (?:me to )?([^?\\n.!]{6,64})\\?/i);
+    if (enOffer && enOffer[1] && !/\\bor\\b/i.test(enOffer[1])) {
+      const valid = sanitizeNextPromptSuggestion(`Yes, please ${enOffer[1].trim()}`, ctx.taskChecklist);
+      if (valid) return valid;
+    }
+  }
+
+  // Priority 3: 助手结尾推荐的具体验证命令
+  const cmdMatches = [...tail.matchAll(/`((?:python3|pytest|npm test|pnpm test|node |git status|git diff|codesign )[^`\\n]{2,56})`/g)];
+  if (cmdMatches.length > 0 && !/PASS|PASSED|ALL .* PASSED|SYNTAX_OK|CODESIGN_OK/i.test(tail)) {
+    const cmd = cmdMatches[cmdMatches.length - 1][1].trim();
+    const cand = isEn ? `Run ${cmd} and check the output` : `帮我执行 ${cmd} 看看结果`;
+    const valid = sanitizeNextPromptSuggestion(cand, ctx.taskChecklist);
+    if (valid) return valid;
+  }
+
+  // Priority 4: 存在未解决的命令/工具报错
+  if (ctx.recentToolError) {
+    const cand = isEn ? 'Diagnose and fix the error above' : '帮我排查并修复上面的报错';
+    const valid = sanitizeNextPromptSuggestion(cand, ctx.taskChecklist);
+    if (valid) return valid;
+  }
+
+  return '';
+}
+
+function resolveNextPromptConfig(rawCfgObj) {
+  const cfg = rawCfgObj && typeof rawCfgObj === 'object' ? rawCfgObj : (activeConfig.nextPrompt || {});
+  const apiKey = String(cfg.geminiApiKey || process.env.GEMINI_API_KEY || '').trim();
+  const model = String(cfg.model || 'gemini-2.5-flash').trim().replace(/^models\\//i, '') || 'gemini-2.5-flash';
+  return { apiKey, model };
+}
+
+async function callOfficialGeminiPrediction(ctx, apiKey, model) {
+  if (!apiKey || typeof fetch !== 'function') return '';
+  const langLabel = ctx.language === 'zh-CN' ? 'Simplified Chinese' : 'English';
+  const sysText = [
+    'Predict the single most likely next short message the USER will type into chat after the assistant turn.',
+    `Output MUST be in ${langLabel}.`,
+    'Output ONLY one short directly-sendable sentence (max 100 chars), OR output ONLY the exact token NO_SUGGESTION.',
+    'Output NO_SUGGESTION if the task is complete, the assistant asked a multiple-choice question, or predicting would guess unstated preferences.',
+    'Never repeat completed [x] tasks and never emit filler like "continue", "ok", "继续", or "好的".'
+  ].join('\\n');
+
+  const todoLines = [];
+  if (ctx.taskChecklist?.completed?.length) todoLines.push(`Completed [x]: ${ctx.taskChecklist.completed.slice(-6).join('; ')}`);
+  if (ctx.taskChecklist?.inProgress?.length) todoLines.push(`In progress [/]: ${ctx.taskChecklist.inProgress.join('; ')}`);
+  if (ctx.taskChecklist?.pending?.length) todoLines.push(`Pending [ ]: ${ctx.taskChecklist.pending.slice(0, 5).join('; ')}`);
+
+  const userParts = [
+    `[USER]\\n${ctx.lastUserText}`,
+    todoLines.length ? `[CHECKLIST]\\n${todoLines.join('\\n')}` : '',
+    ctx.recentToolError ? `[TOOL_ERROR]\\n${ctx.recentToolError}` : '',
+    `[ASSISTANT]\\n${ctx.lastAssistantText}`
+  ].filter(Boolean).join('\\n\\n');
+
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey
+    },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: sysText }] },
+      contents: [{ role: 'user', parts: [{ text: userParts }] }],
+      generationConfig: { temperature: 0.2, maxOutputTokens: 80 }
+    }),
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`Gemini API HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  const rawOut = data?.candidates?.[0]?.content?.parts?.map((p) => p?.text || '').join('') || '';
+  return sanitizeNextPromptSuggestion(rawOut, ctx.taskChecklist);
 }
 
 const OFFICIAL_GOOGLE_CODESIGN_REQ =
@@ -1225,6 +1704,73 @@ function initPatchBackend() {
     }
   });
 
+  ipcMain.handle('v10:rehydrate:toggle', (_event, rawEnabled) => {
+    const res = setRehydrateHookEnabled(Boolean(rawEnabled));
+    if (res.ok) {
+      try {
+        const nextBundle = readUserBundle();
+        lastBundleDigest = crypto.createHash('sha1').update(JSON.stringify(nextBundle)).digest('hex');
+        for (const wc of webContents.getAllWebContents()) {
+          try {
+            if (!wc.isDestroyed()) wc.send('v10:user-config:updated', nextBundle);
+          } catch {}
+        }
+      } catch {}
+    }
+    return res;
+  });
+
+  ipcMain.handle('v10:next-prompt:predict', async (_event, rawPayload) => {
+    if (!activeConfig.enabled || activeConfig.modules?.nextPrompt === false) {
+      return { ok: true, suggestion: '', source: 'disabled' };
+    }
+    let req = {};
+    try {
+      req = rawPayload ? JSON.parse(String(rawPayload)) : {};
+    } catch {}
+    const cid = String(req?.cascadeId || '').trim().toLowerCase();
+    const turnSig = String(req?.turnSig || '').trim();
+    if (!cid || !/^[0-9a-f-]{8,64}$/i.test(cid)) {
+      return { ok: true, suggestion: '', source: 'invalid' };
+    }
+    const cacheKey = `${cid}|${turnSig}|${String(req?.lang || '')}`;
+    if (npPredictionCache.has(cacheKey)) {
+      return npPredictionCache.get(cacheKey);
+    }
+
+    const ctx = extractConversationTurnContext(cid);
+    if (!ctx) {
+      return { ok: true, suggestion: '', source: 'no-context' };
+    }
+    if (req?.lang === 'en' || req?.lang === 'zh-CN') {
+      ctx.language = req.lang;
+    }
+
+    const { apiKey, model } = resolveNextPromptConfig();
+    let suggestion = '';
+    let source = 'local';
+    if (apiKey) {
+      try {
+        suggestion = await callOfficialGeminiPrediction(ctx, apiKey, model);
+        source = 'gemini-api';
+      } catch {
+        suggestion = predictNextPromptLocal(ctx);
+        source = 'local-fallback';
+      }
+    } else {
+      suggestion = predictNextPromptLocal(ctx);
+      source = 'local';
+    }
+
+    const out = { ok: true, suggestion, source, model: source === 'gemini-api' ? model : 'local' };
+    if (npPredictionCache.size >= 30) {
+      const oldest = npPredictionCache.keys().next().value;
+      if (oldest !== undefined) npPredictionCache.delete(oldest);
+    }
+    npPredictionCache.set(cacheKey, out);
+    return out;
+  });
+
   let lastExternalOpenMs = 0;
   ipcMain.on('v10:open-in-browser', (_event, rawPayload) => {
     if (!activeConfig.enabled || activeConfig.modules?.contextMenu === false) return;
@@ -1288,6 +1834,12 @@ module.exports = {
     runTokenAnalyticsQuery,
     detectInstalledExternalEditors,
     detectCustomUserFonts,
+    redactPredictionText,
+    parseTaskChecklistMd,
+    sanitizeNextPromptSuggestion,
+    predictNextPromptLocal,
+    readRehydrateHookEnabled,
+    setRehydrateHookEnabled,
     OFFICIAL_GOOGLE_CODESIGN_REQ,
     resolveRunningMacAppPath,
     buildMacPostQuitUpdateScript,
@@ -1489,7 +2041,8 @@ def build_runtime_template() -> int:
       cdpAutoRelaunch: false,
       customCss: true,
       customJs: true,
-      quotaBar: true
+      quotaBar: true,
+      nextPrompt: true
     },
     boot.modules || {},
     (v10UserBundle && v10UserBundle.modules) || {}
@@ -1501,6 +2054,17 @@ def build_runtime_template() -> int:
     MODULES.metrics = false;
     MODULES.tokenAnalytics = false;
   }
+
+  boot.rehydrateEnabled = Boolean(
+    (v10UserBundle && typeof v10UserBundle.rehydrateEnabled === 'boolean' && v10UserBundle.rehydrateEnabled) ||
+      (boot.userBundle && boot.userBundle.rehydrateEnabled)
+  );
+  boot.nextPromptHasApiKey = Boolean(
+    (v10UserBundle && v10UserBundle.nextPromptHasApiKey) || (boot.userBundle && boot.userBundle.nextPromptHasApiKey)
+  );
+  boot.nextPromptModel = String(
+    (v10UserBundle && v10UserBundle.nextPromptModel) || (boot.userBundle && boot.userBundle.nextPromptModel) || 'gemini-2.5-flash'
+  );
 
   if (v10UserBundle) {
     if (Array.isArray(v10UserBundle.installedEditors)) {
@@ -1573,13 +2137,33 @@ def build_runtime_template() -> int:
         } catch (e) {}
       }
     };
+    window.__agPredictNextPrompt = (payloadStr) => {
+      if (typeof V10_IPC.invoke !== 'function') {
+        return Promise.resolve({ ok: false, suggestion: '', source: 'unavailable' });
+      }
+      return Promise.resolve(V10_IPC.invoke('v10:next-prompt:predict', String(payloadStr || '{}'))).catch(() => ({
+        ok: false,
+        suggestion: '',
+        source: 'error'
+      }));
+    };
+    window.__agToggleRehydrate = (enabled) => {
+      if (typeof V10_IPC.invoke !== 'function') {
+        return Promise.resolve({ ok: false, enabled: Boolean(boot.rehydrateEnabled) });
+      }
+      return Promise.resolve(V10_IPC.invoke('v10:rehydrate:toggle', Boolean(enabled))).catch(() => ({
+        ok: false,
+        enabled: Boolean(boot.rehydrateEnabled)
+      }));
+    };
   }
 
   const V10_STORAGE_KEYS = {
     light: { ls: 'theme-color-flavor', ipc: 'ag.patch.lightPreset', legacyIpc: 'ag.v10.lightPreset' },
     dark: { ls: 'theme-dark-flavor', ipc: 'ag.patch.darkPreset', legacyIpc: 'ag.v10.darkPreset' },
     uiLang: { ls: 'ag-patch-ui-lang', ipc: 'ag.patch.uiLang', legacyIpc: 'ag.v10.uiLang', legacyLs: 'ag-v10-ui-lang' },
-    fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' }
+    fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' },
+    nextPrompt: { ls: 'ag-patch-next-prompt', ipc: 'ag.patch.nextPromptEnabled' }
   };
   function v10ReadStorage(lsKey) {
     try {
@@ -1652,6 +2236,12 @@ def build_runtime_template() -> int:
     if (V10_IPC && typeof V10_IPC.invoke === 'function') {
       Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.fonts.ipc]: val })).catch(() => {});
     }
+  };
+  window.__agSetNextPromptPref = (val) => {
+    v10WriteStorage(V10_STORAGE_KEYS.nextPrompt.ls, val);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.nextPrompt.ipc]: val })).catch(() => {});
+    }
   };"""
     js = must_replace(js, old_boot_cfg, new_boot_cfg, "boot-cfg-and-storage")
 
@@ -1704,13 +2294,13 @@ def build_runtime_template() -> int:
     js = must_replace(
         js,
         "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"]';",
-        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui]';",
+        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui]';",
         "exclude-quota-bar-default",
     )
     js = must_replace(
         js,
         "[data-testid=\"swarm-raw\"], #swarm-title';",
-        "[data-testid=\"swarm-raw\"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui]';",
+        "[data-testid=\"swarm-raw\"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui]';",
         "exclude-quota-bar-immutable",
     )
 
@@ -2388,6 +2978,230 @@ def build_runtime_template() -> int:
     js = must_replace(js, old_setters, new_setters, "setRuntime-setters")
 
     # 9.5 设置 → 外观界面「独立字体搭配」面板（4 个独立选择器 + 6 档字号 + 自动扫描 ~/Library/Fonts）
+    appearance_sync_hoist = """    function getFontUiStrings() {
+      const en = isUiEnglish();
+      return en
+        ? {
+            sectionTitle: 'Custom Font Mix',
+            sectionSub: 'Independent of color theme (works in Original too)',
+            resetLabel: 'Reset Fonts',
+            uiLabel: 'UI Font',
+            chatLabel: 'Chat Prose',
+            inputLabel: 'Input Box',
+            codeLabel: 'Code & Terminal',
+            sizeLabel: 'Chat Size',
+            sizeDefault: 'Auto',
+            customOptGroup: 'Installed in Fonts Folder'
+          }
+        : {
+            sectionTitle: '独立字体搭配',
+            sectionSub: '不捆绑主题配色，原版配色与各皮肤下均独立生效',
+            resetLabel: '恢复默认',
+            uiLabel: '界面字体',
+            chatLabel: '对话正文',
+            inputLabel: '输入框字体',
+            codeLabel: '代码与终端',
+            sizeLabel: '正文字号',
+            sizeDefault: '默认',
+            customOptGroup: '本机字体文件夹'
+          };
+    }
+
+    function populateFontSelectOptions(sel, slot, curVal, en, customGroupLabel) {
+      const list = V10_FONT_CATALOG[slot] || [];
+      const customList = Array.isArray(V10_CUSTOM_FONTS) ? V10_CUSTOM_FONTS.slice() : [];
+      if (curVal && curVal.startsWith('custom:')) {
+        const curFam = sanitizeFontFamilyLiteral(curVal.slice(7));
+        if (curFam && !customList.some((x) => String(x).toLowerCase() === curFam.toLowerCase())) {
+          customList.push(curFam);
+        }
+      }
+      const sig = (en ? 'en' : 'zh') + '|' + customList.join(',') + '|' + curVal;
+      if (sel.getAttribute('data-ag-opt-sig') === sig) {
+        if (sel.value !== curVal) sel.value = curVal;
+        return;
+      }
+      sel.setAttribute('data-ag-opt-sig', sig);
+      while (sel.childNodes && sel.childNodes.length > 0) {
+        const last = sel.childNodes[sel.childNodes.length - 1];
+        if (typeof last.remove === 'function') last.remove();
+        else break;
+      }
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = en ? item.en : item.zh;
+        if (item.id === curVal) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      if (customList.length > 0) {
+        const og = document.createElement('optgroup');
+        og.label = customGroupLabel;
+        for (let j = 0; j < customList.length; j++) {
+          const fam = sanitizeFontFamilyLiteral(customList[j]);
+          if (!fam) continue;
+          const cVal = 'custom:' + fam;
+          const opt = document.createElement('option');
+          opt.value = cVal;
+          opt.textContent = fam;
+          if (cVal === curVal) opt.selected = true;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      sel.value = curVal;
+    }
+
+    function getEnhanceUiStrings() {
+      const en = isUiEnglish();
+      const hasApi = Boolean(boot.nextPromptHasApiKey);
+      const npModel = String(boot.nextPromptModel || 'gemini-2.5-flash');
+      return en
+        ? {
+            sectionTitle: 'Smart Enhancements',
+            sectionSub: 'Post-compaction rehydration hook & next-prompt prediction',
+            rehydrateLabel: 'Post-Compact Rehydration (Hook)',
+            rehydrateSub: 'Restores task timeline & files after long-chat compaction (~/.gemini/config/hooks.json)',
+            npLabel: 'Next-Prompt Prediction (Tab Fill)',
+            npSub: hasApi ? `Official Gemini API (${npModel}) · Tab fills without sending` : 'Zero-cost local context engine · Tab fills without sending',
+            onText: 'On',
+            offText: 'Off'
+          }
+        : {
+            sectionTitle: '智能增强工具',
+            sectionSub: '长对话防失忆与输入效率辅助（均不修改后端二进制）',
+            rehydrateLabel: '压缩后防失忆（PreInvocation Hook）',
+            rehydrateSub: '对话压缩后自动补回需求时间线与活跃文件（~/.gemini/config/hooks.json）',
+            npLabel: '下一句提示词预测（Tab 填入）',
+            npSub: hasApi ? `官方 Gemini API (${npModel}) · 按 Tab 仅填入不发送` : '零消耗本地上下文引擎（可在 config.json 配官方 Key）· 仅填不发',
+            onText: '开启',
+            offText: '关闭'
+          };
+    }
+
+    function readNextPromptPrefOn() {
+      if (MODULES.nextPrompt === false) return false;
+      const stored = String(v10ReadStorage(V10_STORAGE_KEYS.nextPrompt.ls) || '').trim().toLowerCase();
+      if (stored === 'off' || stored === 'false' || stored === '0') return false;
+      return true;
+    }
+
+    function syncAppearanceFontRows() {
+      const prefs = window.__ag_v10_font_prefs || readV10FontPrefs();
+      const en = isUiEnglish();
+      const fsStr = getFontUiStrings();
+      const enhStr = getEnhanceUiStrings();
+      const anyCustom =
+        prefs.ui !== 'default' ||
+        prefs.chat !== 'default' ||
+        prefs.input !== 'default' ||
+        prefs.code !== 'default' ||
+        prefs.chatSize !== 'default';
+
+      const hdrs = document.querySelectorAll('[data-ag-font-section="1"]');
+      for (let i = 0; i < hdrs.length; i++) {
+        const h = hdrs[i];
+        const tEl = h.querySelector('[data-ag-font-section-title="1"]');
+        if (tEl && tEl.textContent !== fsStr.sectionTitle) tEl.textContent = fsStr.sectionTitle;
+        const sEl = h.querySelector('[data-ag-font-section-sub="1"]');
+        if (sEl && sEl.textContent !== fsStr.sectionSub) sEl.textContent = fsStr.sectionSub;
+        const rBtn = h.querySelector('[data-ag-font-reset-btn="1"]');
+        if (rBtn) {
+          if (rBtn.textContent !== fsStr.resetLabel) rBtn.textContent = fsStr.resetLabel;
+          rBtn.disabled = !anyCustom;
+        }
+      }
+
+      const labelMap = {
+        ui: fsStr.uiLabel,
+        chat: fsStr.chatLabel,
+        input: fsStr.inputLabel,
+        code: fsStr.codeLabel
+      };
+      const slotRows = document.querySelectorAll('[data-ag-font-slot-row]');
+      for (let i = 0; i < slotRows.length; i++) {
+        const row = slotRows[i];
+        const slot = row.getAttribute('data-ag-font-slot-row');
+        if (!slot || !labelMap[slot]) continue;
+        const lbl = row.querySelector('[data-ag-font-slot-label]');
+        if (lbl && lbl.textContent !== labelMap[slot]) lbl.textContent = labelMap[slot];
+        const sel = row.querySelector('select[data-ag-font-select]');
+        if (sel) {
+          populateFontSelectOptions(sel, slot, prefs[slot] || 'default', en, fsStr.customOptGroup);
+        }
+      }
+
+      const sizeRows = document.querySelectorAll('[data-ag-font-size-row="1"]');
+      for (let i = 0; i < sizeRows.length; i++) {
+        const sRow = sizeRows[i];
+        const sLbl = sRow.querySelector('[data-ag-font-size-label="1"]');
+        if (sLbl && sLbl.textContent !== fsStr.sizeLabel) sLbl.textContent = fsStr.sizeLabel;
+        const btns = sRow.querySelectorAll('button[data-ag-font-size-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bVal = b.getAttribute('data-ag-font-size-val');
+          const active = (prefs.chatSize || 'default') === bVal;
+          b.setAttribute('data-active', active ? 'true' : 'false');
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          if (bVal === 'default' && b.textContent !== fsStr.sizeDefault) {
+            b.textContent = fsStr.sizeDefault;
+          }
+        }
+      }
+
+      const rehOn = Boolean(boot.rehydrateEnabled);
+      const npOn = readNextPromptPrefOn();
+      const enhHdrs = document.querySelectorAll('[data-ag-enhance-section="1"]');
+      for (let i = 0; i < enhHdrs.length; i++) {
+        const eh = enhHdrs[i];
+        const et = eh.querySelector('[data-ag-enhance-section-title="1"]');
+        if (et && et.textContent !== enhStr.sectionTitle) et.textContent = enhStr.sectionTitle;
+        const es = eh.querySelector('[data-ag-enhance-section-sub="1"]');
+        if (es && es.textContent !== enhStr.sectionSub) es.textContent = enhStr.sectionSub;
+      }
+      const rehRows = document.querySelectorAll('[data-ag-rehydrate-row="1"]');
+      for (let i = 0; i < rehRows.length; i++) {
+        const rr = rehRows[i];
+        const rl = rr.querySelector('[data-ag-rehydrate-label="1"]');
+        if (rl && rl.textContent !== enhStr.rehydrateLabel) rl.textContent = enhStr.rehydrateLabel;
+        const rs = rr.querySelector('[data-ag-rehydrate-sub="1"]');
+        if (rs && rs.textContent !== enhStr.rehydrateSub) rs.textContent = enhStr.rehydrateSub;
+        const btns = rr.querySelectorAll('button[data-ag-rehydrate-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-rehydrate-val') === 'on';
+          const act = rehOn === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const wantTxt = bv ? enhStr.onText : enhStr.offText;
+          if (b.textContent !== wantTxt) b.textContent = wantTxt;
+        }
+      }
+      const npRows = document.querySelectorAll('[data-ag-next-prompt-row="1"]');
+      for (let i = 0; i < npRows.length; i++) {
+        const nr = npRows[i];
+        const nl = nr.querySelector('[data-ag-np-label="1"]');
+        if (nl && nl.textContent !== enhStr.npLabel) nl.textContent = enhStr.npLabel;
+        const ns = nr.querySelector('[data-ag-np-sub="1"]');
+        if (ns && ns.textContent !== enhStr.npSub) ns.textContent = enhStr.npSub;
+        const btns = nr.querySelectorAll('button[data-ag-np-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-np-val') === 'on';
+          const act = npOn === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const wantTxt = bv ? enhStr.onText : enhStr.offText;
+          if (b.textContent !== wantTxt) b.textContent = wantTxt;
+        }
+      }
+    }
+    window.__ag_sync_font_rows_fn = syncAppearanceFontRows;
+
+    function mountWarmNightBtnOnGroup(group) {"""
+    js = must_replace(js, "    function mountWarmNightBtnOnGroup(group) {", appearance_sync_hoist, "appearance-sync-hoist")
+
     js = must_replace(
         js,
         """          if (sw.getAttribute('aria-label') !== uiStr.followSystemLabel) {
@@ -2429,145 +3243,6 @@ def build_runtime_template() -> int:
           card.appendChild(langRow);
         }
       }
-
-      function getFontUiStrings() {
-        const en = isUiEnglish();
-        return en
-          ? {
-              sectionTitle: 'Custom Font Mix',
-              sectionSub: 'Independent of color theme (works in Original too)',
-              resetLabel: 'Reset Fonts',
-              uiLabel: 'UI Font',
-              chatLabel: 'Chat Prose',
-              inputLabel: 'Input Box',
-              codeLabel: 'Code & Terminal',
-              sizeLabel: 'Chat Size',
-              sizeDefault: 'Auto',
-              customOptGroup: 'Installed in Fonts Folder'
-            }
-          : {
-              sectionTitle: '独立字体搭配',
-              sectionSub: '不捆绑主题配色，原版配色与各皮肤下均独立生效',
-              resetLabel: '恢复默认',
-              uiLabel: '界面字体',
-              chatLabel: '对话正文',
-              inputLabel: '输入框字体',
-              codeLabel: '代码与终端',
-              sizeLabel: '正文字号',
-              sizeDefault: '默认',
-              customOptGroup: '本机字体文件夹'
-            };
-      }
-
-      function populateFontSelectOptions(sel, slot, curVal, en, customGroupLabel) {
-        const list = V10_FONT_CATALOG[slot] || [];
-        const customList = Array.isArray(V10_CUSTOM_FONTS) ? V10_CUSTOM_FONTS.slice() : [];
-        if (curVal && curVal.startsWith('custom:')) {
-          const curFam = sanitizeFontFamilyLiteral(curVal.slice(7));
-          if (curFam && !customList.some((x) => String(x).toLowerCase() === curFam.toLowerCase())) {
-            customList.push(curFam);
-          }
-        }
-        const sig = (en ? 'en' : 'zh') + '|' + customList.join(',') + '|' + curVal;
-        if (sel.getAttribute('data-ag-opt-sig') === sig) {
-          if (sel.value !== curVal) sel.value = curVal;
-          return;
-        }
-        sel.setAttribute('data-ag-opt-sig', sig);
-        while (sel.childNodes && sel.childNodes.length > 0) {
-          const last = sel.childNodes[sel.childNodes.length - 1];
-          if (typeof last.remove === 'function') last.remove();
-          else break;
-        }
-        for (let i = 0; i < list.length; i++) {
-          const item = list[i];
-          const opt = document.createElement('option');
-          opt.value = item.id;
-          opt.textContent = en ? item.en : item.zh;
-          if (item.id === curVal) opt.selected = true;
-          sel.appendChild(opt);
-        }
-        if (customList.length > 0) {
-          const og = document.createElement('optgroup');
-          og.label = customGroupLabel;
-          for (let j = 0; j < customList.length; j++) {
-            const fam = sanitizeFontFamilyLiteral(customList[j]);
-            if (!fam) continue;
-            const cVal = 'custom:' + fam;
-            const opt = document.createElement('option');
-            opt.value = cVal;
-            opt.textContent = fam;
-            if (cVal === curVal) opt.selected = true;
-            og.appendChild(opt);
-          }
-          sel.appendChild(og);
-        }
-        sel.value = curVal;
-      }
-
-      function syncAppearanceFontRows() {
-        const prefs = window.__ag_v10_font_prefs || readV10FontPrefs();
-        const en = isUiEnglish();
-        const fsStr = getFontUiStrings();
-        const anyCustom =
-          prefs.ui !== 'default' ||
-          prefs.chat !== 'default' ||
-          prefs.input !== 'default' ||
-          prefs.code !== 'default' ||
-          prefs.chatSize !== 'default';
-
-        const hdrs = document.querySelectorAll('[data-ag-font-section="1"]');
-        for (let i = 0; i < hdrs.length; i++) {
-          const h = hdrs[i];
-          const tEl = h.querySelector('[data-ag-font-section-title="1"]');
-          if (tEl && tEl.textContent !== fsStr.sectionTitle) tEl.textContent = fsStr.sectionTitle;
-          const sEl = h.querySelector('[data-ag-font-section-sub="1"]');
-          if (sEl && sEl.textContent !== fsStr.sectionSub) sEl.textContent = fsStr.sectionSub;
-          const rBtn = h.querySelector('[data-ag-font-reset-btn="1"]');
-          if (rBtn) {
-            if (rBtn.textContent !== fsStr.resetLabel) rBtn.textContent = fsStr.resetLabel;
-            rBtn.disabled = !anyCustom;
-          }
-        }
-
-        const labelMap = {
-          ui: fsStr.uiLabel,
-          chat: fsStr.chatLabel,
-          input: fsStr.inputLabel,
-          code: fsStr.codeLabel
-        };
-        const slotRows = document.querySelectorAll('[data-ag-font-slot-row]');
-        for (let i = 0; i < slotRows.length; i++) {
-          const row = slotRows[i];
-          const slot = row.getAttribute('data-ag-font-slot-row');
-          if (!slot || !labelMap[slot]) continue;
-          const lbl = row.querySelector('[data-ag-font-slot-label]');
-          if (lbl && lbl.textContent !== labelMap[slot]) lbl.textContent = labelMap[slot];
-          const sel = row.querySelector('select[data-ag-font-select]');
-          if (sel) {
-            populateFontSelectOptions(sel, slot, prefs[slot] || 'default', en, fsStr.customOptGroup);
-          }
-        }
-
-        const sizeRows = document.querySelectorAll('[data-ag-font-size-row="1"]');
-        for (let i = 0; i < sizeRows.length; i++) {
-          const sRow = sizeRows[i];
-          const sLbl = sRow.querySelector('[data-ag-font-size-label="1"]');
-          if (sLbl && sLbl.textContent !== fsStr.sizeLabel) sLbl.textContent = fsStr.sizeLabel;
-          const btns = sRow.querySelectorAll('button[data-ag-font-size-val]');
-          for (let j = 0; j < btns.length; j++) {
-            const b = btns[j];
-            const bVal = b.getAttribute('data-ag-font-size-val');
-            const active = (prefs.chatSize || 'default') === bVal;
-            b.setAttribute('data-active', active ? 'true' : 'false');
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-            if (bVal === 'default' && b.textContent !== fsStr.sizeDefault) {
-              b.textContent = fsStr.sizeDefault;
-            }
-          }
-        }
-      }
-      window.__ag_sync_font_rows_fn = syncAppearanceFontRows;
 
       if (card && !card.querySelector('[data-ag-font-section="1"]')) {
         const fsStr = getFontUiStrings();
@@ -2695,6 +3370,125 @@ def build_runtime_template() -> int:
         sRow.appendChild(sRight);
         appendFontRow(sRow);
 
+        // v1.5 Smart Enhancements Section (#5 Rehydrate + #12 Next-Prompt)
+        const enhStr = getEnhanceUiStrings();
+        const enhHdr = document.createElement('div');
+        enhHdr.setAttribute('data-ag-enhance-section', '1');
+        enhHdr.setAttribute('data-ag-enhance-ui', '1');
+        enhHdr.className = rowCls + ' ag-font-section-header';
+        const ehLeft = document.createElement('div');
+        ehLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const ehTitle = document.createElement('span');
+        ehTitle.className = 'ag-font-section-title';
+        ehTitle.setAttribute('data-ag-enhance-section-title', '1');
+        ehTitle.textContent = enhStr.sectionTitle;
+        const ehSub = document.createElement('span');
+        ehSub.className = 'ag-font-section-sub';
+        ehSub.setAttribute('data-ag-enhance-section-sub', '1');
+        ehSub.textContent = enhStr.sectionSub;
+        ehLeft.appendChild(ehTitle);
+        ehLeft.appendChild(ehSub);
+        enhHdr.appendChild(ehLeft);
+        appendFontRow(enhHdr);
+
+        const rehRow = document.createElement('div');
+        rehRow.setAttribute('data-ag-rehydrate-row', '1');
+        rehRow.setAttribute('data-ag-enhance-ui', '1');
+        rehRow.className = rowCls;
+        const rehLeft = document.createElement('div');
+        rehLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const rehLbl = document.createElement('span');
+        rehLbl.className = 'ag-font-row-label';
+        rehLbl.setAttribute('data-ag-rehydrate-label', '1');
+        rehLbl.textContent = enhStr.rehydrateLabel;
+        const rehSub = document.createElement('span');
+        rehSub.className = 'ag-font-section-sub';
+        rehSub.setAttribute('data-ag-rehydrate-sub', '1');
+        rehSub.textContent = enhStr.rehydrateSub;
+        rehLeft.appendChild(rehLbl);
+        rehLeft.appendChild(rehSub);
+        const rehRight = document.createElement('div');
+        rehRight.className = 'shrink-0';
+        const rehGroup = document.createElement('div');
+        rehGroup.className = 'ag-font-size-group';
+        rehGroup.setAttribute('role', 'group');
+        for (const opt of [
+          { val: 'on', bool: true, text: enhStr.onText },
+          { val: 'off', bool: false, text: enhStr.offText }
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-rehydrate-val', opt.val);
+          b.textContent = opt.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            boot.rehydrateEnabled = opt.bool;
+            syncAppearanceFontRows();
+            if (typeof window.__agToggleRehydrate === 'function') {
+              void window.__agToggleRehydrate(opt.bool).then((res) => {
+                if (res && typeof res.enabled === 'boolean') {
+                  boot.rehydrateEnabled = res.enabled;
+                  syncAppearanceFontRows();
+                }
+              });
+            }
+          });
+          rehGroup.appendChild(b);
+        }
+        rehRight.appendChild(rehGroup);
+        rehRow.appendChild(rehLeft);
+        rehRow.appendChild(rehRight);
+        appendFontRow(rehRow);
+
+        const npRow = document.createElement('div');
+        npRow.setAttribute('data-ag-next-prompt-row', '1');
+        npRow.setAttribute('data-ag-enhance-ui', '1');
+        npRow.className = rowCls;
+        const npLeft = document.createElement('div');
+        npLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const npLbl = document.createElement('span');
+        npLbl.className = 'ag-font-row-label';
+        npLbl.setAttribute('data-ag-np-label', '1');
+        npLbl.textContent = enhStr.npLabel;
+        const npSub = document.createElement('span');
+        npSub.className = 'ag-font-section-sub';
+        npSub.setAttribute('data-ag-np-sub', '1');
+        npSub.textContent = enhStr.npSub;
+        npLeft.appendChild(npLbl);
+        npLeft.appendChild(npSub);
+        const npRight = document.createElement('div');
+        npRight.className = 'shrink-0';
+        const npGroup = document.createElement('div');
+        npGroup.className = 'ag-font-size-group';
+        npGroup.setAttribute('role', 'group');
+        for (const opt of [
+          { val: 'on', bool: true, text: enhStr.onText },
+          { val: 'off', bool: false, text: enhStr.offText }
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-np-val', opt.val);
+          b.textContent = opt.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.__ag_set_next_prompt_enabled === 'function') {
+              window.__ag_set_next_prompt_enabled(opt.bool, true);
+            } else if (typeof window.__agSetNextPromptPref === 'function') {
+              window.__agSetNextPromptPref(opt.val);
+            }
+            syncAppearanceFontRows();
+          });
+          npGroup.appendChild(b);
+        }
+        npRight.appendChild(npGroup);
+        npRow.appendChild(npLeft);
+        npRow.appendChild(npRight);
+        appendFontRow(npRow);
+
         syncAppearanceFontRows();
       }
       return true;
@@ -2702,6 +3496,783 @@ def build_runtime_template() -> int:
     js = must_replace(js, old_lang_row_tail, new_lang_row_tail, "appearance-font-picker-rows")
 
     # 10. 保留 Section 3.5 (实时指标胶囊) 与 Section 4.5 (Token 统计) 与 CONTEXT_MENU_JS (主题化中文右键菜单)
+    # 10a. Feature #6 (v1.5): Token 统计面板增加 API 参考成本估算 + 缓存节省徽章 + USD/CNY 切换
+    old_ta_cost_state = """          onlyLowCache: false,
+          expandedIds: new Set()
+        };
+      }"""
+    new_ta_cost_state = """          onlyLowCache: false,
+          expandedIds: new Set(),
+          costCurrency: typeof localStorage !== 'undefined' && localStorage.getItem('ag-ta-currency') === 'CNY' ? 'CNY' : 'USD'
+        };
+      }
+
+      const TA_USD_TO_CNY = 7.25;
+
+      function taResolveModelPricing(modelName, dateStr) {
+        const n = String(modelName || '').toLowerCase();
+        const d = String(dateStr || '');
+        if (n.includes('argon')) return { inPerM: 2.0, cachePerM: 0.2, outPerM: 12.0, estimated: false };
+        if (n.includes('carbon')) {
+          return d && d >= '2026-12-01'
+            ? { inPerM: 1.5, cachePerM: 0.15, outPerM: 9.0, estimated: false }
+            : { inPerM: 2.0, cachePerM: 0.2, outPerM: 12.0, estimated: false };
+        }
+        if (n.includes('hydrogen')) return { inPerM: 0.15, cachePerM: 0.015, outPerM: 0.8, estimated: true };
+        if (n.includes('neon') || n.includes('orchestrator')) return { inPerM: 0.3, cachePerM: 0.03, outPerM: 2.5, estimated: false };
+        if (n.includes('flash-lite') || n.includes('flash lite')) return { inPerM: 0.1, cachePerM: 0.01, outPerM: 0.4, estimated: false };
+        if (n.includes('gemini') && n.includes('flash')) return { inPerM: 0.3, cachePerM: 0.03, outPerM: 2.5, estimated: false };
+        if (n.includes('gemini') && n.includes('pro')) return { inPerM: 1.25, cachePerM: 0.125, outPerM: 10.0, estimated: false };
+        if (n.includes('claude') && n.includes('opus')) return { inPerM: 5.0, cachePerM: 0.5, outPerM: 25.0, estimated: false };
+        if (n.includes('claude') && n.includes('sonnet')) return { inPerM: 3.0, cachePerM: 0.3, outPerM: 15.0, estimated: false };
+        if (n.includes('claude') && n.includes('haiku')) return { inPerM: 1.0, cachePerM: 0.1, outPerM: 5.0, estimated: false };
+        if (n.includes('gpt')) return { inPerM: 2.5, cachePerM: 0.25, outPerM: 10.0, estimated: false };
+        return { inPerM: 1.0, cachePerM: 0.1, outPerM: 4.0, estimated: true };
+      }
+
+      function taEstimateFactCost(f) {
+        const p = taResolveModelPricing(f?.model || f?.pool || f?.key || '', f?.date || '');
+        const inTok = Number(f?.inTok) || 0;
+        const cacheTok = Number(f?.cacheRead) || 0;
+        const outTok = Number(f?.outTok) || 0;
+        const inUsd = (inTok / 1e6) * p.inPerM;
+        const cacheUsd = (cacheTok / 1e6) * p.cachePerM;
+        const outUsd = (outTok / 1e6) * p.outPerM;
+        const costUsd = inUsd + cacheUsd + outUsd;
+        const uncachedCacheEquiv = (cacheTok / 1e6) * p.inPerM;
+        const cacheSavedUsd = Math.max(0, uncachedCacheEquiv - cacheUsd);
+        return { costUsd, cacheSavedUsd, inUsd, cacheUsd, outUsd };
+      }
+
+      function taFormatCurrency(usdAmount, currency = 'USD', compact = false) {
+        const isCny = String(currency || 'USD').toUpperCase() === 'CNY';
+        const sym = isCny ? '¥' : '$';
+        const raw = Number(usdAmount) || 0;
+        const val = isCny ? raw * TA_USD_TO_CNY : raw;
+        if (!Number.isFinite(val) || val <= 0) return `${sym}0.00`;
+        if (val < 0.01) return `${sym}${val.toFixed(4)}`;
+        if (compact && val >= 1000) return `${sym}${(val / 1000).toFixed(2)}k`;
+        if (val >= 100) return `${sym}${val.toFixed(1)}`;
+        return `${sym}${val.toFixed(2)}`;
+      }"""
+    js = must_replace(js, old_ta_cost_state, new_ta_cost_state, "ta-cost-state")
+
+    old_ta_cost_engine = """      function taMakeEmptyTotals() {
+        return {
+          calls: 0,
+          inTok: 0,
+          cacheRead: 0,
+          outTok: 0,
+          thinkTok: 0,
+          respTok: 0,
+          total: 0,
+          weighted: 0,
+          billable: 0
+        };
+      }
+
+      function taAddTotals(acc, f) {
+        acc.calls += f.calls || 0;
+        acc.inTok += f.inTok || 0;
+        acc.cacheRead += f.cacheRead || 0;
+        acc.outTok += f.outTok || 0;
+        acc.thinkTok += f.thinkTok || 0;
+        acc.respTok += f.respTok || 0;
+        acc.total += f.total || 0;
+        acc.weighted += f.weighted || 0;
+        acc.billable += f.billable || 0;
+      }"""
+    new_ta_cost_engine = """      function taMakeEmptyTotals() {
+        return {
+          calls: 0,
+          inTok: 0,
+          cacheRead: 0,
+          outTok: 0,
+          thinkTok: 0,
+          respTok: 0,
+          total: 0,
+          weighted: 0,
+          billable: 0,
+          costUsd: 0,
+          cacheSavedUsd: 0,
+          inUsd: 0,
+          cacheUsd: 0,
+          outUsd: 0
+        };
+      }
+
+      function taAddTotals(acc, f) {
+        acc.calls += f.calls || 0;
+        acc.inTok += f.inTok || 0;
+        acc.cacheRead += f.cacheRead || 0;
+        acc.outTok += f.outTok || 0;
+        acc.thinkTok += f.thinkTok || 0;
+        acc.respTok += f.respTok || 0;
+        acc.total += f.total || 0;
+        acc.weighted += f.weighted || 0;
+        acc.billable += f.billable || 0;
+        const est = Number.isFinite(f?.costUsd)
+          ? {
+              costUsd: f.costUsd,
+              cacheSavedUsd: Number(f.cacheSavedUsd) || 0,
+              inUsd: Number(f.inUsd) || 0,
+              cacheUsd: Number(f.cacheUsd) || 0,
+              outUsd: Number(f.outUsd) || 0
+            }
+          : taEstimateFactCost(f);
+        acc.costUsd += est.costUsd;
+        acc.cacheSavedUsd += est.cacheSavedUsd;
+        acc.inUsd += est.inUsd;
+        acc.cacheUsd += est.cacheUsd;
+        acc.outUsd += est.outUsd;
+      }"""
+    js = must_replace(js, old_ta_cost_engine, new_ta_cost_engine, "ta-cost-engine")
+
+    old_ta_cost_hm_day = """            billable: rec?.billable || 0,
+            topProject: rec?.topProject || '',"""
+    new_ta_cost_hm_day = """            billable: rec?.billable || 0,
+            costUsd: rec?.costUsd || 0,
+            cacheSavedUsd: rec?.cacheSavedUsd || 0,
+            topProject: rec?.topProject || '',"""
+    js = must_replace(js, old_ta_cost_hm_day, new_ta_cost_hm_day, "ta-cost-hm-day")
+
+    old_ta_cost_proj_sum = """            weighted: p.weighted,
+            billable: p.billable
+          }))
+          .sort((a, b) => taGetMetricVal(b, metric) - taGetMetricVal(a, metric));
+
+        return {
+          kpi,
+          heatmap,
+          avgDaily,
+          models,
+          scenarios,
+          baseSessions,
+          sessions,
+          projectsSummary
+        };
+      }"""
+    new_ta_cost_proj_sum = """            weighted: p.weighted,
+            billable: p.billable,
+            costUsd: p.costUsd || 0,
+            cacheSavedUsd: p.cacheSavedUsd || 0
+          }))
+          .sort((a, b) => taGetMetricVal(b, metric) - taGetMetricVal(a, metric));
+
+        return {
+          kpi,
+          heatmap,
+          avgDaily,
+          models,
+          scenarios,
+          baseSessions,
+          sessions,
+          projectsSummary
+        };
+      }
+      window.__ag_ta_test = {
+        taResolveModelPricing,
+        taEstimateFactCost,
+        taComputeViewModel,
+        taFormatCurrency,
+        taCreateDefaultState
+      };"""
+    js = must_replace(js, old_ta_cost_proj_sum, new_ta_cost_proj_sum, "ta-cost-proj-sum")
+
+    old_ta_cost_skeleton = """        <div id="ag-ta-kpi-grid" class="ag-ta-kpis"></div>"""
+    new_ta_cost_skeleton = """        <div id="ag-ta-cost-bar" class="ag-ta-card ag-ta-cost-bar" data-ag-token-ui="1"></div>
+        <div id="ag-ta-kpi-grid" class="ag-ta-kpis"></div>"""
+    js = must_replace(js, old_ta_cost_skeleton, new_ta_cost_skeleton, "ta-cost-skeleton")
+
+    old_ta_cost_render = """        }
+
+        const monthsBar = panel.querySelector('#ag-ta-hm-months');"""
+    new_ta_cost_render = """        }
+
+        const costBar = panel.querySelector('#ag-ta-cost-bar');
+        if (costBar) {
+          const cur = uiState.costCurrency === 'CNY' ? 'CNY' : 'USD';
+          const altCur = cur === 'CNY' ? 'USD' : 'CNY';
+          const primaryStr = taFormatCurrency(kpi.costUsd || 0, cur);
+          const altStr = taFormatCurrency(kpi.costUsd || 0, altCur);
+          const inCostStr = taFormatCurrency(kpi.inUsd || 0, cur);
+          const cacheCostStr = taFormatCurrency(kpi.cacheUsd || 0, cur);
+          const outCostStr = taFormatCurrency(kpi.outUsd || 0, cur);
+          const savedStr = taFormatCurrency(kpi.cacheSavedUsd || 0, cur);
+          costBar.innerHTML =
+            `<div class="ag-ta-cost-left">` +
+            `  <div class="ag-ta-cost-head">` +
+            `    <span class="ag-ta-kpi-lbl">${en ? 'API Reference Cost' : 'API 参考成本估算'}</span>` +
+            `    <div class="ag-ta-seg" data-ag-ta-cur-sw="1">` +
+            `      <button type="button" class="ag-ta-seg-btn ${cur === 'USD' ? 'active' : ''}" data-ta-cur="USD">USD $</button>` +
+            `      <button type="button" class="ag-ta-seg-btn ${cur === 'CNY' ? 'active' : ''}" data-ta-cur="CNY">CNY ¥</button>` +
+            `    </div>` +
+            `  </div>` +
+            `  <div class="ag-ta-cost-main">` +
+            `    <span class="ag-ta-cost-primary ag-ta-mono">${esc(primaryStr)}</span>` +
+            `    <span class="ag-ta-cost-sec ag-ta-mono">≈ ${esc(altStr)}</span>` +
+            `  </div>` +
+            `</div>` +
+            `<div class="ag-ta-cost-right">` +
+            `  <div class="ag-ta-cost-pills ag-ta-mono">` +
+            `    <span class="ag-ta-cost-pill">${en ? `In ${inCostStr}` : `新输入 ${inCostStr}`}</span>` +
+            `    <span class="ag-ta-cost-pill">${en ? `Cache ${cacheCostStr}` : `缓存读 ${cacheCostStr}`}</span>` +
+            `    <span class="ag-ta-cost-pill">${en ? `Out ${outCostStr}` : `输出 ${outCostStr}`}</span>` +
+            `    <span class="ag-ta-cost-saved">${en ? `Cache Saved ${savedStr}` : `缓存已省 ${savedStr}`}</span>` +
+            `  </div>` +
+            `  <div class="ag-ta-cost-note">${
+              en
+                ? 'Estimated via public API list prices (1 USD ≈ ¥7.25); actual Antigravity billing uses credit pools.'
+                : '按公开 API 定价估算（1 USD ≈ ¥7.25）；实际 Antigravity 配额按积分池结算，仅供参考。'
+            }</div>` +
+            `</div>`;
+          costBar.querySelectorAll('[data-ta-cur]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const nextCur = btn.getAttribute('data-ta-cur') === 'CNY' ? 'CNY' : 'USD';
+              if (uiState.costCurrency === nextCur) return;
+              uiState.costCurrency = nextCur;
+              try {
+                if (typeof localStorage !== 'undefined') localStorage.setItem('ag-ta-currency', nextCur);
+              } catch {}
+              renderPanel();
+            });
+          });
+        }
+
+        const monthsBar = panel.querySelector('#ag-ta-hm-months');"""
+    js = must_replace(js, old_ta_cost_render, new_ta_cost_render, "ta-cost-render")
+
+    old_ta_cost_model_row = """                  `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-num-muted ag-ta-row-calls">${en ? m.calls : `${m.calls}次`}</span>` +"""
+    new_ta_cost_model_row = """                  `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-row-cost">${esc(taFormatCurrency(m.costUsd || 0, uiState.costCurrency || 'USD'))}</span>` +
+                  `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-num-muted ag-ta-row-calls">${en ? m.calls : `${m.calls}次`}</span>` +"""
+    js = must_replace(js, old_ta_cost_model_row, new_ta_cost_model_row, "ta-cost-model-row")
+
+    # 10b. Feature #12 (v1.5): 下一句提示词预测 Ghost Bar（8重安全门控 + Tab 仅填不发 + Esc 关闭）
+    old_np_hook_tail = """        if (boxCid === cid) {
+          if (payload.hasData) {
+            applyPayloadToPill(box, pill, payload);
+          } else if (shouldShowPendingForBox(box, cid)) {
+            applyPendingStateToPill(box, pill);
+          } else {
+            applyPayloadToPill(box, pill, null);
+          }
+        }
+      }
+      if (mountedNewPill) {
+        const kept = pruneOrphanedPills(boxes);
+        assignPrimaryPillIds(kept, primaryCid);
+      }
+    } catch (e) {}
+  };"""
+    new_np_hook_tail = """        if (boxCid === cid) {
+          if (payload.hasData) {
+            applyPayloadToPill(box, pill, payload);
+          } else if (shouldShowPendingForBox(box, cid)) {
+            applyPendingStateToPill(box, pill);
+          } else {
+            applyPayloadToPill(box, pill, null);
+          }
+        }
+      }
+      if (mountedNewPill) {
+        const kept = pruneOrphanedPills(boxes);
+        assignPrimaryPillIds(kept, primaryCid);
+      }
+      if (typeof agNpScheduleEvaluate === 'function') {
+        agNpScheduleEvaluate(280);
+      }
+    } catch (e) {}
+  };
+
+  // --- Feature #12 (v1.5): Next-Prompt Prediction Ghost Bar Controller ---
+  const npState = {
+    visible: false,
+    box: null,
+    cid: '',
+    turnSig: '',
+    suggestion: '',
+    source: 'local',
+    isComposing: false,
+    reqSeq: 0,
+    evalTimer: null,
+    lastEvalKey: '',
+    inFlightKey: ''
+  };
+  const npDismissedByCid = new Map();
+  let npRuntimeEnabled = true;
+
+  function readNextPromptEnabled() {
+    if (MODULES.nextPrompt === false || !npRuntimeEnabled) return false;
+    try {
+      if (typeof v10ReadStorage === 'function' && V10_STORAGE_KEYS?.nextPrompt?.ls) {
+        const stored = String(v10ReadStorage(V10_STORAGE_KEYS.nextPrompt.ls) || '').trim().toLowerCase();
+        if (stored === 'off' || stored === 'false' || stored === '0') return false;
+      }
+    } catch {}
+    return true;
+  }
+
+  function readBoxDraftText(box) {
+    if (!box) return '';
+    try {
+      const ta = box.matches && box.matches('textarea, input[type="text"]') ? box : box.querySelector?.('textarea, input[type="text"]');
+      if (ta && typeof ta.value === 'string') {
+        return ta.value.replace(/[\\u200b-\\u200d\\ufeff\\s]/g, '');
+      }
+      const ed = box.matches && box.matches('[contenteditable="true"]') ? box : box.querySelector?.('[contenteditable="true"]');
+      if (ed) {
+        return String(ed.textContent || ed.innerText || '').replace(/[\\u200b-\\u200d\\ufeff\\s]/g, '');
+      }
+      return String(box.textContent || '').replace(/[\\u200b-\\u200d\\ufeff\\s]/g, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function isSettingsOrModalBlockingNp(box) {
+    try {
+      const tokenActive = document.querySelector?.('[data-ag-token-tab-active="1"]');
+      if (tokenActive) return true;
+      const modal = document.querySelector?.('.settings-modal-container');
+      if (modal) {
+        if (modal.getAttribute('aria-hidden') === 'false') return true;
+        const backdrop = modal.closest?.('.settings-modal-backdrop');
+        if (backdrop && backdrop.getAttribute('aria-hidden') === 'false') return true;
+        if (modal.getAttribute('aria-hidden') !== 'true') {
+          const focusedInBox = Boolean(
+            box && document.activeElement && (box === document.activeElement || (box.contains && box.contains(document.activeElement)))
+          );
+          if (!focusedInBox && modal.querySelector?.('[data-testid="settings-sidebar"], [data-ag-native-settings-scroll="1"]')) {
+            return true;
+          }
+        }
+      }
+    } catch {}
+    return false;
+  }
+
+  function hasPendingApprovalInView() {
+    try {
+      const conv = document.querySelector?.('[data-testid="conversation-view"], [data-testid="side-question-tab-conversation"]') || document;
+      if (conv.querySelector?.('button[data-testid*="approve"], button[data-testid*="reject"], [data-testid*="tool-approval"], [data-testid*="command-approval"]')) {
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function isCompactingIndicatorVisible() {
+    try {
+      if (document.querySelector?.('[data-testid*="compact"]')) return true;
+    } catch {}
+    return false;
+  }
+
+  function hasOpenComposerMenu(box) {
+    try {
+      if (box && box.querySelector && box.querySelector('[role="listbox"], [role="menu"], [data-testid*="mention-menu"], [data-testid*="slash-command"]')) {
+        return true;
+      }
+      if (document.querySelector?.('[data-radix-popper-content-wrapper] [role="listbox"], [data-testid*="mention-popover"], [data-testid*="slash-menu"]')) {
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function computeConversationTurnSig(box, cid) {
+    const m = metricsById && metricsById[cid] ? metricsById[cid] : null;
+    const stepPart = m ? String(m.stepCount || m.lastStepIdx || m.updatedAt || m.totalTokens || '') : '';
+    let domCount = 0;
+    let tailSnippet = '';
+    try {
+      const conv =
+        box?.closest?.('[data-testid="side-question-tab-content"], [data-media-drop-scope="subpane"]')?.querySelector?.('[data-testid="side-question-tab-conversation"]') ||
+        document.querySelector?.('[data-testid="conversation-view"]');
+      if (conv && conv.querySelectorAll) {
+        const turns = conv.querySelectorAll('[data-message-author-role], [data-testid*="message"], [data-markdown-root]');
+        domCount = turns.length || 0;
+        if (domCount > 0) {
+          tailSnippet = String(turns[domCount - 1]?.textContent || '').trim().slice(-40);
+        }
+      }
+    } catch {}
+    return `${stepPart}|${domCount}|${tailSnippet.length}`;
+  }
+
+  function checkNpSafetyGates(box, cid) {
+    if (!readNextPromptEnabled()) return { ok: false, reason: 'disabled' };
+    if (!box || !cid || !CASCADE_UUID_RE.test(cid)) return { ok: false, reason: 'no-cid' };
+    if (box.getAttribute?.('aria-disabled') === 'true' || box.hasAttribute?.('disabled')) return { ok: false, reason: 'not-editable' };
+    if (isSettingsOrModalBlockingNp(box)) return { ok: false, reason: 'modal-open' };
+    if (npState.isComposing) return { ok: false, reason: 'composing' };
+    if (readBoxDraftText(box) !== '') return { ok: false, reason: 'non-empty-draft' };
+    if (isBoxActivelyRunning(box)) return { ok: false, reason: 'running' };
+    if (hasPendingApprovalInView()) return { ok: false, reason: 'approval-pending' };
+    if (isCompactingIndicatorVisible()) return { ok: false, reason: 'compacting' };
+    if (hasOpenComposerMenu(box)) return { ok: false, reason: 'menu-open' };
+    return { ok: true };
+  }
+
+  function hideNpGhost(recordDismissal) {
+    if (recordDismissal && npState.cid && npState.turnSig) {
+      npDismissedByCid.set(npState.cid, npState.turnSig);
+    }
+    npState.visible = false;
+    npState.suggestion = '';
+    try {
+      const existing = document.getElementById?.('ag-np-ghost-bar');
+      if (existing) {
+        existing.setAttribute('hidden', '');
+        if (existing.style) existing.style.display = 'none';
+      }
+    } catch {}
+  }
+
+  function insertPredictionIntoBox(box, text) {
+    if (!box || !text) return false;
+    try {
+      const ta = box.matches && box.matches('textarea, input[type="text"]') ? box : box.querySelector?.('textarea, input[type="text"]');
+      if (ta) {
+        try {
+          ta.focus?.();
+        } catch {}
+        const setter =
+          (typeof HTMLTextAreaElement !== 'undefined' && Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set) ||
+          (typeof HTMLInputElement !== 'undefined' && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set);
+        if (typeof setter === 'function') setter.call(ta, text);
+        else ta.value = text;
+        try {
+          if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(text.length, text.length);
+        } catch {}
+        try {
+          ta.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+        } catch {
+          ta.dispatchEvent?.(new Event('input', { bubbles: true }));
+        }
+        return true;
+      }
+
+      const ed = box.matches && box.matches('[contenteditable="true"]') ? box : box.querySelector?.('[contenteditable="true"]') || box;
+      try {
+        ed.focus?.();
+      } catch {}
+      try {
+        if (typeof window.getSelection === 'function' && typeof document.createRange === 'function') {
+          const sel = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(ed);
+          range.collapse(false);
+          sel?.removeAllRanges?.();
+          sel?.addRange?.(range);
+        }
+      } catch {}
+      let execOk = false;
+      try {
+        if (typeof document.execCommand === 'function') {
+          execOk = Boolean(document.execCommand('insertText', false, text));
+        }
+      } catch {
+        execOk = false;
+      }
+      if (!execOk || readBoxDraftText(box) === '') {
+        ed.textContent = text;
+        try {
+          ed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+        } catch {
+          ed.dispatchEvent?.(new Event('input', { bubbles: true }));
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderNpGhostBar(box, cid, turnSig, suggestion, source) {
+    if (!box || !suggestion) {
+      hideNpGhost(false);
+      return null;
+    }
+    const gate = checkNpSafetyGates(box, cid);
+    if (!gate.ok) {
+      hideNpGhost(false);
+      return null;
+    }
+    const footerRow = findFooterRow(box);
+    const parent = footerRow && footerRow.parentElement ? footerRow.parentElement : box;
+    if (!parent || typeof parent.appendChild !== 'function') return null;
+
+    let el = document.getElementById?.('ag-np-ghost-bar') || null;
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ag-np-ghost-bar';
+      el.className = 'ag-np-ghost';
+      el.setAttribute('data-ag-next-prompt-ui', '1');
+      el.setAttribute('data-ag-enhance-ui', '1');
+
+      const badge = document.createElement('span');
+      badge.className = 'ag-np-badge';
+      badge.setAttribute('data-ag-np-badge', '1');
+
+      const txt = document.createElement('span');
+      txt.className = 'ag-np-text';
+      txt.setAttribute('data-ag-np-text', '1');
+
+      const actions = document.createElement('span');
+      actions.className = 'ag-np-actions';
+
+      const fillBtn = document.createElement('button');
+      fillBtn.type = 'button';
+      fillBtn.className = 'ag-np-btn';
+      fillBtn.setAttribute('data-ag-np-fill', '1');
+      fillBtn.addEventListener('click', (ev) => {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        if (npState.visible && npState.box && npState.suggestion) {
+          insertPredictionIntoBox(npState.box, npState.suggestion);
+          hideNpGhost(true);
+        }
+      });
+
+      const dismissBtn = document.createElement('button');
+      dismissBtn.type = 'button';
+      dismissBtn.className = 'ag-np-dismiss';
+      dismissBtn.setAttribute('data-ag-np-dismiss', '1');
+      dismissBtn.textContent = '×';
+      dismissBtn.addEventListener('click', (ev) => {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        hideNpGhost(true);
+      });
+
+      actions.appendChild(fillBtn);
+      actions.appendChild(dismissBtn);
+      el.appendChild(badge);
+      el.appendChild(txt);
+      el.appendChild(actions);
+    }
+
+    if (footerRow && footerRow.parentElement === parent && typeof parent.insertBefore === 'function') {
+      if (el.nextSibling !== footerRow || el.parentElement !== parent) {
+        parent.insertBefore(el, footerRow);
+      }
+    } else if (el.parentElement !== parent) {
+      parent.appendChild(el);
+    }
+
+    const en = isUiEnglish();
+    const isApi = source === 'gemini-api';
+    const badgeEl = el.querySelector?.('[data-ag-np-badge="1"]');
+    if (badgeEl) badgeEl.textContent = isApi ? 'Gemini' : (en ? 'Local' : '本地');
+    const txtEl = el.querySelector?.('[data-ag-np-text="1"]');
+    if (txtEl) {
+      txtEl.textContent = suggestion;
+      txtEl.setAttribute?.('title', suggestion);
+    }
+    const fillEl = el.querySelector?.('[data-ag-np-fill="1"]');
+    if (fillEl) fillEl.textContent = en ? 'Tab Fill' : 'Tab 填入';
+
+    el.removeAttribute?.('hidden');
+    if (el.style) el.style.display = 'flex';
+
+    npState.visible = true;
+    npState.box = box;
+    npState.cid = cid;
+    npState.turnSig = turnSig;
+    npState.suggestion = suggestion;
+    npState.source = source || 'local';
+    return el;
+  }
+
+  function resolvePrimaryNpBoxAndCid() {
+    const boxes = getAllInputBoxes();
+    if (!boxes || boxes.length === 0) return { box: null, cid: '' };
+    const total = boxes.length;
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    for (let i = 0; i < total; i++) {
+      if (active && boxes[i] && boxes[i].contains && (boxes[i] === active || boxes[i].contains(active))) {
+        const cid = resolveBoxCascadeId(boxes[i], total) || extractFocusedOrPrimaryCascadeId();
+        return { box: boxes[i], cid };
+      }
+    }
+    const box = boxes[0];
+    const cid = resolveBoxCascadeId(box, total) || extractFocusedOrPrimaryCascadeId();
+    return { box, cid };
+  }
+
+  async function evaluateNextPromptNow() {
+    const { box, cid } = resolvePrimaryNpBoxAndCid();
+    const gate = checkNpSafetyGates(box, cid);
+    if (!gate.ok) {
+      hideNpGhost(false);
+      return;
+    }
+    const turnSig = computeConversationTurnSig(box, cid);
+    if (npDismissedByCid.get(cid) === turnSig) {
+      hideNpGhost(false);
+      return;
+    }
+    const evalKey = `${cid}|${turnSig}|${isUiEnglish() ? 'en' : 'zh-CN'}`;
+    if (npState.visible && npState.cid === cid && npState.turnSig === turnSig && npState.suggestion) {
+      return;
+    }
+    if (npState.inFlightKey === evalKey || typeof window.__agPredictNextPrompt !== 'function') {
+      return;
+    }
+    npState.inFlightKey = evalKey;
+    const seq = ++npState.reqSeq;
+    try {
+      const res = await window.__agPredictNextPrompt(
+        JSON.stringify({
+          cascadeId: cid,
+          turnSig,
+          lang: isUiEnglish() ? 'en' : 'zh-CN'
+        })
+      );
+      if (npState.inFlightKey === evalKey) npState.inFlightKey = '';
+      if (seq !== npState.reqSeq) return;
+      if (!res || !res.ok || !res.suggestion) {
+        hideNpGhost(false);
+        return;
+      }
+      const { box: curBox, cid: curCid } = resolvePrimaryNpBoxAndCid();
+      if (curCid !== cid || !checkNpSafetyGates(curBox, curCid).ok) {
+        hideNpGhost(false);
+        return;
+      }
+      const curTurnSig = computeConversationTurnSig(curBox, curCid);
+      if (npDismissedByCid.get(curCid) === curTurnSig) {
+        hideNpGhost(false);
+        return;
+      }
+      npState.lastEvalKey = evalKey;
+      renderNpGhostBar(curBox, curCid, curTurnSig, String(res.suggestion), String(res.source || 'local'));
+    } catch {
+      if (npState.inFlightKey === evalKey) npState.inFlightKey = '';
+    }
+  }
+
+  function agNpScheduleEvaluate(delayMs = 360) {
+    if (npState.evalTimer) {
+      clearTimeout(npState.evalTimer);
+      npState.evalTimer = null;
+    }
+    if (!readNextPromptEnabled()) {
+      hideNpGhost(false);
+      return;
+    }
+    npState.evalTimer = setTimeout(() => {
+      npState.evalTimer = null;
+      void evaluateNextPromptNow();
+    }, Math.max(0, Number(delayMs) || 0));
+  }
+
+  function onNpKeyDown(ev) {
+    if (!npState.visible || !npState.box || !npState.suggestion) return;
+    if (ev.key === 'Escape') {
+      hideNpGhost(true);
+      return;
+    }
+    if (ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.isComposing || npState.isComposing) {
+      return;
+    }
+    const target = ev.target;
+    const active = document.activeElement;
+    const inBox =
+      (target && (npState.box === target || (npState.box.contains && npState.box.contains(target)))) ||
+      (active && (npState.box === active || (npState.box.contains && npState.box.contains(active))));
+    if (!inBox) return;
+    const gate = checkNpSafetyGates(npState.box, npState.cid);
+    if (!gate.ok) {
+      hideNpGhost(false);
+      return;
+    }
+    ev.preventDefault?.();
+    ev.stopPropagation?.();
+    insertPredictionIntoBox(npState.box, npState.suggestion);
+    hideNpGhost(true);
+  }
+
+  function onNpInputOrFocus(ev) {
+    if (ev && ev.type === 'compositionstart') {
+      npState.isComposing = true;
+      hideNpGhost(false);
+      return;
+    }
+    if (ev && ev.type === 'compositionend') {
+      npState.isComposing = false;
+      agNpScheduleEvaluate(250);
+      return;
+    }
+    const { box, cid } = resolvePrimaryNpBoxAndCid();
+    if (box && readBoxDraftText(box) !== '') {
+      hideNpGhost(false);
+      return;
+    }
+    if (cid && cid !== npState.cid && npState.visible) {
+      hideNpGhost(false);
+    }
+    agNpScheduleEvaluate(320);
+  }
+
+  window.__ag_set_next_prompt_enabled = (enabled, persist = true) => {
+    const nextBool = Boolean(enabled);
+    npRuntimeEnabled = nextBool;
+    if (persist && typeof window.__agSetNextPromptPref === 'function') {
+      window.__agSetNextPromptPref(nextBool ? 'on' : 'off');
+    }
+    if (!nextBool) {
+      hideNpGhost(false);
+    } else {
+      agNpScheduleEvaluate(150);
+    }
+  };
+
+  window.__ag_next_prompt_test = {
+    checkNpSafetyGates,
+    readBoxDraftText,
+    renderNpGhostBar,
+    insertPredictionIntoBox,
+    hideNpGhost,
+    readNextPromptEnabled,
+    evaluateNextPromptNow,
+    npState,
+    npDismissedByCid
+  };
+
+  if (!IS_SWARM_PLUGIN_FRAME && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', onNpKeyDown, true);
+    document.addEventListener('input', onNpInputOrFocus, true);
+    document.addEventListener('focusin', onNpInputOrFocus, true);
+    document.addEventListener('compositionstart', onNpInputOrFocus, true);
+    document.addEventListener('compositionend', onNpInputOrFocus, true);
+    const npPollTimer = setInterval(() => {
+      if (document.hidden) return;
+      const { box, cid } = resolvePrimaryNpBoxAndCid();
+      if (!box || !cid) return;
+      if (npState.visible && (!checkNpSafetyGates(box, cid).ok || cid !== npState.cid)) {
+        hideNpGhost(false);
+      } else if (!npState.visible && readNextPromptEnabled() && checkNpSafetyGates(box, cid).ok) {
+        const turnSig = computeConversationTurnSig(box, cid);
+        if (npDismissedByCid.get(cid) !== turnSig) {
+          void evaluateNextPromptNow();
+        }
+      }
+    }, 2200);
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        clearInterval(npPollTimer);
+        if (npState.evalTimer) clearTimeout(npState.evalTimer);
+        document.removeEventListener('keydown', onNpKeyDown, true);
+        document.removeEventListener('input', onNpInputOrFocus, true);
+        document.removeEventListener('focusin', onNpInputOrFocus, true);
+        document.removeEventListener('compositionstart', onNpInputOrFocus, true);
+        document.removeEventListener('compositionend', onNpInputOrFocus, true);
+      } catch {}
+    });
+  }"""
+    js = must_replace(js, old_np_hook_tail, new_np_hook_tail, "np-controller-and-hook")
 
     # 11. 融合 V10 汉化引擎核心：USER_I18N_OVERRIDE + EXEMPT_LOWER_SET + V9 434 动态正则桶 + 多行归一化 + isExemptSubtree
     old_dict_build = """  const RE_CURLY_APOS = /[\\u2018\\u2019]/g;
@@ -3478,6 +5049,18 @@ def build_runtime_template() -> int:
         if (nextBundle.config && typeof nextBundle.config === 'object') {
           boot.config = Object.assign({}, boot.config || {}, nextBundle.config, { modules: MODULES });
         }
+        if (typeof nextBundle.rehydrateEnabled === 'boolean') {
+          boot.rehydrateEnabled = nextBundle.rehydrateEnabled;
+        }
+        if (typeof nextBundle.nextPromptHasApiKey === 'boolean') {
+          boot.nextPromptHasApiKey = nextBundle.nextPromptHasApiKey;
+        }
+        if (typeof nextBundle.nextPromptModel === 'string' && nextBundle.nextPromptModel) {
+          boot.nextPromptModel = nextBundle.nextPromptModel;
+        }
+        if (MODULES.nextPrompt === false && typeof window.__ag_set_next_prompt_enabled === 'function') {
+          window.__ag_set_next_prompt_enabled(false, false);
+        }
         THEME_VARS = nextBundle.themeVars && typeof nextBundle.themeVars === 'object' ? nextBundle.themeVars : {};
         DARK_THEME_VARS = nextBundle.darkThemeVars && typeof nextBundle.darkThemeVars === 'object' ? nextBundle.darkThemeVars : {};
         applyThemeVars(THEME_VARS, DARK_THEME_VARS);
@@ -3485,6 +5068,11 @@ def build_runtime_template() -> int:
         applyUserCustomCss(CUSTOM_CSS_TEXT);
         syncChuanbanPreset();
         applyV10FontOverrideStyle(readV10FontPrefs());
+        if (typeof window.__ag_sync_font_rows_fn === 'function') {
+          try {
+            window.__ag_sync_font_rows_fn();
+          } catch (e) {}
+        }
 
         if (nextBundle.i18nOverride && typeof nextBundle.i18nOverride === 'object') {
           rebuildUserI18nOverride(nextBundle.i18nOverride);

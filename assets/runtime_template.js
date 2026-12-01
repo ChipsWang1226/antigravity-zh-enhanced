@@ -149,7 +149,7 @@
     v10UserBundle = boot.userBundle;
   }
 
-  const PATCH_VERSION = (v10UserBundle && v10UserBundle.version) || boot.version || '20261201-v1.4';
+  const PATCH_VERSION = (v10UserBundle && v10UserBundle.version) || boot.version || '20261201-v1.5';
   const DETECTED_OS =
     boot.platform ||
     (typeof navigator !== 'undefined'
@@ -188,7 +188,8 @@
       cdpAutoRelaunch: false,
       customCss: true,
       customJs: true,
-      quotaBar: true
+      quotaBar: true,
+      nextPrompt: true
     },
     boot.modules || {},
     (v10UserBundle && v10UserBundle.modules) || {}
@@ -200,6 +201,17 @@
     MODULES.metrics = false;
     MODULES.tokenAnalytics = false;
   }
+
+  boot.rehydrateEnabled = Boolean(
+    (v10UserBundle && typeof v10UserBundle.rehydrateEnabled === 'boolean' && v10UserBundle.rehydrateEnabled) ||
+      (boot.userBundle && boot.userBundle.rehydrateEnabled)
+  );
+  boot.nextPromptHasApiKey = Boolean(
+    (v10UserBundle && v10UserBundle.nextPromptHasApiKey) || (boot.userBundle && boot.userBundle.nextPromptHasApiKey)
+  );
+  boot.nextPromptModel = String(
+    (v10UserBundle && v10UserBundle.nextPromptModel) || (boot.userBundle && boot.userBundle.nextPromptModel) || 'gemini-2.5-flash'
+  );
 
   if (v10UserBundle) {
     if (Array.isArray(v10UserBundle.installedEditors)) {
@@ -272,13 +284,33 @@
         } catch (e) {}
       }
     };
+    window.__agPredictNextPrompt = (payloadStr) => {
+      if (typeof V10_IPC.invoke !== 'function') {
+        return Promise.resolve({ ok: false, suggestion: '', source: 'unavailable' });
+      }
+      return Promise.resolve(V10_IPC.invoke('v10:next-prompt:predict', String(payloadStr || '{}'))).catch(() => ({
+        ok: false,
+        suggestion: '',
+        source: 'error'
+      }));
+    };
+    window.__agToggleRehydrate = (enabled) => {
+      if (typeof V10_IPC.invoke !== 'function') {
+        return Promise.resolve({ ok: false, enabled: Boolean(boot.rehydrateEnabled) });
+      }
+      return Promise.resolve(V10_IPC.invoke('v10:rehydrate:toggle', Boolean(enabled))).catch(() => ({
+        ok: false,
+        enabled: Boolean(boot.rehydrateEnabled)
+      }));
+    };
   }
 
   const V10_STORAGE_KEYS = {
     light: { ls: 'theme-color-flavor', ipc: 'ag.patch.lightPreset', legacyIpc: 'ag.v10.lightPreset' },
     dark: { ls: 'theme-dark-flavor', ipc: 'ag.patch.darkPreset', legacyIpc: 'ag.v10.darkPreset' },
     uiLang: { ls: 'ag-patch-ui-lang', ipc: 'ag.patch.uiLang', legacyIpc: 'ag.v10.uiLang', legacyLs: 'ag-v10-ui-lang' },
-    fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' }
+    fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' },
+    nextPrompt: { ls: 'ag-patch-next-prompt', ipc: 'ag.patch.nextPromptEnabled' }
   };
   function v10ReadStorage(lsKey) {
     try {
@@ -350,6 +382,12 @@
     v10WriteStorage(V10_STORAGE_KEYS.fonts.ls, val);
     if (V10_IPC && typeof V10_IPC.invoke === 'function') {
       Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.fonts.ipc]: val })).catch(() => {});
+    }
+  };
+  window.__agSetNextPromptPref = (val) => {
+    v10WriteStorage(V10_STORAGE_KEYS.nextPrompt.ls, val);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.nextPrompt.ipc]: val })).catch(() => {});
     }
   };
   const RAW_INSTALLED_LOCALE = String(boot.installedLocale || 'zh-CN').trim() || 'zh-CN';
@@ -469,7 +507,7 @@
   }
 
   const DEFAULT_EXCLUDE_I18N =
-    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [class*="group/file-title"], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui]';
+    'code, pre, kbd, samp, textarea, input, style, script, noscript, [contenteditable="true"], [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [class*="onyx-key"], .prose, .markdown, [class*="chat-message"], [class*="group/file-title"], [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="conversation-row-sidebar"] a[href^="/c/"], [data-testid="conversation-row-sidebar"] span.truncate, [data-testid="conversation-row-history"] a[href^="/c/"], [data-testid="conversation-row-history"] span.truncate, [data-testid^="conversation-group-"], [data-testid^="conversation-project-"], [data-testid^="sidebar-agent-row-"] span.truncate, [data-testid="sidebar-agent-hover-card-title"], [data-testid="coordinator-hover-card-title"], [data-testid="coordinator-card-title"], [data-testid="coordinator-card-latest-line"], [data-testid="context-provider-hover-card-title"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option-text"], [data-testid="doc-row-title"], [data-testid="conversation-navigator-turn"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], [data-ag-lang-row="1"], [data-ag-sys-follow-row="1"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui]';
 
   function cleanupTokenAnalyticsDom() {
     try {
@@ -3189,6 +3227,227 @@
       });
     };
 
+    function getFontUiStrings() {
+      const en = isUiEnglish();
+      return en
+        ? {
+            sectionTitle: 'Custom Font Mix',
+            sectionSub: 'Independent of color theme (works in Original too)',
+            resetLabel: 'Reset Fonts',
+            uiLabel: 'UI Font',
+            chatLabel: 'Chat Prose',
+            inputLabel: 'Input Box',
+            codeLabel: 'Code & Terminal',
+            sizeLabel: 'Chat Size',
+            sizeDefault: 'Auto',
+            customOptGroup: 'Installed in Fonts Folder'
+          }
+        : {
+            sectionTitle: '独立字体搭配',
+            sectionSub: '不捆绑主题配色，原版配色与各皮肤下均独立生效',
+            resetLabel: '恢复默认',
+            uiLabel: '界面字体',
+            chatLabel: '对话正文',
+            inputLabel: '输入框字体',
+            codeLabel: '代码与终端',
+            sizeLabel: '正文字号',
+            sizeDefault: '默认',
+            customOptGroup: '本机字体文件夹'
+          };
+    }
+
+    function populateFontSelectOptions(sel, slot, curVal, en, customGroupLabel) {
+      const list = V10_FONT_CATALOG[slot] || [];
+      const customList = Array.isArray(V10_CUSTOM_FONTS) ? V10_CUSTOM_FONTS.slice() : [];
+      if (curVal && curVal.startsWith('custom:')) {
+        const curFam = sanitizeFontFamilyLiteral(curVal.slice(7));
+        if (curFam && !customList.some((x) => String(x).toLowerCase() === curFam.toLowerCase())) {
+          customList.push(curFam);
+        }
+      }
+      const sig = (en ? 'en' : 'zh') + '|' + customList.join(',') + '|' + curVal;
+      if (sel.getAttribute('data-ag-opt-sig') === sig) {
+        if (sel.value !== curVal) sel.value = curVal;
+        return;
+      }
+      sel.setAttribute('data-ag-opt-sig', sig);
+      while (sel.childNodes && sel.childNodes.length > 0) {
+        const last = sel.childNodes[sel.childNodes.length - 1];
+        if (typeof last.remove === 'function') last.remove();
+        else break;
+      }
+      for (let i = 0; i < list.length; i++) {
+        const item = list[i];
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = en ? item.en : item.zh;
+        if (item.id === curVal) opt.selected = true;
+        sel.appendChild(opt);
+      }
+      if (customList.length > 0) {
+        const og = document.createElement('optgroup');
+        og.label = customGroupLabel;
+        for (let j = 0; j < customList.length; j++) {
+          const fam = sanitizeFontFamilyLiteral(customList[j]);
+          if (!fam) continue;
+          const cVal = 'custom:' + fam;
+          const opt = document.createElement('option');
+          opt.value = cVal;
+          opt.textContent = fam;
+          if (cVal === curVal) opt.selected = true;
+          og.appendChild(opt);
+        }
+        sel.appendChild(og);
+      }
+      sel.value = curVal;
+    }
+
+    function getEnhanceUiStrings() {
+      const en = isUiEnglish();
+      const hasApi = Boolean(boot.nextPromptHasApiKey);
+      const npModel = String(boot.nextPromptModel || 'gemini-2.5-flash');
+      return en
+        ? {
+            sectionTitle: 'Smart Enhancements',
+            sectionSub: 'Post-compaction rehydration hook & next-prompt prediction',
+            rehydrateLabel: 'Post-Compact Rehydration (Hook)',
+            rehydrateSub: 'Restores task timeline & files after long-chat compaction (~/.gemini/config/hooks.json)',
+            npLabel: 'Next-Prompt Prediction (Tab Fill)',
+            npSub: hasApi ? `Official Gemini API (${npModel}) · Tab fills without sending` : 'Zero-cost local context engine · Tab fills without sending',
+            onText: 'On',
+            offText: 'Off'
+          }
+        : {
+            sectionTitle: '智能增强工具',
+            sectionSub: '长对话防失忆与输入效率辅助（均不修改后端二进制）',
+            rehydrateLabel: '压缩后防失忆（PreInvocation Hook）',
+            rehydrateSub: '对话压缩后自动补回需求时间线与活跃文件（~/.gemini/config/hooks.json）',
+            npLabel: '下一句提示词预测（Tab 填入）',
+            npSub: hasApi ? `官方 Gemini API (${npModel}) · 按 Tab 仅填入不发送` : '零消耗本地上下文引擎（可在 config.json 配官方 Key）· 仅填不发',
+            onText: '开启',
+            offText: '关闭'
+          };
+    }
+
+    function readNextPromptPrefOn() {
+      if (MODULES.nextPrompt === false) return false;
+      const stored = String(v10ReadStorage(V10_STORAGE_KEYS.nextPrompt.ls) || '').trim().toLowerCase();
+      if (stored === 'off' || stored === 'false' || stored === '0') return false;
+      return true;
+    }
+
+    function syncAppearanceFontRows() {
+      const prefs = window.__ag_v10_font_prefs || readV10FontPrefs();
+      const en = isUiEnglish();
+      const fsStr = getFontUiStrings();
+      const enhStr = getEnhanceUiStrings();
+      const anyCustom =
+        prefs.ui !== 'default' ||
+        prefs.chat !== 'default' ||
+        prefs.input !== 'default' ||
+        prefs.code !== 'default' ||
+        prefs.chatSize !== 'default';
+
+      const hdrs = document.querySelectorAll('[data-ag-font-section="1"]');
+      for (let i = 0; i < hdrs.length; i++) {
+        const h = hdrs[i];
+        const tEl = h.querySelector('[data-ag-font-section-title="1"]');
+        if (tEl && tEl.textContent !== fsStr.sectionTitle) tEl.textContent = fsStr.sectionTitle;
+        const sEl = h.querySelector('[data-ag-font-section-sub="1"]');
+        if (sEl && sEl.textContent !== fsStr.sectionSub) sEl.textContent = fsStr.sectionSub;
+        const rBtn = h.querySelector('[data-ag-font-reset-btn="1"]');
+        if (rBtn) {
+          if (rBtn.textContent !== fsStr.resetLabel) rBtn.textContent = fsStr.resetLabel;
+          rBtn.disabled = !anyCustom;
+        }
+      }
+
+      const labelMap = {
+        ui: fsStr.uiLabel,
+        chat: fsStr.chatLabel,
+        input: fsStr.inputLabel,
+        code: fsStr.codeLabel
+      };
+      const slotRows = document.querySelectorAll('[data-ag-font-slot-row]');
+      for (let i = 0; i < slotRows.length; i++) {
+        const row = slotRows[i];
+        const slot = row.getAttribute('data-ag-font-slot-row');
+        if (!slot || !labelMap[slot]) continue;
+        const lbl = row.querySelector('[data-ag-font-slot-label]');
+        if (lbl && lbl.textContent !== labelMap[slot]) lbl.textContent = labelMap[slot];
+        const sel = row.querySelector('select[data-ag-font-select]');
+        if (sel) {
+          populateFontSelectOptions(sel, slot, prefs[slot] || 'default', en, fsStr.customOptGroup);
+        }
+      }
+
+      const sizeRows = document.querySelectorAll('[data-ag-font-size-row="1"]');
+      for (let i = 0; i < sizeRows.length; i++) {
+        const sRow = sizeRows[i];
+        const sLbl = sRow.querySelector('[data-ag-font-size-label="1"]');
+        if (sLbl && sLbl.textContent !== fsStr.sizeLabel) sLbl.textContent = fsStr.sizeLabel;
+        const btns = sRow.querySelectorAll('button[data-ag-font-size-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bVal = b.getAttribute('data-ag-font-size-val');
+          const active = (prefs.chatSize || 'default') === bVal;
+          b.setAttribute('data-active', active ? 'true' : 'false');
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          if (bVal === 'default' && b.textContent !== fsStr.sizeDefault) {
+            b.textContent = fsStr.sizeDefault;
+          }
+        }
+      }
+
+      const rehOn = Boolean(boot.rehydrateEnabled);
+      const npOn = readNextPromptPrefOn();
+      const enhHdrs = document.querySelectorAll('[data-ag-enhance-section="1"]');
+      for (let i = 0; i < enhHdrs.length; i++) {
+        const eh = enhHdrs[i];
+        const et = eh.querySelector('[data-ag-enhance-section-title="1"]');
+        if (et && et.textContent !== enhStr.sectionTitle) et.textContent = enhStr.sectionTitle;
+        const es = eh.querySelector('[data-ag-enhance-section-sub="1"]');
+        if (es && es.textContent !== enhStr.sectionSub) es.textContent = enhStr.sectionSub;
+      }
+      const rehRows = document.querySelectorAll('[data-ag-rehydrate-row="1"]');
+      for (let i = 0; i < rehRows.length; i++) {
+        const rr = rehRows[i];
+        const rl = rr.querySelector('[data-ag-rehydrate-label="1"]');
+        if (rl && rl.textContent !== enhStr.rehydrateLabel) rl.textContent = enhStr.rehydrateLabel;
+        const rs = rr.querySelector('[data-ag-rehydrate-sub="1"]');
+        if (rs && rs.textContent !== enhStr.rehydrateSub) rs.textContent = enhStr.rehydrateSub;
+        const btns = rr.querySelectorAll('button[data-ag-rehydrate-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-rehydrate-val') === 'on';
+          const act = rehOn === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const wantTxt = bv ? enhStr.onText : enhStr.offText;
+          if (b.textContent !== wantTxt) b.textContent = wantTxt;
+        }
+      }
+      const npRows = document.querySelectorAll('[data-ag-next-prompt-row="1"]');
+      for (let i = 0; i < npRows.length; i++) {
+        const nr = npRows[i];
+        const nl = nr.querySelector('[data-ag-np-label="1"]');
+        if (nl && nl.textContent !== enhStr.npLabel) nl.textContent = enhStr.npLabel;
+        const ns = nr.querySelector('[data-ag-np-sub="1"]');
+        if (ns && ns.textContent !== enhStr.npSub) ns.textContent = enhStr.npSub;
+        const btns = nr.querySelectorAll('button[data-ag-np-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-np-val') === 'on';
+          const act = npOn === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const wantTxt = bv ? enhStr.onText : enhStr.offText;
+          if (b.textContent !== wantTxt) b.textContent = wantTxt;
+        }
+      }
+    }
+    window.__ag_sync_font_rows_fn = syncAppearanceFontRows;
+
     function mountWarmNightBtnOnGroup(group) {
       const slots = identifyNativeThemeButtons(group);
       if (!slots) {
@@ -3555,145 +3814,6 @@
         }
       }
 
-      function getFontUiStrings() {
-        const en = isUiEnglish();
-        return en
-          ? {
-              sectionTitle: 'Custom Font Mix',
-              sectionSub: 'Independent of color theme (works in Original too)',
-              resetLabel: 'Reset Fonts',
-              uiLabel: 'UI Font',
-              chatLabel: 'Chat Prose',
-              inputLabel: 'Input Box',
-              codeLabel: 'Code & Terminal',
-              sizeLabel: 'Chat Size',
-              sizeDefault: 'Auto',
-              customOptGroup: 'Installed in Fonts Folder'
-            }
-          : {
-              sectionTitle: '独立字体搭配',
-              sectionSub: '不捆绑主题配色，原版配色与各皮肤下均独立生效',
-              resetLabel: '恢复默认',
-              uiLabel: '界面字体',
-              chatLabel: '对话正文',
-              inputLabel: '输入框字体',
-              codeLabel: '代码与终端',
-              sizeLabel: '正文字号',
-              sizeDefault: '默认',
-              customOptGroup: '本机字体文件夹'
-            };
-      }
-
-      function populateFontSelectOptions(sel, slot, curVal, en, customGroupLabel) {
-        const list = V10_FONT_CATALOG[slot] || [];
-        const customList = Array.isArray(V10_CUSTOM_FONTS) ? V10_CUSTOM_FONTS.slice() : [];
-        if (curVal && curVal.startsWith('custom:')) {
-          const curFam = sanitizeFontFamilyLiteral(curVal.slice(7));
-          if (curFam && !customList.some((x) => String(x).toLowerCase() === curFam.toLowerCase())) {
-            customList.push(curFam);
-          }
-        }
-        const sig = (en ? 'en' : 'zh') + '|' + customList.join(',') + '|' + curVal;
-        if (sel.getAttribute('data-ag-opt-sig') === sig) {
-          if (sel.value !== curVal) sel.value = curVal;
-          return;
-        }
-        sel.setAttribute('data-ag-opt-sig', sig);
-        while (sel.childNodes && sel.childNodes.length > 0) {
-          const last = sel.childNodes[sel.childNodes.length - 1];
-          if (typeof last.remove === 'function') last.remove();
-          else break;
-        }
-        for (let i = 0; i < list.length; i++) {
-          const item = list[i];
-          const opt = document.createElement('option');
-          opt.value = item.id;
-          opt.textContent = en ? item.en : item.zh;
-          if (item.id === curVal) opt.selected = true;
-          sel.appendChild(opt);
-        }
-        if (customList.length > 0) {
-          const og = document.createElement('optgroup');
-          og.label = customGroupLabel;
-          for (let j = 0; j < customList.length; j++) {
-            const fam = sanitizeFontFamilyLiteral(customList[j]);
-            if (!fam) continue;
-            const cVal = 'custom:' + fam;
-            const opt = document.createElement('option');
-            opt.value = cVal;
-            opt.textContent = fam;
-            if (cVal === curVal) opt.selected = true;
-            og.appendChild(opt);
-          }
-          sel.appendChild(og);
-        }
-        sel.value = curVal;
-      }
-
-      function syncAppearanceFontRows() {
-        const prefs = window.__ag_v10_font_prefs || readV10FontPrefs();
-        const en = isUiEnglish();
-        const fsStr = getFontUiStrings();
-        const anyCustom =
-          prefs.ui !== 'default' ||
-          prefs.chat !== 'default' ||
-          prefs.input !== 'default' ||
-          prefs.code !== 'default' ||
-          prefs.chatSize !== 'default';
-
-        const hdrs = document.querySelectorAll('[data-ag-font-section="1"]');
-        for (let i = 0; i < hdrs.length; i++) {
-          const h = hdrs[i];
-          const tEl = h.querySelector('[data-ag-font-section-title="1"]');
-          if (tEl && tEl.textContent !== fsStr.sectionTitle) tEl.textContent = fsStr.sectionTitle;
-          const sEl = h.querySelector('[data-ag-font-section-sub="1"]');
-          if (sEl && sEl.textContent !== fsStr.sectionSub) sEl.textContent = fsStr.sectionSub;
-          const rBtn = h.querySelector('[data-ag-font-reset-btn="1"]');
-          if (rBtn) {
-            if (rBtn.textContent !== fsStr.resetLabel) rBtn.textContent = fsStr.resetLabel;
-            rBtn.disabled = !anyCustom;
-          }
-        }
-
-        const labelMap = {
-          ui: fsStr.uiLabel,
-          chat: fsStr.chatLabel,
-          input: fsStr.inputLabel,
-          code: fsStr.codeLabel
-        };
-        const slotRows = document.querySelectorAll('[data-ag-font-slot-row]');
-        for (let i = 0; i < slotRows.length; i++) {
-          const row = slotRows[i];
-          const slot = row.getAttribute('data-ag-font-slot-row');
-          if (!slot || !labelMap[slot]) continue;
-          const lbl = row.querySelector('[data-ag-font-slot-label]');
-          if (lbl && lbl.textContent !== labelMap[slot]) lbl.textContent = labelMap[slot];
-          const sel = row.querySelector('select[data-ag-font-select]');
-          if (sel) {
-            populateFontSelectOptions(sel, slot, prefs[slot] || 'default', en, fsStr.customOptGroup);
-          }
-        }
-
-        const sizeRows = document.querySelectorAll('[data-ag-font-size-row="1"]');
-        for (let i = 0; i < sizeRows.length; i++) {
-          const sRow = sizeRows[i];
-          const sLbl = sRow.querySelector('[data-ag-font-size-label="1"]');
-          if (sLbl && sLbl.textContent !== fsStr.sizeLabel) sLbl.textContent = fsStr.sizeLabel;
-          const btns = sRow.querySelectorAll('button[data-ag-font-size-val]');
-          for (let j = 0; j < btns.length; j++) {
-            const b = btns[j];
-            const bVal = b.getAttribute('data-ag-font-size-val');
-            const active = (prefs.chatSize || 'default') === bVal;
-            b.setAttribute('data-active', active ? 'true' : 'false');
-            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-            if (bVal === 'default' && b.textContent !== fsStr.sizeDefault) {
-              b.textContent = fsStr.sizeDefault;
-            }
-          }
-        }
-      }
-      window.__ag_sync_font_rows_fn = syncAppearanceFontRows;
-
       if (card && !card.querySelector('[data-ag-font-section="1"]')) {
         const fsStr = getFontUiStrings();
         const curPrefs = window.__ag_v10_font_prefs || readV10FontPrefs();
@@ -3819,6 +3939,125 @@
         sRow.appendChild(sLeft);
         sRow.appendChild(sRight);
         appendFontRow(sRow);
+
+        // v1.5 Smart Enhancements Section (#5 Rehydrate + #12 Next-Prompt)
+        const enhStr = getEnhanceUiStrings();
+        const enhHdr = document.createElement('div');
+        enhHdr.setAttribute('data-ag-enhance-section', '1');
+        enhHdr.setAttribute('data-ag-enhance-ui', '1');
+        enhHdr.className = rowCls + ' ag-font-section-header';
+        const ehLeft = document.createElement('div');
+        ehLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const ehTitle = document.createElement('span');
+        ehTitle.className = 'ag-font-section-title';
+        ehTitle.setAttribute('data-ag-enhance-section-title', '1');
+        ehTitle.textContent = enhStr.sectionTitle;
+        const ehSub = document.createElement('span');
+        ehSub.className = 'ag-font-section-sub';
+        ehSub.setAttribute('data-ag-enhance-section-sub', '1');
+        ehSub.textContent = enhStr.sectionSub;
+        ehLeft.appendChild(ehTitle);
+        ehLeft.appendChild(ehSub);
+        enhHdr.appendChild(ehLeft);
+        appendFontRow(enhHdr);
+
+        const rehRow = document.createElement('div');
+        rehRow.setAttribute('data-ag-rehydrate-row', '1');
+        rehRow.setAttribute('data-ag-enhance-ui', '1');
+        rehRow.className = rowCls;
+        const rehLeft = document.createElement('div');
+        rehLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const rehLbl = document.createElement('span');
+        rehLbl.className = 'ag-font-row-label';
+        rehLbl.setAttribute('data-ag-rehydrate-label', '1');
+        rehLbl.textContent = enhStr.rehydrateLabel;
+        const rehSub = document.createElement('span');
+        rehSub.className = 'ag-font-section-sub';
+        rehSub.setAttribute('data-ag-rehydrate-sub', '1');
+        rehSub.textContent = enhStr.rehydrateSub;
+        rehLeft.appendChild(rehLbl);
+        rehLeft.appendChild(rehSub);
+        const rehRight = document.createElement('div');
+        rehRight.className = 'shrink-0';
+        const rehGroup = document.createElement('div');
+        rehGroup.className = 'ag-font-size-group';
+        rehGroup.setAttribute('role', 'group');
+        for (const opt of [
+          { val: 'on', bool: true, text: enhStr.onText },
+          { val: 'off', bool: false, text: enhStr.offText }
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-rehydrate-val', opt.val);
+          b.textContent = opt.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            boot.rehydrateEnabled = opt.bool;
+            syncAppearanceFontRows();
+            if (typeof window.__agToggleRehydrate === 'function') {
+              void window.__agToggleRehydrate(opt.bool).then((res) => {
+                if (res && typeof res.enabled === 'boolean') {
+                  boot.rehydrateEnabled = res.enabled;
+                  syncAppearanceFontRows();
+                }
+              });
+            }
+          });
+          rehGroup.appendChild(b);
+        }
+        rehRight.appendChild(rehGroup);
+        rehRow.appendChild(rehLeft);
+        rehRow.appendChild(rehRight);
+        appendFontRow(rehRow);
+
+        const npRow = document.createElement('div');
+        npRow.setAttribute('data-ag-next-prompt-row', '1');
+        npRow.setAttribute('data-ag-enhance-ui', '1');
+        npRow.className = rowCls;
+        const npLeft = document.createElement('div');
+        npLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const npLbl = document.createElement('span');
+        npLbl.className = 'ag-font-row-label';
+        npLbl.setAttribute('data-ag-np-label', '1');
+        npLbl.textContent = enhStr.npLabel;
+        const npSub = document.createElement('span');
+        npSub.className = 'ag-font-section-sub';
+        npSub.setAttribute('data-ag-np-sub', '1');
+        npSub.textContent = enhStr.npSub;
+        npLeft.appendChild(npLbl);
+        npLeft.appendChild(npSub);
+        const npRight = document.createElement('div');
+        npRight.className = 'shrink-0';
+        const npGroup = document.createElement('div');
+        npGroup.className = 'ag-font-size-group';
+        npGroup.setAttribute('role', 'group');
+        for (const opt of [
+          { val: 'on', bool: true, text: enhStr.onText },
+          { val: 'off', bool: false, text: enhStr.offText }
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-np-val', opt.val);
+          b.textContent = opt.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.__ag_set_next_prompt_enabled === 'function') {
+              window.__ag_set_next_prompt_enabled(opt.bool, true);
+            } else if (typeof window.__agSetNextPromptPref === 'function') {
+              window.__agSetNextPromptPref(opt.val);
+            }
+            syncAppearanceFontRows();
+          });
+          npGroup.appendChild(b);
+        }
+        npRight.appendChild(npGroup);
+        npRow.appendChild(npLeft);
+        npRow.appendChild(npRight);
+        appendFontRow(npRow);
 
         syncAppearanceFontRows();
       }
@@ -4846,8 +5085,500 @@
         const kept = pruneOrphanedPills(boxes);
         assignPrimaryPillIds(kept, primaryCid);
       }
+      if (typeof agNpScheduleEvaluate === 'function') {
+        agNpScheduleEvaluate(280);
+      }
     } catch (e) {}
   };
+
+  // --- Feature #12 (v1.5): Next-Prompt Prediction Ghost Bar Controller ---
+  const npState = {
+    visible: false,
+    box: null,
+    cid: '',
+    turnSig: '',
+    suggestion: '',
+    source: 'local',
+    isComposing: false,
+    reqSeq: 0,
+    evalTimer: null,
+    lastEvalKey: '',
+    inFlightKey: ''
+  };
+  const npDismissedByCid = new Map();
+  let npRuntimeEnabled = true;
+
+  function readNextPromptEnabled() {
+    if (MODULES.nextPrompt === false || !npRuntimeEnabled) return false;
+    try {
+      if (typeof v10ReadStorage === 'function' && V10_STORAGE_KEYS?.nextPrompt?.ls) {
+        const stored = String(v10ReadStorage(V10_STORAGE_KEYS.nextPrompt.ls) || '').trim().toLowerCase();
+        if (stored === 'off' || stored === 'false' || stored === '0') return false;
+      }
+    } catch {}
+    return true;
+  }
+
+  function readBoxDraftText(box) {
+    if (!box) return '';
+    try {
+      const ta = box.matches && box.matches('textarea, input[type="text"]') ? box : box.querySelector?.('textarea, input[type="text"]');
+      if (ta && typeof ta.value === 'string') {
+        return ta.value.replace(/[\u200b-\u200d\ufeff\s]/g, '');
+      }
+      const ed = box.matches && box.matches('[contenteditable="true"]') ? box : box.querySelector?.('[contenteditable="true"]');
+      if (ed) {
+        return String(ed.textContent || ed.innerText || '').replace(/[\u200b-\u200d\ufeff\s]/g, '');
+      }
+      return String(box.textContent || '').replace(/[\u200b-\u200d\ufeff\s]/g, '');
+    } catch {
+      return '';
+    }
+  }
+
+  function isSettingsOrModalBlockingNp(box) {
+    try {
+      const tokenActive = document.querySelector?.('[data-ag-token-tab-active="1"]');
+      if (tokenActive) return true;
+      const modal = document.querySelector?.('.settings-modal-container');
+      if (modal) {
+        if (modal.getAttribute('aria-hidden') === 'false') return true;
+        const backdrop = modal.closest?.('.settings-modal-backdrop');
+        if (backdrop && backdrop.getAttribute('aria-hidden') === 'false') return true;
+        if (modal.getAttribute('aria-hidden') !== 'true') {
+          const focusedInBox = Boolean(
+            box && document.activeElement && (box === document.activeElement || (box.contains && box.contains(document.activeElement)))
+          );
+          if (!focusedInBox && modal.querySelector?.('[data-testid="settings-sidebar"], [data-ag-native-settings-scroll="1"]')) {
+            return true;
+          }
+        }
+      }
+    } catch {}
+    return false;
+  }
+
+  function hasPendingApprovalInView() {
+    try {
+      const conv = document.querySelector?.('[data-testid="conversation-view"], [data-testid="side-question-tab-conversation"]') || document;
+      if (conv.querySelector?.('button[data-testid*="approve"], button[data-testid*="reject"], [data-testid*="tool-approval"], [data-testid*="command-approval"]')) {
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function isCompactingIndicatorVisible() {
+    try {
+      if (document.querySelector?.('[data-testid*="compact"]')) return true;
+    } catch {}
+    return false;
+  }
+
+  function hasOpenComposerMenu(box) {
+    try {
+      if (box && box.querySelector && box.querySelector('[role="listbox"], [role="menu"], [data-testid*="mention-menu"], [data-testid*="slash-command"]')) {
+        return true;
+      }
+      if (document.querySelector?.('[data-radix-popper-content-wrapper] [role="listbox"], [data-testid*="mention-popover"], [data-testid*="slash-menu"]')) {
+        return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function computeConversationTurnSig(box, cid) {
+    const m = metricsById && metricsById[cid] ? metricsById[cid] : null;
+    const stepPart = m ? String(m.stepCount || m.lastStepIdx || m.updatedAt || m.totalTokens || '') : '';
+    let domCount = 0;
+    let tailSnippet = '';
+    try {
+      const conv =
+        box?.closest?.('[data-testid="side-question-tab-content"], [data-media-drop-scope="subpane"]')?.querySelector?.('[data-testid="side-question-tab-conversation"]') ||
+        document.querySelector?.('[data-testid="conversation-view"]');
+      if (conv && conv.querySelectorAll) {
+        const turns = conv.querySelectorAll('[data-message-author-role], [data-testid*="message"], [data-markdown-root]');
+        domCount = turns.length || 0;
+        if (domCount > 0) {
+          tailSnippet = String(turns[domCount - 1]?.textContent || '').trim().slice(-40);
+        }
+      }
+    } catch {}
+    return `${stepPart}|${domCount}|${tailSnippet.length}`;
+  }
+
+  function checkNpSafetyGates(box, cid) {
+    if (!readNextPromptEnabled()) return { ok: false, reason: 'disabled' };
+    if (!box || !cid || !CASCADE_UUID_RE.test(cid)) return { ok: false, reason: 'no-cid' };
+    if (box.getAttribute?.('aria-disabled') === 'true' || box.hasAttribute?.('disabled')) return { ok: false, reason: 'not-editable' };
+    if (isSettingsOrModalBlockingNp(box)) return { ok: false, reason: 'modal-open' };
+    if (npState.isComposing) return { ok: false, reason: 'composing' };
+    if (readBoxDraftText(box) !== '') return { ok: false, reason: 'non-empty-draft' };
+    if (isBoxActivelyRunning(box)) return { ok: false, reason: 'running' };
+    if (hasPendingApprovalInView()) return { ok: false, reason: 'approval-pending' };
+    if (isCompactingIndicatorVisible()) return { ok: false, reason: 'compacting' };
+    if (hasOpenComposerMenu(box)) return { ok: false, reason: 'menu-open' };
+    return { ok: true };
+  }
+
+  function hideNpGhost(recordDismissal) {
+    if (recordDismissal && npState.cid && npState.turnSig) {
+      npDismissedByCid.set(npState.cid, npState.turnSig);
+    }
+    npState.visible = false;
+    npState.suggestion = '';
+    try {
+      const existing = document.getElementById?.('ag-np-ghost-bar');
+      if (existing) {
+        existing.setAttribute('hidden', '');
+        if (existing.style) existing.style.display = 'none';
+      }
+    } catch {}
+  }
+
+  function insertPredictionIntoBox(box, text) {
+    if (!box || !text) return false;
+    try {
+      const ta = box.matches && box.matches('textarea, input[type="text"]') ? box : box.querySelector?.('textarea, input[type="text"]');
+      if (ta) {
+        try {
+          ta.focus?.();
+        } catch {}
+        const setter =
+          (typeof HTMLTextAreaElement !== 'undefined' && Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set) ||
+          (typeof HTMLInputElement !== 'undefined' && Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set);
+        if (typeof setter === 'function') setter.call(ta, text);
+        else ta.value = text;
+        try {
+          if (typeof ta.setSelectionRange === 'function') ta.setSelectionRange(text.length, text.length);
+        } catch {}
+        try {
+          ta.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+        } catch {
+          ta.dispatchEvent?.(new Event('input', { bubbles: true }));
+        }
+        return true;
+      }
+
+      const ed = box.matches && box.matches('[contenteditable="true"]') ? box : box.querySelector?.('[contenteditable="true"]') || box;
+      try {
+        ed.focus?.();
+      } catch {}
+      try {
+        if (typeof window.getSelection === 'function' && typeof document.createRange === 'function') {
+          const sel = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(ed);
+          range.collapse(false);
+          sel?.removeAllRanges?.();
+          sel?.addRange?.(range);
+        }
+      } catch {}
+      let execOk = false;
+      try {
+        if (typeof document.execCommand === 'function') {
+          execOk = Boolean(document.execCommand('insertText', false, text));
+        }
+      } catch {
+        execOk = false;
+      }
+      if (!execOk || readBoxDraftText(box) === '') {
+        ed.textContent = text;
+        try {
+          ed.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: text }));
+        } catch {
+          ed.dispatchEvent?.(new Event('input', { bubbles: true }));
+        }
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function renderNpGhostBar(box, cid, turnSig, suggestion, source) {
+    if (!box || !suggestion) {
+      hideNpGhost(false);
+      return null;
+    }
+    const gate = checkNpSafetyGates(box, cid);
+    if (!gate.ok) {
+      hideNpGhost(false);
+      return null;
+    }
+    const footerRow = findFooterRow(box);
+    const parent = footerRow && footerRow.parentElement ? footerRow.parentElement : box;
+    if (!parent || typeof parent.appendChild !== 'function') return null;
+
+    let el = document.getElementById?.('ag-np-ghost-bar') || null;
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ag-np-ghost-bar';
+      el.className = 'ag-np-ghost';
+      el.setAttribute('data-ag-next-prompt-ui', '1');
+      el.setAttribute('data-ag-enhance-ui', '1');
+
+      const badge = document.createElement('span');
+      badge.className = 'ag-np-badge';
+      badge.setAttribute('data-ag-np-badge', '1');
+
+      const txt = document.createElement('span');
+      txt.className = 'ag-np-text';
+      txt.setAttribute('data-ag-np-text', '1');
+
+      const actions = document.createElement('span');
+      actions.className = 'ag-np-actions';
+
+      const fillBtn = document.createElement('button');
+      fillBtn.type = 'button';
+      fillBtn.className = 'ag-np-btn';
+      fillBtn.setAttribute('data-ag-np-fill', '1');
+      fillBtn.addEventListener('click', (ev) => {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        if (npState.visible && npState.box && npState.suggestion) {
+          insertPredictionIntoBox(npState.box, npState.suggestion);
+          hideNpGhost(true);
+        }
+      });
+
+      const dismissBtn = document.createElement('button');
+      dismissBtn.type = 'button';
+      dismissBtn.className = 'ag-np-dismiss';
+      dismissBtn.setAttribute('data-ag-np-dismiss', '1');
+      dismissBtn.textContent = '×';
+      dismissBtn.addEventListener('click', (ev) => {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        hideNpGhost(true);
+      });
+
+      actions.appendChild(fillBtn);
+      actions.appendChild(dismissBtn);
+      el.appendChild(badge);
+      el.appendChild(txt);
+      el.appendChild(actions);
+    }
+
+    if (footerRow && footerRow.parentElement === parent && typeof parent.insertBefore === 'function') {
+      if (el.nextSibling !== footerRow || el.parentElement !== parent) {
+        parent.insertBefore(el, footerRow);
+      }
+    } else if (el.parentElement !== parent) {
+      parent.appendChild(el);
+    }
+
+    const en = isUiEnglish();
+    const isApi = source === 'gemini-api';
+    const badgeEl = el.querySelector?.('[data-ag-np-badge="1"]');
+    if (badgeEl) badgeEl.textContent = isApi ? 'Gemini' : (en ? 'Local' : '本地');
+    const txtEl = el.querySelector?.('[data-ag-np-text="1"]');
+    if (txtEl) {
+      txtEl.textContent = suggestion;
+      txtEl.setAttribute?.('title', suggestion);
+    }
+    const fillEl = el.querySelector?.('[data-ag-np-fill="1"]');
+    if (fillEl) fillEl.textContent = en ? 'Tab Fill' : 'Tab 填入';
+
+    el.removeAttribute?.('hidden');
+    if (el.style) el.style.display = 'flex';
+
+    npState.visible = true;
+    npState.box = box;
+    npState.cid = cid;
+    npState.turnSig = turnSig;
+    npState.suggestion = suggestion;
+    npState.source = source || 'local';
+    return el;
+  }
+
+  function resolvePrimaryNpBoxAndCid() {
+    const boxes = getAllInputBoxes();
+    if (!boxes || boxes.length === 0) return { box: null, cid: '' };
+    const total = boxes.length;
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    for (let i = 0; i < total; i++) {
+      if (active && boxes[i] && boxes[i].contains && (boxes[i] === active || boxes[i].contains(active))) {
+        const cid = resolveBoxCascadeId(boxes[i], total) || extractFocusedOrPrimaryCascadeId();
+        return { box: boxes[i], cid };
+      }
+    }
+    const box = boxes[0];
+    const cid = resolveBoxCascadeId(box, total) || extractFocusedOrPrimaryCascadeId();
+    return { box, cid };
+  }
+
+  async function evaluateNextPromptNow() {
+    const { box, cid } = resolvePrimaryNpBoxAndCid();
+    const gate = checkNpSafetyGates(box, cid);
+    if (!gate.ok) {
+      hideNpGhost(false);
+      return;
+    }
+    const turnSig = computeConversationTurnSig(box, cid);
+    if (npDismissedByCid.get(cid) === turnSig) {
+      hideNpGhost(false);
+      return;
+    }
+    const evalKey = `${cid}|${turnSig}|${isUiEnglish() ? 'en' : 'zh-CN'}`;
+    if (npState.visible && npState.cid === cid && npState.turnSig === turnSig && npState.suggestion) {
+      return;
+    }
+    if (npState.inFlightKey === evalKey || typeof window.__agPredictNextPrompt !== 'function') {
+      return;
+    }
+    npState.inFlightKey = evalKey;
+    const seq = ++npState.reqSeq;
+    try {
+      const res = await window.__agPredictNextPrompt(
+        JSON.stringify({
+          cascadeId: cid,
+          turnSig,
+          lang: isUiEnglish() ? 'en' : 'zh-CN'
+        })
+      );
+      if (npState.inFlightKey === evalKey) npState.inFlightKey = '';
+      if (seq !== npState.reqSeq) return;
+      if (!res || !res.ok || !res.suggestion) {
+        hideNpGhost(false);
+        return;
+      }
+      const { box: curBox, cid: curCid } = resolvePrimaryNpBoxAndCid();
+      if (curCid !== cid || !checkNpSafetyGates(curBox, curCid).ok) {
+        hideNpGhost(false);
+        return;
+      }
+      const curTurnSig = computeConversationTurnSig(curBox, curCid);
+      if (npDismissedByCid.get(curCid) === curTurnSig) {
+        hideNpGhost(false);
+        return;
+      }
+      npState.lastEvalKey = evalKey;
+      renderNpGhostBar(curBox, curCid, curTurnSig, String(res.suggestion), String(res.source || 'local'));
+    } catch {
+      if (npState.inFlightKey === evalKey) npState.inFlightKey = '';
+    }
+  }
+
+  function agNpScheduleEvaluate(delayMs = 360) {
+    if (npState.evalTimer) {
+      clearTimeout(npState.evalTimer);
+      npState.evalTimer = null;
+    }
+    if (!readNextPromptEnabled()) {
+      hideNpGhost(false);
+      return;
+    }
+    npState.evalTimer = setTimeout(() => {
+      npState.evalTimer = null;
+      void evaluateNextPromptNow();
+    }, Math.max(0, Number(delayMs) || 0));
+  }
+
+  function onNpKeyDown(ev) {
+    if (!npState.visible || !npState.box || !npState.suggestion) return;
+    if (ev.key === 'Escape') {
+      hideNpGhost(true);
+      return;
+    }
+    if (ev.key !== 'Tab' || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.isComposing || npState.isComposing) {
+      return;
+    }
+    const target = ev.target;
+    const active = document.activeElement;
+    const inBox =
+      (target && (npState.box === target || (npState.box.contains && npState.box.contains(target)))) ||
+      (active && (npState.box === active || (npState.box.contains && npState.box.contains(active))));
+    if (!inBox) return;
+    const gate = checkNpSafetyGates(npState.box, npState.cid);
+    if (!gate.ok) {
+      hideNpGhost(false);
+      return;
+    }
+    ev.preventDefault?.();
+    ev.stopPropagation?.();
+    insertPredictionIntoBox(npState.box, npState.suggestion);
+    hideNpGhost(true);
+  }
+
+  function onNpInputOrFocus(ev) {
+    if (ev && ev.type === 'compositionstart') {
+      npState.isComposing = true;
+      hideNpGhost(false);
+      return;
+    }
+    if (ev && ev.type === 'compositionend') {
+      npState.isComposing = false;
+      agNpScheduleEvaluate(250);
+      return;
+    }
+    const { box, cid } = resolvePrimaryNpBoxAndCid();
+    if (box && readBoxDraftText(box) !== '') {
+      hideNpGhost(false);
+      return;
+    }
+    if (cid && cid !== npState.cid && npState.visible) {
+      hideNpGhost(false);
+    }
+    agNpScheduleEvaluate(320);
+  }
+
+  window.__ag_set_next_prompt_enabled = (enabled, persist = true) => {
+    const nextBool = Boolean(enabled);
+    npRuntimeEnabled = nextBool;
+    if (persist && typeof window.__agSetNextPromptPref === 'function') {
+      window.__agSetNextPromptPref(nextBool ? 'on' : 'off');
+    }
+    if (!nextBool) {
+      hideNpGhost(false);
+    } else {
+      agNpScheduleEvaluate(150);
+    }
+  };
+
+  window.__ag_next_prompt_test = {
+    checkNpSafetyGates,
+    readBoxDraftText,
+    renderNpGhostBar,
+    insertPredictionIntoBox,
+    hideNpGhost,
+    readNextPromptEnabled,
+    evaluateNextPromptNow,
+    npState,
+    npDismissedByCid
+  };
+
+  if (!IS_SWARM_PLUGIN_FRAME && typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+    document.addEventListener('keydown', onNpKeyDown, true);
+    document.addEventListener('input', onNpInputOrFocus, true);
+    document.addEventListener('focusin', onNpInputOrFocus, true);
+    document.addEventListener('compositionstart', onNpInputOrFocus, true);
+    document.addEventListener('compositionend', onNpInputOrFocus, true);
+    const npPollTimer = setInterval(() => {
+      if (document.hidden) return;
+      const { box, cid } = resolvePrimaryNpBoxAndCid();
+      if (!box || !cid) return;
+      if (npState.visible && (!checkNpSafetyGates(box, cid).ok || cid !== npState.cid)) {
+        hideNpGhost(false);
+      } else if (!npState.visible && readNextPromptEnabled() && checkNpSafetyGates(box, cid).ok) {
+        const turnSig = computeConversationTurnSig(box, cid);
+        if (npDismissedByCid.get(cid) !== turnSig) {
+          void evaluateNextPromptNow();
+        }
+      }
+    }, 2200);
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        clearInterval(npPollTimer);
+        if (npState.evalTimer) clearTimeout(npState.evalTimer);
+        document.removeEventListener('keydown', onNpKeyDown, true);
+        document.removeEventListener('input', onNpInputOrFocus, true);
+        document.removeEventListener('focusin', onNpInputOrFocus, true);
+        document.removeEventListener('compositionstart', onNpInputOrFocus, true);
+        document.removeEventListener('compositionend', onNpInputOrFocus, true);
+      } catch {}
+    });
+  }
 
   function sendMetricsSubscription(watchedIds, watchedSig, forceRetry = false) {
     if (typeof window.__agRequestMetrics !== 'function') return false;
@@ -5482,7 +6213,7 @@
     }
 
     const CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR =
-      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui]';
+      'code, pre, kbd, samp, style, script, noscript, [data-markdown-root], [data-testid="user-message-content"], .agy-user-bubble, .monaco-editor, .monaco-diff-editor, .xterm, [data-uri^="file:"], [data-uri^="vscode-"], a.inline-pill[href^="file:"], a.inline-pill[href^="vscode-"], [data-testid="side-question-followup-user"], [data-testid="comment-card-text"], [data-testid="automation-name"], [data-testid="automation-instructions-text"], [data-testid="step-plan-item"], [data-testid="live-transcript"], [data-testid="voice-transcript-summary-lead"], [data-testid="voice-transcript-summary-point"], [data-testid="project-header"] span.truncate, #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], #ag-live-metrics-tooltip, #ag-token-nav-section, #ag-token-analytics-panel, #ag-ta-tooltip, [data-ag-token-ui], .msg-body, #raw, [data-testid="swarm-raw"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui]';
     const TEXT_IMMUTABLE_EXCLUDE_SELECTOR =
       'textarea, input, [contenteditable="true"], [data-testid="conversation-navigator-turn"], ' +
       CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR;
@@ -7900,8 +8631,58 @@
           search: '',
           sort: 'metric',
           onlyLowCache: false,
-          expandedIds: new Set()
+          expandedIds: new Set(),
+          costCurrency: typeof localStorage !== 'undefined' && localStorage.getItem('ag-ta-currency') === 'CNY' ? 'CNY' : 'USD'
         };
+      }
+
+      const TA_USD_TO_CNY = 7.25;
+
+      function taResolveModelPricing(modelName, dateStr) {
+        const n = String(modelName || '').toLowerCase();
+        const d = String(dateStr || '');
+        if (n.includes('argon')) return { inPerM: 2.0, cachePerM: 0.2, outPerM: 12.0, estimated: false };
+        if (n.includes('carbon')) {
+          return d && d >= '2026-12-01'
+            ? { inPerM: 1.5, cachePerM: 0.15, outPerM: 9.0, estimated: false }
+            : { inPerM: 2.0, cachePerM: 0.2, outPerM: 12.0, estimated: false };
+        }
+        if (n.includes('hydrogen')) return { inPerM: 0.15, cachePerM: 0.015, outPerM: 0.8, estimated: true };
+        if (n.includes('neon') || n.includes('orchestrator')) return { inPerM: 0.3, cachePerM: 0.03, outPerM: 2.5, estimated: false };
+        if (n.includes('flash-lite') || n.includes('flash lite')) return { inPerM: 0.1, cachePerM: 0.01, outPerM: 0.4, estimated: false };
+        if (n.includes('gemini') && n.includes('flash')) return { inPerM: 0.3, cachePerM: 0.03, outPerM: 2.5, estimated: false };
+        if (n.includes('gemini') && n.includes('pro')) return { inPerM: 1.25, cachePerM: 0.125, outPerM: 10.0, estimated: false };
+        if (n.includes('claude') && n.includes('opus')) return { inPerM: 5.0, cachePerM: 0.5, outPerM: 25.0, estimated: false };
+        if (n.includes('claude') && n.includes('sonnet')) return { inPerM: 3.0, cachePerM: 0.3, outPerM: 15.0, estimated: false };
+        if (n.includes('claude') && n.includes('haiku')) return { inPerM: 1.0, cachePerM: 0.1, outPerM: 5.0, estimated: false };
+        if (n.includes('gpt')) return { inPerM: 2.5, cachePerM: 0.25, outPerM: 10.0, estimated: false };
+        return { inPerM: 1.0, cachePerM: 0.1, outPerM: 4.0, estimated: true };
+      }
+
+      function taEstimateFactCost(f) {
+        const p = taResolveModelPricing(f?.model || f?.pool || f?.key || '', f?.date || '');
+        const inTok = Number(f?.inTok) || 0;
+        const cacheTok = Number(f?.cacheRead) || 0;
+        const outTok = Number(f?.outTok) || 0;
+        const inUsd = (inTok / 1e6) * p.inPerM;
+        const cacheUsd = (cacheTok / 1e6) * p.cachePerM;
+        const outUsd = (outTok / 1e6) * p.outPerM;
+        const costUsd = inUsd + cacheUsd + outUsd;
+        const uncachedCacheEquiv = (cacheTok / 1e6) * p.inPerM;
+        const cacheSavedUsd = Math.max(0, uncachedCacheEquiv - cacheUsd);
+        return { costUsd, cacheSavedUsd, inUsd, cacheUsd, outUsd };
+      }
+
+      function taFormatCurrency(usdAmount, currency = 'USD', compact = false) {
+        const isCny = String(currency || 'USD').toUpperCase() === 'CNY';
+        const sym = isCny ? '¥' : '$';
+        const raw = Number(usdAmount) || 0;
+        const val = isCny ? raw * TA_USD_TO_CNY : raw;
+        if (!Number.isFinite(val) || val <= 0) return `${sym}0.00`;
+        if (val < 0.01) return `${sym}${val.toFixed(4)}`;
+        if (compact && val >= 1000) return `${sym}${(val / 1000).toFixed(2)}k`;
+        if (val >= 100) return `${sym}${val.toFixed(1)}`;
+        return `${sym}${val.toFixed(2)}`;
       }
 
       function taFormatCompact(tokens) {
@@ -7996,7 +8777,12 @@
           respTok: 0,
           total: 0,
           weighted: 0,
-          billable: 0
+          billable: 0,
+          costUsd: 0,
+          cacheSavedUsd: 0,
+          inUsd: 0,
+          cacheUsd: 0,
+          outUsd: 0
         };
       }
 
@@ -8010,6 +8796,20 @@
         acc.total += f.total || 0;
         acc.weighted += f.weighted || 0;
         acc.billable += f.billable || 0;
+        const est = Number.isFinite(f?.costUsd)
+          ? {
+              costUsd: f.costUsd,
+              cacheSavedUsd: Number(f.cacheSavedUsd) || 0,
+              inUsd: Number(f.inUsd) || 0,
+              cacheUsd: Number(f.cacheUsd) || 0,
+              outUsd: Number(f.outUsd) || 0
+            }
+          : taEstimateFactCost(f);
+        acc.costUsd += est.costUsd;
+        acc.cacheSavedUsd += est.cacheSavedUsd;
+        acc.inUsd += est.inUsd;
+        acc.cacheUsd += est.cacheUsd;
+        acc.outUsd += est.outUsd;
       }
 
       function taBuildHeatmapGrid(dailyMap, { weeks = 26, nowSec, metric = 'weighted', rangeDays = 30, selectedDate = null, rangeBounds = undefined } = {}) {
@@ -8045,6 +8845,8 @@
             total: rec?.total || 0,
             weighted: rec?.weighted || 0,
             billable: rec?.billable || 0,
+            costUsd: rec?.costUsd || 0,
+            cacheSavedUsd: rec?.cacheSavedUsd || 0,
             topProject: rec?.topProject || '',
             inRange: taIsDateInRange(date, rangeDays, effectiveSec, bounds),
             selected: selectedDate === date,
@@ -8351,7 +9153,9 @@
             respTok: p.respTok,
             total: p.total,
             weighted: p.weighted,
-            billable: p.billable
+            billable: p.billable,
+            costUsd: p.costUsd || 0,
+            cacheSavedUsd: p.cacheSavedUsd || 0
           }))
           .sort((a, b) => taGetMetricVal(b, metric) - taGetMetricVal(a, metric));
 
@@ -8366,6 +9170,13 @@
           projectsSummary
         };
       }
+      window.__ag_ta_test = {
+        taResolveModelPricing,
+        taEstimateFactCost,
+        taComputeViewModel,
+        taFormatCurrency,
+        taCreateDefaultState
+      };
       /* TOKEN_ANALYTICS_LOGIC_END */
 
       const esc = (s) =>
@@ -8742,6 +9553,7 @@
 
         <div id="ag-ta-status-banner" class="ag-ta-banner" hidden></div>
 
+        <div id="ag-ta-cost-bar" class="ag-ta-card ag-ta-cost-bar" data-ag-token-ui="1"></div>
         <div id="ag-ta-kpi-grid" class="ag-ta-kpis"></div>
 
         <section class="ag-ta-card">
@@ -9418,6 +10230,56 @@
             `</div>`;
         }
 
+        const costBar = panel.querySelector('#ag-ta-cost-bar');
+        if (costBar) {
+          const cur = uiState.costCurrency === 'CNY' ? 'CNY' : 'USD';
+          const altCur = cur === 'CNY' ? 'USD' : 'CNY';
+          const primaryStr = taFormatCurrency(kpi.costUsd || 0, cur);
+          const altStr = taFormatCurrency(kpi.costUsd || 0, altCur);
+          const inCostStr = taFormatCurrency(kpi.inUsd || 0, cur);
+          const cacheCostStr = taFormatCurrency(kpi.cacheUsd || 0, cur);
+          const outCostStr = taFormatCurrency(kpi.outUsd || 0, cur);
+          const savedStr = taFormatCurrency(kpi.cacheSavedUsd || 0, cur);
+          costBar.innerHTML =
+            `<div class="ag-ta-cost-left">` +
+            `  <div class="ag-ta-cost-head">` +
+            `    <span class="ag-ta-kpi-lbl">${en ? 'API Reference Cost' : 'API 参考成本估算'}</span>` +
+            `    <div class="ag-ta-seg" data-ag-ta-cur-sw="1">` +
+            `      <button type="button" class="ag-ta-seg-btn ${cur === 'USD' ? 'active' : ''}" data-ta-cur="USD">USD $</button>` +
+            `      <button type="button" class="ag-ta-seg-btn ${cur === 'CNY' ? 'active' : ''}" data-ta-cur="CNY">CNY ¥</button>` +
+            `    </div>` +
+            `  </div>` +
+            `  <div class="ag-ta-cost-main">` +
+            `    <span class="ag-ta-cost-primary ag-ta-mono">${esc(primaryStr)}</span>` +
+            `    <span class="ag-ta-cost-sec ag-ta-mono">≈ ${esc(altStr)}</span>` +
+            `  </div>` +
+            `</div>` +
+            `<div class="ag-ta-cost-right">` +
+            `  <div class="ag-ta-cost-pills ag-ta-mono">` +
+            `    <span class="ag-ta-cost-pill">${en ? `In ${inCostStr}` : `新输入 ${inCostStr}`}</span>` +
+            `    <span class="ag-ta-cost-pill">${en ? `Cache ${cacheCostStr}` : `缓存读 ${cacheCostStr}`}</span>` +
+            `    <span class="ag-ta-cost-pill">${en ? `Out ${outCostStr}` : `输出 ${outCostStr}`}</span>` +
+            `    <span class="ag-ta-cost-saved">${en ? `Cache Saved ${savedStr}` : `缓存已省 ${savedStr}`}</span>` +
+            `  </div>` +
+            `  <div class="ag-ta-cost-note">${
+              en
+                ? 'Estimated via public API list prices (1 USD ≈ ¥7.25); actual Antigravity billing uses credit pools.'
+                : '按公开 API 定价估算（1 USD ≈ ¥7.25）；实际 Antigravity 配额按积分池结算，仅供参考。'
+            }</div>` +
+            `</div>`;
+          costBar.querySelectorAll('[data-ta-cur]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const nextCur = btn.getAttribute('data-ta-cur') === 'CNY' ? 'CNY' : 'USD';
+              if (uiState.costCurrency === nextCur) return;
+              uiState.costCurrency = nextCur;
+              try {
+                if (typeof localStorage !== 'undefined') localStorage.setItem('ag-ta-currency', nextCur);
+              } catch {}
+              renderPanel();
+            });
+          });
+        }
+
         const monthsBar = panel.querySelector('#ag-ta-hm-months');
         const gridEl = panel.querySelector('#ag-ta-hm-grid');
         if (monthsBar && gridEl) {
@@ -9560,6 +10422,7 @@
                   `      <div class="ag-ta-row-name">` +
                   `        <span title="${esc(rowHoverTip)}">${esc(rowTitleText)}</span>` +
                   `      </div>` +
+                  `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-row-cost">${esc(taFormatCurrency(m.costUsd || 0, uiState.costCurrency || 'USD'))}</span>` +
                   `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-num-muted ag-ta-row-calls">${en ? m.calls : `${m.calls}次`}</span>` +
                   `    </div>` +
                   `    <div class="ag-ta-row-nums ${isModelGroup ? 'ag-ta-row-nums--model' : 'ag-ta-row-nums--pool'}">` +
@@ -11625,7 +12488,7 @@
     window.__ag_v10_last_custom_js_hash = jsHash || '';
 
     const payloadArgs = [
-      String(PATCH_VERSION || '20261201-v1.4'),
+      String(PATCH_VERSION || '20261201-v1.5'),
       Object.assign({}, boot.config || {}, {
         preset: window.__ag_runtime_light_preset || DEFAULT_PRESET,
         darkPreset: window.__ag_runtime_dark_preset || DEFAULT_DARK_PRESET,
@@ -11779,6 +12642,18 @@
         if (nextBundle.config && typeof nextBundle.config === 'object') {
           boot.config = Object.assign({}, boot.config || {}, nextBundle.config, { modules: MODULES });
         }
+        if (typeof nextBundle.rehydrateEnabled === 'boolean') {
+          boot.rehydrateEnabled = nextBundle.rehydrateEnabled;
+        }
+        if (typeof nextBundle.nextPromptHasApiKey === 'boolean') {
+          boot.nextPromptHasApiKey = nextBundle.nextPromptHasApiKey;
+        }
+        if (typeof nextBundle.nextPromptModel === 'string' && nextBundle.nextPromptModel) {
+          boot.nextPromptModel = nextBundle.nextPromptModel;
+        }
+        if (MODULES.nextPrompt === false && typeof window.__ag_set_next_prompt_enabled === 'function') {
+          window.__ag_set_next_prompt_enabled(false, false);
+        }
         THEME_VARS = nextBundle.themeVars && typeof nextBundle.themeVars === 'object' ? nextBundle.themeVars : {};
         DARK_THEME_VARS = nextBundle.darkThemeVars && typeof nextBundle.darkThemeVars === 'object' ? nextBundle.darkThemeVars : {};
         applyThemeVars(THEME_VARS, DARK_THEME_VARS);
@@ -11786,6 +12661,11 @@
         applyUserCustomCss(CUSTOM_CSS_TEXT);
         syncChuanbanPreset();
         applyV10FontOverrideStyle(readV10FontPrefs());
+        if (typeof window.__ag_sync_font_rows_fn === 'function') {
+          try {
+            window.__ag_sync_font_rows_fn();
+          } catch (e) {}
+        }
 
         if (nextBundle.i18nOverride && typeof nextBundle.i18nOverride === 'object') {
           rebuildUserI18nOverride(nextBundle.i18nOverride);

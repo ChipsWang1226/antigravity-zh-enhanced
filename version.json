@@ -1,7 +1,7 @@
 {
-  "version": "1.4",
-  "display": "v1.4",
-  "buildId": "20261201-v1.4",
+  "version": "1.5",
+  "display": "v1.5",
+  "buildId": "20261201-v1.5",
   "step": "0.1",
   "rule": "每代迭代递增 +0.1（原 V1–V9 对应 v0.1–v0.9，V10 对应 v1.0，V10.1 对应 v1.1，V10.2 对应 v1.2，每代稳步递增）",
   "history": [
@@ -34,6 +34,11 @@
       "version": "v1.4",
       "legacy": "V10.4",
       "summary": "修复 macOS 重签补丁下右上角「重启以更新」按钮闪现后消失且无法更新的问题（patch_backend 接管 macOS Ad-hoc 更新桥接：阻止 Squirrel.Mac 误报 cdhash 校验失败，点击重启更新时强制校验 Google LLC 官方 Developer ID 签名后原子替换并重启）"
+    },
+    {
+      "version": "v1.5",
+      "legacy": "V10.5",
+      "summary": "新增三大增强功能：长对话压缩后防失忆 PreInvocation Hook（rehydrate）、Token 统计面板 API 预估费用参考与缓存节省金额、以及输入框下一句提示词预测（零消耗本地上下文引擎 + 可选官方 Gemini API，Tab 仅填不发）与外观设置一键开关"
     }
   ]
 }

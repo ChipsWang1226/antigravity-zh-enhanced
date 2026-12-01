@@ -68,6 +68,8 @@ let __openEditorCalls = [];
 let __openBrowserCalls = [];
 let __uiLangIpcCalls = [];
 let __taQueryCalls = [];
+let __npPredictCalls = [];
+let __rehydrateToggleCalls = [];
 let __mainWorldExecCount = 0;
 let __ipcListeners = Object.create(null);
 function __emitIpc(ch, payload) {
@@ -96,12 +98,16 @@ const __userBundleMock = {
     customCss: true,
     customJs: true,
     quotaBar: true,
+    nextPrompt: true,
     googleFonts: false,
     coldBootHealer: false,
     cdpAutoRelaunch: false
   },
   themeVars: {},
   darkThemeVars: {},
+  rehydrateEnabled: true,
+  nextPromptHasApiKey: false,
+  nextPromptModel: 'gemini-2.5-flash',
   customCss: '/* __AG_PLUGIN_QUOTA_BAR_START__ */\n.ag-qb-test{opacity:1;}\n/* __AG_PLUGIN_QUOTA_BAR_END__ */\n.ag-user-extra{color:red;}',
   customJs: 'window.__ag_test_main_runs = (window.__ag_test_main_runs || 0) + 1; ctx.onCleanup(function(){ window.__ag_test_main_cleaned = (window.__ag_test_main_cleaned || 0) + 1; });',
   customJsHash: 'hash-v1',
@@ -154,6 +160,14 @@ const electron_1 = {
       if (ch === 'v10:token-analytics:query') {
         __taQueryCalls.push(payload);
         return Promise.resolve({ ok: true, data: { version: 1, facts: [], dailySummary: [], projects: [], conversations: {} } });
+      }
+      if (ch === 'v10:next-prompt:predict') {
+        __npPredictCalls.push(payload);
+        return Promise.resolve({ ok: true, suggestion: '继续运行测试并验证结果', source: 'local', model: 'local' });
+      }
+      if (ch === 'v10:rehydrate:toggle') {
+        __rehydrateToggleCalls.push(Boolean(payload));
+        return Promise.resolve({ ok: true, enabled: Boolean(payload) });
       }
       return Promise.resolve();
     }
@@ -380,6 +394,29 @@ function makeEl(tag, text, opts = {}) {
       const idx = sibs.indexOf(this);
       return idx >= 0 && idx + 1 < sibs.length ? sibs[idx + 1] : null;
     },
+    get nextSibling() {
+      if (!this.parentElement) return null;
+      const sibs = this.parentElement.childNodes;
+      const idx = sibs.indexOf(this);
+      return idx >= 0 && idx + 1 < sibs.length ? sibs[idx + 1] : null;
+    },
+    focus: () => {
+      if (typeof document !== 'undefined') document.activeElement = el;
+    },
+    dispatchEvent: (ev) => {
+      const t = ev && ev.type ? String(ev.type) : '';
+      if (t && listeners[t]) {
+        for (const fn of listeners[t].slice()) {
+          try { fn(ev); } catch (e) {}
+        }
+      }
+      if (ev && ev.bubbles && t && __docListeners[t]) {
+        for (const fn of __docListeners[t].slice()) {
+          try { fn(ev); } catch (e) {}
+        }
+      }
+      return true;
+    },
     get id() { return attrs.id || ''; },
     set id(v) { attrs.id = v; el._hasId = !!v; if (v) __idRegistry.set(v, el); },
     get className() { return classes.join(' '); },
@@ -395,6 +432,14 @@ function makeEl(tag, text, opts = {}) {
     getBoundingClientRect: () => ({ width: 800, height: 600, top: 0, left: 0, right: 800, bottom: 600, x: 0, y: 0 }),
     getClientRects: () => [{ width: 800, height: 600, top: 0, left: 0, right: 800, bottom: 600 }],
     matches: sel => elMatches(el, sel),
+    contains: n => {
+      let cur = n;
+      while (cur) {
+        if (cur === el) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    },
     closest: sel => {
       let cur = el;
       while (cur) {
@@ -644,6 +689,7 @@ const root = makeEl('html', null, { children: [headEl, bodyEl] });
 
 const document = {
   readyState: 'complete',
+  activeElement: null,
   documentElement: root,
   head: headEl,
   body: bodyEl,
@@ -1035,6 +1081,191 @@ assertTrue(
 );
 window.__ag_set_ui_lang_fn('target', true);
 
+// --- 4.8 v1.5 Feature #6 (Token Analytics API Cost Estimation) ---
+assertTrue(
+  'v1.5 #ag-ui-widgets includes Token Analytics Cost Bar & Ghost Bar CSS',
+  uiWidgetsStyle.textContent.includes('.ag-ta-cost-bar') &&
+  uiWidgetsStyle.textContent.includes('.ag-ta-row-cost') &&
+  uiWidgetsStyle.textContent.includes('.ag-np-ghost')
+);
+const taApi = window.__ag_ta_test;
+assertTrue('v1.5 window.__ag_ta_test exposed', !!taApi && typeof taApi.taComputeViewModel === 'function');
+const carbonNov = taApi.taResolveModelPricing('Gemini 4 Carbon', '2026-11-30');
+const carbonDec = taApi.taResolveModelPricing('Gemini 4 Carbon', '2026-12-01');
+assertEq('v1.5 Carbon Nov 2026 inPerM', carbonNov.inPerM, 2.0);
+assertEq('v1.5 Carbon Dec 2026 inPerM', carbonDec.inPerM, 1.5);
+assertEq('v1.5 Hydrogen Orchestrator uses Hydrogen tier (before Orchestrator)', taApi.taResolveModelPricing('Gemini 4 Hydrogen (Orchestrator)').inPerM, 0.15);
+assertEq('v1.5 Neon Orchestrator uses Neon tier', taApi.taResolveModelPricing('Orchestrator (Neon)').inPerM, 0.3);
+const flashEst = taApi.taEstimateFactCost({
+  model: 'Gemini 3.8 Flash',
+  date: '2026-12-01',
+  inTok: 1000000,
+  cacheRead: 2000000,
+  outTok: 500000
+});
+assertTrue('v1.5 Gemini 3.8 Flash costUsd ≈ $1.61', Math.abs(flashEst.costUsd - 1.61) < 1e-6);
+assertTrue('v1.5 Gemini 3.8 Flash cacheSavedUsd ≈ $0.54', Math.abs(flashEst.cacheSavedUsd - 0.54) < 1e-6);
+assertEq('v1.5 Currency USD format', taApi.taFormatCurrency(1, 'USD'), '$1.00');
+assertEq('v1.5 Currency CNY format (1 USD = ¥7.25)', taApi.taFormatCurrency(1, 'CNY'), '¥7.25');
+
+const mockTaPayload = {
+  nowSec: Math.floor(Date.now() / 1000),
+  facts: [
+    {
+      cid: 'ta-c1',
+      date: new Date().toISOString().slice(0, 10),
+      model: 'Gemini 3.8 Flash',
+      pool: 'Gemini',
+      scenario: 'interactive',
+      calls: 2,
+      inTok: 1000000,
+      cacheRead: 2000000,
+      outTok: 500000,
+      thinkTok: 0,
+      respTok: 500000,
+      total: 3500000,
+      weighted: 2000000,
+      billable: 1500000
+    }
+  ],
+  conversations: {
+    'ta-c1': {
+      id: 'ta-c1',
+      rootId: 'ta-c1',
+      title: 'Cost Test Conv',
+      projectKey: 'proj1',
+      projectName: 'DemoProj',
+      source: 'local',
+      lastTs: Math.floor(Date.now() / 1000)
+    }
+  }
+};
+const taVm = taApi.taComputeViewModel(mockTaPayload, taApi.taCreateDefaultState());
+assertTrue('v1.5 ViewModel kpi.costUsd ≈ 1.61', Math.abs(taVm.kpi.costUsd - 1.61) < 1e-6);
+assertTrue('v1.5 ViewModel kpi.cacheSavedUsd ≈ 0.54', Math.abs(taVm.kpi.cacheSavedUsd - 0.54) < 1e-6);
+assertTrue('v1.5 ViewModel models[0].costUsd ≈ 1.61', Math.abs(taVm.models[0].costUsd - 1.61) < 1e-6);
+assertTrue('v1.5 ViewModel projectsSummary[0].costUsd ≈ 1.61', Math.abs(taVm.projectsSummary[0].costUsd - 1.61) < 1e-6);
+
+// --- 4.9 v1.5 Feature #12 (Next-Prompt Ghost Bar + 8 Safety Gates + Smart Enhancements Settings) ---
+const npApi = window.__ag_next_prompt_test;
+assertTrue('v1.5 window.__ag_next_prompt_test exposed', !!npApi && typeof npApi.renderNpGhostBar === 'function');
+const npEditor = makeEl('div', '', { attrs: { contenteditable: 'true' } });
+npEditor.textContent = '';
+const npFooter = makeEl('div', null, { classes: ['agy-composer-footer'], children: [makeEl('div', 'L'), makeEl('div', 'R')] });
+const npBox = makeEl('div', null, {
+  id: 'antigravity.agentSidePanelInputBox',
+  children: [npEditor, npFooter]
+});
+bodyEl.appendChild(npBox);
+npEditor.focus();
+
+assertEq('v1.5 Gate open on empty composer', npApi.checkNpSafetyGates(npBox, testCid).ok, true);
+npEditor.textContent = 'existing draft';
+assertEq('v1.5 Gate blocks non-empty draft', npApi.checkNpSafetyGates(npBox, testCid).reason, 'non-empty-draft');
+npEditor.textContent = '';
+
+const cancelBtn = makeEl('button', 'Stop', { attrs: { 'data-testid': 'input-cancel-button' } });
+npBox.appendChild(cancelBtn);
+assertEq('v1.5 Gate blocks while generating', npApi.checkNpSafetyGates(npBox, testCid).reason, 'running');
+cancelBtn.remove();
+
+const convView = makeEl('div', null, {
+  attrs: { 'data-testid': 'conversation-view' },
+  children: [makeEl('button', 'Approve', { attrs: { 'data-testid': 'tool-approval-btn' } })]
+});
+bodyEl.appendChild(convView);
+assertEq('v1.5 Gate blocks pending approval', npApi.checkNpSafetyGates(npBox, testCid).reason, 'approval-pending');
+convView.remove();
+
+const openListbox = makeEl('div', null, { role: 'listbox' });
+npBox.appendChild(openListbox);
+assertEq('v1.5 Gate blocks open mention/slash menu', npApi.checkNpSafetyGates(npBox, testCid).reason, 'menu-open');
+openListbox.remove();
+
+const ghostEl = npApi.renderNpGhostBar(npBox, testCid, 'turn-1', '继续运行 test_suite 验证结果', 'local');
+assertTrue('v1.5 Ghost bar mounted inside composer before .agy-composer-footer', !!ghostEl && ghostEl.parentElement === npBox && npBox.childNodes.indexOf(ghostEl) < npBox.childNodes.indexOf(npFooter));
+assertTrue('v1.5 Ghost bar carries i18n exemption attributes', ghostEl.getAttribute('data-ag-next-prompt-ui') === '1' && ghostEl.getAttribute('data-ag-enhance-ui') === '1');
+assertEq('v1.5 Ghost bar badge shows 本地', ghostEl.querySelector('[data-ag-np-badge="1"]').textContent, '本地');
+
+const enGhostEl = npApi.renderNpGhostBar(npBox, testCid, 'turn-en', 'Settings', 'gemini-api');
+assertEq('v1.5 Ghost bar Gemini badge', enGhostEl.querySelector('[data-ag-np-badge="1"]').textContent, 'Gemini');
+assertEq('v1.5 Ghost bar immune to i18n (text Settings preserved)', enGhostEl.querySelector('[data-ag-np-text="1"]').textContent, 'Settings');
+
+let tabPrevented = false;
+document.dispatchEvent({
+  type: 'keydown',
+  key: 'Tab',
+  target: npEditor,
+  preventDefault() { tabPrevented = true; },
+  stopPropagation() {}
+});
+assertTrue('v1.5 Tab prevents default & inserts suggestion without submitting', tabPrevented && npEditor.textContent === 'Settings' && npApi.npState.visible === false);
+assertEq('v1.5 Tab fill records turn dismissal', npApi.npDismissedByCid.get(testCid), 'turn-en');
+
+npEditor.textContent = '';
+npApi.renderNpGhostBar(npBox, testCid, 'turn-2', '帮我排查报错', 'local');
+assertEq('v1.5 Ghost bar visible before Esc', npApi.npState.visible, true);
+document.dispatchEvent({ type: 'keydown', key: 'Escape', target: npEditor, preventDefault() {}, stopPropagation() {} });
+assertEq('v1.5 Esc dismisses ghost bar', npApi.npState.visible, false);
+assertEq('v1.5 Esc records dismissed turn-2', npApi.npDismissedByCid.get(testCid), 'turn-2');
+
+// Mock Smart Enhancements Appearance card sync test + toggle persistence
+const enhSectionMock = makeEl('div', null, {
+  attrs: { 'data-ag-enhance-section': '1', 'data-ag-enhance-ui': '1' },
+  children: [
+    makeEl('span', 'Init', { attrs: { 'data-ag-enhance-section-title': '1' } }),
+    makeEl('span', 'InitSub', { attrs: { 'data-ag-enhance-section-sub': '1' } })
+  ]
+});
+const rehRowMock = makeEl('div', null, {
+  attrs: { 'data-ag-rehydrate-row': '1', 'data-ag-enhance-ui': '1' },
+  children: [
+    makeEl('span', 'R', { attrs: { 'data-ag-rehydrate-label': '1' } }),
+    makeEl('span', 'RS', { attrs: { 'data-ag-rehydrate-sub': '1' } }),
+    makeEl('button', 'On', { attrs: { 'data-ag-rehydrate-val': 'on' } }),
+    makeEl('button', 'Off', { attrs: { 'data-ag-rehydrate-val': 'off' } })
+  ]
+});
+const npRowMock = makeEl('div', null, {
+  attrs: { 'data-ag-next-prompt-row': '1', 'data-ag-enhance-ui': '1' },
+  children: [
+    makeEl('span', 'N', { attrs: { 'data-ag-np-label': '1' } }),
+    makeEl('span', 'NS', { attrs: { 'data-ag-np-sub': '1' } }),
+    makeEl('button', 'On', { attrs: { 'data-ag-np-val': 'on' } }),
+    makeEl('button', 'Off', { attrs: { 'data-ag-np-val': 'off' } })
+  ]
+});
+bodyEl.appendChild(enhSectionMock);
+bodyEl.appendChild(rehRowMock);
+bodyEl.appendChild(npRowMock);
+window.__ag_sync_font_rows_fn();
+assertEq('v1.5 Smart Enhancements header translated in ZH', enhSectionMock.querySelector('[data-ag-enhance-section-title="1"]').textContent, '智能增强工具');
+window.__ag_set_ui_lang_fn('en', false);
+window.__ag_sync_font_rows_fn();
+assertEq('v1.5 Smart Enhancements header switches to EN', enhSectionMock.querySelector('[data-ag-enhance-section-title="1"]').textContent, 'Smart Enhancements');
+window.__ag_set_ui_lang_fn('target', false);
+window.__ag_sync_font_rows_fn();
+
+window.__ag_set_next_prompt_enabled(false, true);
+assertEq('v1.5 Next-prompt toggle Off saved to localStorage', localStorage.getItem('ag-patch-next-prompt'), 'off');
+assertEq('v1.5 Next-prompt toggle Off persisted to Electron IPC storage', __memDiskStorage['ag.patch.nextPromptEnabled'], 'off');
+assertEq('v1.5 Gate respects disabled toggle', npApi.checkNpSafetyGates(npBox, testCid).reason, 'disabled');
+window.__ag_set_next_prompt_enabled(true, true);
+assertEq('v1.5 Next-prompt toggle On restored', localStorage.getItem('ag-patch-next-prompt'), 'on');
+
+enhSectionMock.remove();
+rehRowMock.remove();
+npRowMock.remove();
+if (ghostEl && ghostEl.remove) ghostEl.remove();
+npBox.remove();
+
+window.__agPredictNextPrompt(JSON.stringify({ cascadeId: testCid, turnSig: 'async-1', lang: 'zh-CN' })).then((res) => {
+  if (!res || !res.ok || res.suggestion !== '继续运行测试并验证结果') {
+    throw new Error('v1.5 async __agPredictNextPrompt failed');
+  }
+  console.log('NEXT_PROMPT_IPC_ASYNC_OK');
+});
+
 // --- 5. TanStack Router Deadlock Healer ---
 const savedBodyChildren = bodyEl.childNodes.slice();
 bodyEl.childNodes = bodyEl.childNodes.filter(c => c !== settingsDialog && c !== quotaPopup);
@@ -1085,10 +1316,13 @@ __memDiskStorage['ag.patch.lightPreset'] = 'morandi';
 __memDiskStorage['ag.patch.darkPreset'] = 'claude-warm';
 __memDiskStorage['ag.patch.uiLang'] = 'en';
 __memDiskStorage['ag.patch.fontPrefs'] = JSON.stringify({ ui: 'pingfang', chat: 'songti', input: 'default', code: 'menlo-pingfang', chatSize: '16px' });
+__memDiskStorage['ag.patch.nextPromptEnabled'] = 'off';
 __runV10BootAgain();
 assertEq('Simulated restart restored light preset from IPC', document.documentElement.getAttribute('data-ag-preset'), 'morandi');
 assertEq('Simulated restart restored dark preset from IPC', document.documentElement.getAttribute('data-ag-dark-preset'), 'claude-warm');
 assertEq('Simulated restart restored uiLang=en from IPC', document.documentElement.getAttribute('data-ag-lang'), 'en');
+assertEq('Simulated restart restored nextPromptEnabled=off from IPC', localStorage.getItem('ag-patch-next-prompt'), 'off');
+assertEq('Simulated restart disabled nextPrompt predictor', window.__ag_next_prompt_test.readNextPromptEnabled(), false);
 assertEq('Simulated restart kept text in EN', settingsBrowser.childNodes[0].textContent, 'Browser');
 const restoredFontStyle = document.getElementById('ag-v10-font-override');
 assertTrue(
@@ -1202,8 +1436,18 @@ function _pbTextDecoder() {}
 _pbTextDecoder.prototype.decode = () => '';
 const _pbBuffer = { from: () => ({ toString: () => '' }), allocUnsafe: () => ({}) };
 const _pbDialogs = [];
+const _pbMemFiles = {
+  '/tmp/mockhome/.gemini/config/hooks.json': JSON.stringify({ 'my-custom-lint': { enabled: true } })
+};
 const _pbReqMap = {
-  'node:fs': { existsSync: () => false, mkdirSync: () => {}, readFileSync: () => '', statSync: () => null },
+  'node:fs': {
+    existsSync: (p) => Object.prototype.hasOwnProperty.call(_pbMemFiles, p),
+    mkdirSync: () => {},
+    readFileSync: (p) => _pbMemFiles[p] || '',
+    writeFileSync: (p, data) => { _pbMemFiles[p] = String(data); },
+    renameSync: (a, b) => { _pbMemFiles[b] = _pbMemFiles[a]; delete _pbMemFiles[a]; },
+    statSync: () => null
+  },
   'node:path': { join: (...a) => a.filter(Boolean).join('/'), resolve: (...a) => a[0], dirname: (p) => p.split('/').slice(0,-1).join('/'), basename: (p) => p.split('/').pop(), extname: () => '' },
   'node:os': { homedir: () => '/tmp/mockhome', tmpdir: () => '/tmp', platform: () => 'darwin' },
   'node:crypto': { createHash: () => ({ update: () => ({ digest: () => 'abc' }) }) },
@@ -1261,6 +1505,77 @@ if (_pbDialogs.length !== 1 || _pbDialogs[0].type !== 'error') {
   throw new Error('missing zip should display error dialog cleanly');
 }
 print('MAC_UPDATER_LOCK_OK');
+
+// v1.5 Feature #5 & #12 Backend Helper Tests
+const redOut = _pbTest.redactPredictionText('Bearer abcdefghijklmno123 AIzaSyDummyKey12345678901234 sk-proj-abcdef123456 user@example.com');
+if (redOut.includes('abcdef') || redOut.includes('AIza') || redOut.includes('sk-proj') || redOut.includes('user@example.com')) {
+  throw new Error('redactPredictionText leaked secret/email: ' + redOut);
+}
+const chk = _pbTest.parseTaskChecklistMd('- [x] Done step\\n- [/] Current step\\n- [ ] Pending item');
+if (chk.completed[0] !== 'Done step' || chk.inProgress[0] !== 'Current step' || chk.pending[0] !== 'Pending item') {
+  throw new Error('parseTaskChecklistMd failed');
+}
+if (_pbTest.sanitizeNextPromptSuggestion('NO_SUGGESTION', chk) !== '') throw new Error('NO_SUGGESTION must abtain');
+if (_pbTest.sanitizeNextPromptSuggestion('继续。', chk) !== '') throw new Error('filler must be rejected');
+if (_pbTest.sanitizeNextPromptSuggestion('Done step', chk) !== '') throw new Error('completed [x] must be deduped');
+if (_pbTest.sanitizeNextPromptSuggestion('1. `Run pytest`', chk) !== 'Run pytest') throw new Error('sanitize strip failed');
+
+const sPending = _pbTest.predictNextPromptLocal({
+  lastUserText: '帮我检查问题',
+  lastAssistantText: '已完成诊断',
+  lastTurnStatus: 'DONE',
+  recentToolError: '',
+  isBackgroundTurn: false,
+  taskChecklist: { completed: [], inProgress: [], pending: ['Update README.md'] },
+  language: 'zh-CN'
+});
+if (sPending !== '继续完成：Update README.md') throw new Error('local pending suggestion mismatch: ' + sPending);
+
+const sZhOffer = _pbTest.predictNextPromptLocal({
+  lastUserText: '写好了吗',
+  lastAssistantText: '改好了，需要我帮你运行全量测试吗？',
+  lastTurnStatus: 'DONE',
+  recentToolError: '',
+  isBackgroundTurn: false,
+  taskChecklist: { completed: [], inProgress: [], pending: [] },
+  language: 'zh-CN'
+});
+if (sZhOffer !== '好的，帮我运行全量测试') throw new Error('local zh offer mismatch: ' + sZhOffer);
+
+const sEnOffer = _pbTest.predictNextPromptLocal({
+  lastUserText: 'Are changes done?',
+  lastAssistantText: 'All edited. Would you like me to run the test suite?',
+  lastTurnStatus: 'DONE',
+  recentToolError: '',
+  isBackgroundTurn: false,
+  taskChecklist: { completed: [], inProgress: [], pending: [] },
+  language: 'en'
+});
+if (sEnOffer !== 'Yes, please run the test suite') throw new Error('local en offer mismatch: ' + sEnOffer);
+
+const sChoice = _pbTest.predictNextPromptLocal({
+  lastUserText: '怎么改',
+  lastAssistantText: '你更倾向方案 A 还是方案 B？',
+  lastTurnStatus: 'DONE',
+  recentToolError: '',
+  isBackgroundTurn: false,
+  taskChecklist: { completed: [], inProgress: [], pending: ['ignored when choice open'] },
+  language: 'zh-CN'
+});
+if (sChoice !== '') throw new Error('open A/B choice must abstain, got: ' + sChoice);
+
+const tOff = _pbTest.setRehydrateHookEnabled(false);
+const hooksJsonAfterOff = JSON.parse(_pbMemFiles['/tmp/mockhome/.gemini/config/hooks.json']);
+if (!tOff.ok || hooksJsonAfterOff['ag-post-compact-rehydrate'].enabled !== false || !hooksJsonAfterOff['my-custom-lint']?.enabled) {
+  throw new Error('setRehydrateHookEnabled(false) failed');
+}
+const tOn = _pbTest.setRehydrateHookEnabled(true);
+const hooksJsonAfterOn = JSON.parse(_pbMemFiles['/tmp/mockhome/.gemini/config/hooks.json']);
+if (!tOn.ok || hooksJsonAfterOn['ag-post-compact-rehydrate'].enabled !== true) {
+  throw new Error('setRehydrateHookEnabled(true) failed');
+}
+print('NEXT_PROMPT_BACKEND_OK');
+
 print('__SH_START__');
 print(_pbTest.buildMacPostQuitUpdateScript());
 print('__SH_END__');
@@ -1271,10 +1586,11 @@ print('__SH_END__');
         tmp_pb_path = tf_pb.name
     try:
         res_pb = subprocess.run([JSC_PATH, tmp_pb_path], capture_output=True, text=True)
-        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout:
-            print("❌ patch_backend.js macOS 更新桥接 JSC 校验失败:\n", res_pb.stdout, "\n", res_pb.stderr)
+        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout or "NEXT_PROMPT_BACKEND_OK" not in res_pb.stdout:
+            print("❌ patch_backend.js macOS 更新桥接 / v1.5 后端 JSC 校验失败:\n", res_pb.stdout, "\n", res_pb.stderr)
             sys.exit(1)
         print("MAC_UPDATER_LOCK_OK")
+        print("NEXT_PROMPT_BACKEND_OK")
         sh_start = res_pb.stdout.find("__SH_START__\n")
         sh_end = res_pb.stdout.find("\n__SH_END__")
         if sh_start == -1 or sh_end == -1:
@@ -1294,6 +1610,78 @@ print('__SH_END__');
             os.unlink(tmp_sh_path)
     finally:
         os.unlink(tmp_pb_path)
+
+    # Feature #5: Post-Compaction Context Rehydration Hook Subprocess Verification
+    rehydrate_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "rehydrate_after_compact.py")
+    assert os.path.isfile(rehydrate_script), f"缺少 {rehydrate_script}"
+    with tempfile.TemporaryDirectory() as tmp_rh_dir:
+        conv_dir = os.path.join(tmp_rh_dir, "conv1")
+        logs_dir = os.path.join(conv_dir, ".system_generated", "logs")
+        os.makedirs(logs_dir, exist_ok=True)
+        t_path = os.path.join(logs_dir, "transcript.jsonl")
+        f_path = os.path.join(logs_dir, "transcript_full.jsonl")
+        task_path = os.path.join(conv_dir, "task.md")
+        with open(task_path, "w", encoding="utf-8") as f:
+            f.write("- [x] Done task\n- [/] Active AIzaSySecretKey1234567890123456\n- [ ] Verify hook\n\n```python\nprint(1)\n")
+
+        def run_rh(payload_dict):
+            r = subprocess.run(
+                ["/usr/bin/python3", "-B", rehydrate_script],
+                input=json.dumps(payload_dict),
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            assert r.returncode == 0, f"rehydrate_after_compact 失败: {r.stderr}"
+            return json.loads(r.stdout.strip())
+
+        base_lines = [
+            json.dumps({"step_index": 0, "type": "USER_INPUT", "content": "<USER_REQUEST>Build v1.5 Bearer secret_tok_987654321</USER_REQUEST>"}),
+            json.dumps({
+                "step_index": 1,
+                "type": "PLANNER_RESPONSE",
+                "content": "Editing files\n```python\nprint(1)",
+                "tool_calls": [
+                    {"name": "default_api:edit_file", "args": {"Path": "/tmp/app.py"}},
+                    {"name": "default_api:read_file", "args": {"Path": "/tmp/.env"}},
+                ],
+            }),
+        ]
+        with open(t_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(base_lines) + "\n")
+        with open(f_path, "w", encoding="utf-8") as f:
+            f.write("\n".join(base_lines) + "\n")
+
+        out_no_cp = run_rh({"conversationId": "conv1", "transcriptPath": t_path})
+        assert out_no_cp == {}, f"无 CHECKPOINT 时应返回 {{}}，实得 {out_no_cp}"
+
+        cp_line = json.dumps({"step_index": 2, "type": "CHECKPOINT", "created_at": "2026-12-01T22:00:00Z"})
+        post_line = json.dumps({"step_index": 3, "type": "USER_INPUT", "content": "<USER_REQUEST>After compact</USER_REQUEST>"})
+        with open(t_path, "a", encoding="utf-8") as f:
+            f.write(cp_line + "\n" + post_line + "\n")
+        with open(f_path, "a", encoding="utf-8") as f:
+            f.write(cp_line + "\n" + post_line + "\n")
+
+        out_cp = run_rh({"conversationId": "conv1", "transcriptPath": t_path})
+        injected = out_cp.get("injectSteps", [{}])[0].get("systemMessage", {}).get("systemMessage", "")
+        assert "[Post-Compaction Context Rehydration | cp=2:" in injected, f"缺少 rehydration header: {out_cp}"
+        assert "/tmp/app.py" in injected and "/tmp/.env" not in injected, "文件路径过滤失败"
+        assert "secret_tok_987654321" not in injected and "AIzaSySecretKey" not in injected, "敏感凭据脱敏失败"
+        assert injected.rstrip().endswith("```"), "未闭合代码块补全失败"
+
+        out_dup = run_rh({"conversationId": "conv1", "transcriptPath": t_path})
+        assert out_dup == {}, f"同一 CHECKPOINT 重复运行应去重返回 {{}}，实得 {out_dup}"
+
+        # Cold-start guard check (cp=2, max_step=25 -> gap > 16)
+        cold_dir = os.path.join(tmp_rh_dir, "coldconv", ".system_generated", "logs")
+        os.makedirs(cold_dir, exist_ok=True)
+        cold_t = os.path.join(cold_dir, "transcript.jsonl")
+        with open(cold_t, "w", encoding="utf-8") as f:
+            f.write(json.dumps({"step_index": 2, "type": "CHECKPOINT", "created_at": "2026-12-01T10:00:00Z"}) + "\n")
+            f.write(json.dumps({"step_index": 25, "type": "USER_INPUT", "content": "<USER_REQUEST>Much later</USER_REQUEST>"}) + "\n")
+        out_cold = run_rh({"conversationId": "coldconv", "transcriptPath": cold_t})
+        assert out_cold == {}, f"冷启动旧 CHECKPOINT 守卫应返回 {{}}，实得 {out_cold}"
+    print("REHYDRATE_HOOK_TEST_OK")
 
     compiled_js = antigravity_patcher.generate_injection_script()
     full_test_js = build_test_js(compiled_js)

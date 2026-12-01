@@ -56,6 +56,9 @@ LEGACY_USER_DIR = os.path.expanduser("~/.gemini/antigravity/v10_user")
 CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/patch_cache")
 LEGACY_CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/v10_cache")
 FONTS_DIR = os.path.expanduser("~/Library/Fonts")
+HOOKS_CONFIG_PATH = os.path.expanduser("~/.gemini/config/hooks.json")
+REHYDRATE_HOOK_KEY = "ag-post-compact-rehydrate"
+REHYDRATE_SRC_PATH = os.path.join(ASSETS_DIR, "rehydrate_after_compact.py")
 IDE_ARGV_PATH = os.path.expanduser("~/.antigravity-ide/argv.json")
 JSC_PATH = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
 
@@ -236,6 +239,47 @@ def harden_quota_bar_js(qb_js: str) -> str:
     return out
 
 
+def ensure_rehydrate_hook() -> None:
+    """部署并注册压缩后防失忆 PreInvocation Hook (~/.gemini/config/hooks.json)。"""
+    if not os.path.isfile(REHYDRATE_SRC_PATH):
+        raise FileNotFoundError(f"缺少 Hook 脚本资源: {REHYDRATE_SRC_PATH}")
+
+    os.makedirs(USER_DIR, exist_ok=True)
+    dst_script = os.path.join(USER_DIR, "rehydrate_after_compact.py")
+    with open(REHYDRATE_SRC_PATH, "r", encoding="utf-8") as f:
+        script_text = f.read()
+    atomic_write_text(dst_script, script_text)
+    os.chmod(dst_script, 0o755)
+
+    os.makedirs(os.path.dirname(HOOKS_CONFIG_PATH), exist_ok=True)
+    cfg = {}
+    if os.path.exists(HOOKS_CONFIG_PATH):
+        with open(HOOKS_CONFIG_PATH, "r", encoding="utf-8") as f:
+            raw = f.read()
+        if raw.strip():
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise RuntimeError(f"{HOOKS_CONFIG_PATH} 顶层必须是 JSON 对象，已中止写入以防覆盖")
+            cfg = parsed
+
+    prev_entry = cfg.get(REHYDRATE_HOOK_KEY)
+    prev_enabled = True
+    if isinstance(prev_entry, dict) and isinstance(prev_entry.get("enabled"), bool):
+        prev_enabled = prev_entry["enabled"]
+
+    cfg[REHYDRATE_HOOK_KEY] = {
+        "enabled": prev_enabled,
+        "PreInvocation": [
+            {
+                "type": "command",
+                "command": f'/usr/bin/python3 "{dst_script}"',
+                "timeout": 10,
+            }
+        ],
+    }
+    atomic_write_text(HOOKS_CONFIG_PATH, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
+
+
 def ensure_user_dir(install_quota_bar: bool = True) -> None:
     """初始化 ~/.gemini/antigravity/patch_user/ 与配额条/个人定制层，并平滑迁移旧 v10_user 数据。"""
     os.makedirs(USER_DIR, exist_ok=True)
@@ -270,6 +314,11 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
                 "customCss": True,
                 "customJs": True,
                 "quotaBar": True,
+                "nextPrompt": True,
+            },
+            "nextPrompt": {
+                "model": "gemini-2.5-flash",
+                "geminiApiKey": "",
             },
             "themeVars": {},
             "darkThemeVars": {},
@@ -340,6 +389,7 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
 
     atomic_write_text(custom_css_path, existing_css)
     atomic_write_text(custom_js_path, existing_js)
+    ensure_rehydrate_hook()
 
     required_user_files = (cfg_path, override_path, custom_css_path, custom_js_path)
     if all(os.path.exists(p) for p in required_user_files):
@@ -728,13 +778,17 @@ def verify() -> bool:
                 "EQHXZ8M8AV",
                 "buildMacPostQuitUpdateScript",
                 "autoInstallOnAppQuit",
+                "v10:next-prompt:predict",
+                "predictNextPromptLocal",
+                "v10:rehydrate:toggle",
+                "setRehydrateHookEnabled",
             ]
             missing_pb = [m for m in pb_markers if m not in code]
             if missing_pb:
-                print(f"❌ 3b. dist/patch_backend.js 缺少 macOS 更新桥接标记: {missing_pb}")
+                print(f"❌ 3b. dist/patch_backend.js 缺少关键标记: {missing_pb}")
                 ok = False
             else:
-                print("✔ 3b. dist/patch_backend.js macOS 官方签名校验更新桥接: PASS")
+                print("✔ 3b. dist/patch_backend.js 更新桥接 / 预测与防失忆 IPC 标记: PASS")
 
         if fname == "preload.js":
             required_markers = [
@@ -759,6 +813,12 @@ def verify() -> bool:
                 "V9_DIGIT_REGEXES",
                 "storage:update-items",
                 "EXEMPT_LOWER_SET",
+                "taEstimateFactCost",
+                "ag-ta-cost-bar",
+                "v10:next-prompt:predict",
+                "ag-np-ghost",
+                "v10:rehydrate:toggle",
+                "ag-patch-next-prompt",
             ]
             for rm in required_markers:
                 if rm not in code:
@@ -849,6 +909,46 @@ def verify() -> bool:
             f"ℹ 4b. 可选扩展字体未全部安装 (Anthropic={ant_state}, Sarasa TTF x{sarasa_cnt})"
             " — 系统自带苹方 (PingFang SC) 与原版字体可直接使用，不影响补丁运行"
         )
+
+    dst_rehydrate = os.path.join(USER_DIR, "rehydrate_after_compact.py")
+    hook_ok = True
+    if not os.path.isfile(dst_rehydrate):
+        print(f"❌ 4c. 缺少压缩后防失忆 Hook 脚本: {dst_rehydrate}")
+        hook_ok = False
+    else:
+        with tempfile.TemporaryDirectory() as tmp_pyc_dir:
+            py_res = subprocess.run(
+                [
+                    "/usr/bin/python3",
+                    "-B",
+                    "-c",
+                    "import py_compile, sys; py_compile.compile(sys.argv[1], cfile=sys.argv[2], doraise=True)",
+                    dst_rehydrate,
+                    os.path.join(tmp_pyc_dir, "rehydrate.pyc"),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            if py_res.returncode != 0:
+                print(f"❌ 4c. rehydrate_after_compact.py 语法校验失败:\n{py_res.stderr}")
+                hook_ok = False
+    if not os.path.isfile(HOOKS_CONFIG_PATH):
+        print(f"❌ 4c. 缺少 {HOOKS_CONFIG_PATH}")
+        hook_ok = False
+    else:
+        try:
+            with open(HOOKS_CONFIG_PATH, "r", encoding="utf-8") as f:
+                h_cfg = json.load(f)
+            if not isinstance(h_cfg, dict) or REHYDRATE_HOOK_KEY not in h_cfg:
+                print(f"❌ 4c. {HOOKS_CONFIG_PATH} 未注册 {REHYDRATE_HOOK_KEY}")
+                hook_ok = False
+        except Exception as e:
+            print(f"❌ 4c. {HOOKS_CONFIG_PATH} JSON 读取失败: {e}")
+            hook_ok = False
+    if hook_ok:
+        print("✔ 4c. 压缩后防失忆 Hook 脚本 (Python 3.9 语法) 与 hooks.json 注册: PASS")
+    else:
+        ok = False
 
     cs_res = subprocess.run(["codesign", "-v", APP_PATH], capture_output=True, text=True)
     if cs_res.returncode == 0:
