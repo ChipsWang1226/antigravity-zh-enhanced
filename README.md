@@ -45,10 +45,9 @@
    - 保留精准混合模式译文为最高优先级，合入上游 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 Antigravity 2.33+ `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单汉化，同时自动拦截会破坏英文习惯与专业术语的词条。
 5. **`WeakMap` 无损双语秒切 & 5 套可选主题皮肤**：
    - 在「**系统设置 → 外观界面**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
-6. **原生客户端修复、官方更新自适应与 macOS 签名桥接**：
+6. **原生客户端修复与官方更新自适应**：
    - 内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、省略号（`…`/`...`）/弯撇号（`’`/`'`）/句尾标点智能归一化，以及 14 处 macOS 托盘菜单、退出确认、检查更新与系统菜单栏原生汉化。
-   - **macOS「重启以更新」自愈桥接（`v1.4`）**：补丁重签后的应用内置 `ad-hoc cdhash`，原生 Squirrel.Mac 会误判官方新版签名失败从而使右上角「重启以更新」按钮闪现后消失。`patch_backend.js` 会接管 macOS 更新桥接，保留按钮常驻；点击「重启以更新」时强制用 Google LLC 官方 Developer ID（Team ID `EQHXZ8M8AV`）严格校验完整签名后再原子替换并重启。
-   - 当 Antigravity 官方客户端通过上述流程更新覆盖 `app.asar` 后，重新运行 `python3 antigravity_patcher.py install` 会自动识别新版、同步刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
+   - 内置 macOS「重启以更新」签名校验桥接（修复补丁重签后更新按钮闪退问题，更新前强制校验 Google LLC 官方签名，详见 [`CHANGELOG.md`](CHANGELOG.md)）；官方客户端更新覆盖 `app.asar` 后，重跑 `install` 会自动刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
 
 ---
 
@@ -65,12 +64,12 @@
 
 ## 🚀 快速开始（安装 / 更新 / 校验 / 还原）
 
-### 方式一：直接交给 Antigravity 自动安装（最推荐，小白零门槛）
+### 方式一：直接交给 Antigravity（AI）自动安装 / 升级（最推荐，小白零门槛）
 
-如果你不熟悉终端命令，可以直接把本仓库链接发给 **Antigravity**，让它帮你全自动安装：
+如果你不熟悉终端命令，可以直接把本仓库链接发给 **Antigravity**，让它帮你全自动安装或升级到最新版：
 
 ```text
-请帮我下载并安装这个仓库里的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
 https://github.com/ChipsWang1226/antigravity-zh-enhanced
 ```
 

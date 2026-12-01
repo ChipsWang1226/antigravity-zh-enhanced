@@ -45,10 +45,9 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
    - High-precision hybrid localization with upstream Swarm workspace, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skill menus.
 5. **Lossless `WeakMap` Bilingual Toggle & 5 Built-in Themes**:
    - Instant zero-restart **`[ EN | 中文 ]`** switching under **Settings → Appearance**, plus 5 themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) and **Follow System** toggle (defaults to **Native** on fresh install).
-6. **Native Client Fixes, Auto-Update Resilience & macOS Updater Bridge**:
+6. **Native Client Fixes & Auto-Update Resilience**:
    - Includes TanStack Router settings modal deadlock healer, double-zoom shortcut guard, smart ellipsis/apostrophe/punctuation normalization, and 14 native macOS tray/menu localizations.
-   - **macOS "Restart to Update" Self-Healing Bridge (`v1.4`)**: Ad-hoc codesigning embeds a local `cdhash` that causes native Squirrel.Mac to falsely reject official updates and make the top-right **"Restart to Update"** button flash and disappear. `patch_backend.js` takes over the macOS updater bridge so the button stays visible, and when clicked it strictly verifies the downloaded official bundle against Google LLC's Developer ID signature (Team ID `EQHXZ8M8AV`) before atomically replacing the app and relaunching.
-   - Re-running `python3 antigravity_patcher.py install` after an official Antigravity update automatically refreshes the clean `app.asar.bak` backup and reapplies the localization patch.
+   - Built-in macOS "Restart to Update" official-signature bridge (fixes the disappearing update button on ad-hoc codesigned builds and strictly verifies Google LLC's Developer ID signature before updating; see [`CHANGELOG.md`](CHANGELOG.md)). Re-running `install` after an official update refreshes the clean `app.asar.bak` backup and reapplies the patch.
 
 ---
 
@@ -65,12 +64,12 @@ To keep core controls intuitive and protect user workspaces from accidental tran
 
 ## 🚀 Quick Start (Install / Update / Verify / Restore)
 
-### Option 1: Let Antigravity Install It Automatically (Recommended for Beginners)
+### Option 1: Let Antigravity (AI) Install / Upgrade Automatically (Recommended for Beginners)
 
-If you prefer not to run terminal commands manually, simply paste this repository URL into **Antigravity** and ask it to install it for you:
+If you prefer not to run terminal commands manually, simply paste this repository URL into **Antigravity** and ask it to install or upgrade it for you:
 
 ```text
-Please clone and install the Antigravity Chinese localization & UI enhancement patch from this repository following its README:
+Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README:
 https://github.com/ChipsWang1226/antigravity-zh-enhanced
 ```
 

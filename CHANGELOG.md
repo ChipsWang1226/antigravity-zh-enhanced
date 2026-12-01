@@ -21,23 +21,32 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   - 同步清理 `antigravity_patcher.py verify` 禁译防泄漏列表中的过期条目（移除 `v1.3` 已放开汉化的 `Add Context` 菜单及模型配额弹窗词条），并更新静态词典计数说明为 `3,887` 条。
   - `test_suite.py` 新增 JavaScriptCore 更新桥接单元测试（`MAC_UPDATER_LOCK_OK`）及脱管更新脚本 `/bin/sh -n` 语法校验（`MAC_UPDATER_SCRIPT_SYNTAX_OK`）。
 
-### 🚀 升级指南（Upgrade Guide）
+### 🚀 安装与升级指南（Install & Upgrade Guide）
 
-- **从 `v1.3.0` 升级至 `v1.4.0`**：
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.3.0` 升级至 `v1.4.0`）**：
   ```bash
   git pull
   python3 antigravity_patcher.py install
   ```
   完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效（原有 `~/.gemini/antigravity/patch_user/` 定制配置、主题配色与独立字体设置均自动保留）。
 - **使用「重启以更新」升级官方客户端后**：
-  - 经过上述签名桥接更新为全新官方原版后，只需重新运行一次 `python3 antigravity_patcher.py install`，补丁器会自动识别新版 `app.asar`、同步刷新纯净备份 `app.asar.bak` 并恢复中文增强补丁。
+  - 经过上述签名桥接更新为全新官方原版后，只需重新运行一次 `python3 antigravity_patcher.py install`（或发给 AI 帮你重装），补丁器会自动识别新版 `app.asar`、同步刷新纯净备份 `app.asar.bak` 并恢复中文增强补丁。
 
 ### English Summary
 
 - **Fixed**: Resolved the issue on ad-hoc codesigned macOS builds where the top-right **"Restart to Update"** button flashed and disappeared because Squirrel.Mac rejected the official update package against the patched app's ad-hoc `cdhash`.
 - **Added (`patch_backend.js` / `build_assets.py`)**: Introduced `setupAdhocMacUpdaterBridge` inside `initPatchBackend()`. It locks `autoInstallOnAppQuit` to `false`, closes idle Squirrel local proxy sockets after `update-downloaded`, and replaces `quitAndInstall()` with a strict pipeline: unpacks the downloaded official `.zip` into an isolated `0700` staging directory, verifies the full bundle against Google LLC's official Developer ID codesign requirement (`com.google.antigravity`, Team ID `EQHXZ8M8AV`) using `/usr/bin/codesign --verify --deep --strict`, and spawns a detached script (`buildMacPostQuitUpdateScript`) to atomically swap `.app` with rollback protection, clear `pending/` cache, and relaunch.
 - **Verification & Tests**: Added check `3b` to `antigravity_patcher.py verify`, removed outdated `Add Context` / quota items from `forbidden_leaks`, updated the documented static dictionary count to 3,887 entries, and added JavaScriptCore (`MAC_UPDATER_LOCK_OK`) + `/bin/sh -n` (`MAC_UPDATER_SCRIPT_SYNTAX_OK`) coverage in `test_suite.py`.
-- **Upgrade**: Run `git pull && python3 antigravity_patcher.py install`, then restart Antigravity completely with `⌘ + Q`. After any future official update via **Restart to Update**, re-run `python3 antigravity_patcher.py install` to refresh `app.asar.bak` and reapply the patch.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then restart Antigravity completely with `⌘ + Q`. After any future official update via **Restart to Update**, re-run `python3 antigravity_patcher.py install` to refresh `app.asar.bak` and reapply the patch.
 
 ---
 
