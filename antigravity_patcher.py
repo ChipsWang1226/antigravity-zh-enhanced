@@ -55,12 +55,30 @@ USER_DIR = os.path.expanduser("~/.gemini/antigravity/patch_user")
 LEGACY_USER_DIR = os.path.expanduser("~/.gemini/antigravity/v10_user")
 CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/patch_cache")
 LEGACY_CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/v10_cache")
+RUNTIME_DIR = os.path.expanduser("~/.gemini/antigravity/patch_runtime")
+RUNTIME_ASSETS = (
+    "dictionary.json",
+    "dynamic_regex.json",
+    "theme.css",
+    "runtime_template.js",
+    "patch_backend.js",
+    "rehydrate_after_compact.py",
+)
+RUNTIME_UPSTREAM_GHANG = ("quota-bar.css", "quota-bar.js", "remote-metrics.js")
 FONTS_DIR = os.path.expanduser("~/Library/Fonts")
 HOOKS_CONFIG_PATH = os.path.expanduser("~/.gemini/config/hooks.json")
 REHYDRATE_HOOK_KEY = "ag-post-compact-rehydrate"
 REHYDRATE_SRC_PATH = os.path.join(ASSETS_DIR, "rehydrate_after_compact.py")
 IDE_ARGV_PATH = os.path.expanduser("~/.antigravity-ide/argv.json")
 JSC_PATH = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc"
+
+
+def set_app_path(app_path: str) -> None:
+    global APP_PATH, RESOURCES_DIR, ASAR_PATH, BACKUP_PATH
+    APP_PATH = os.path.abspath(os.path.expanduser(app_path))
+    RESOURCES_DIR = os.path.join(APP_PATH, "Contents", "Resources")
+    ASAR_PATH = os.path.join(RESOURCES_DIR, "app.asar")
+    BACKUP_PATH = os.path.join(RESOURCES_DIR, "app.asar.bak")
 
 PATCH_MARKERS = (
     "__antigravity_zh_installed",
@@ -320,6 +338,7 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
                 "model": "gemini-2.5-flash",
                 "geminiApiKey": "",
             },
+            "autoRepatchOnUpdate": True,
             "themeVars": {},
             "darkThemeVars": {},
             "installedEditors": [],
@@ -630,7 +649,78 @@ def resign_app() -> bool:
     return False
 
 
-def install() -> bool:
+def sync_runtime_mirror() -> bool:
+    """将补丁器最小运行集原子镜像到 ~/.gemini/antigravity/patch_runtime/，供应用内更新后自动重打。"""
+    try:
+        if os.path.realpath(WORKSPACE_DIR) == os.path.realpath(RUNTIME_DIR):
+            return True
+    except OSError:
+        pass
+
+    src_patcher = os.path.join(WORKSPACE_DIR, "antigravity_patcher.py")
+    src_version = os.path.join(WORKSPACE_DIR, "version.json")
+    required_files = [
+        (src_patcher, "antigravity_patcher.py", True),
+        (src_version, "version.json", False),
+    ]
+    for fn in RUNTIME_ASSETS:
+        required_files.append((os.path.join(ASSETS_DIR, fn), os.path.join("assets", fn), fn.endswith(".py")))
+    for fn in RUNTIME_UPSTREAM_GHANG:
+        required_files.append((os.path.join(UPSTREAM_GHANG_DIR, fn), os.path.join("upstream_ghang", fn), False))
+
+    missing = [src for src, _, _ in required_files if not os.path.isfile(src)]
+    if missing:
+        print(f"⚠ 跳过同步本地运行镜像（缺失文件）: {missing}")
+        return False
+
+    parent_dir = os.path.dirname(RUNTIME_DIR)
+    os.makedirs(parent_dir, exist_ok=True)
+    tmp_dir = f"{RUNTIME_DIR}.tmp.{os.getpid()}"
+    old_dir = f"{RUNTIME_DIR}.old.{os.getpid()}"
+    for d in (tmp_dir, old_dir):
+        if os.path.exists(d):
+            shutil.rmtree(d, ignore_errors=True)
+
+    try:
+        os.makedirs(tmp_dir, exist_ok=True)
+        for src, rel_dst, executable in required_files:
+            dst = os.path.join(tmp_dir, rel_dst)
+            os.makedirs(os.path.dirname(dst), exist_ok=True)
+            shutil.copy2(src, dst)
+            if executable:
+                os.chmod(dst, 0o755)
+
+        meta = {
+            "version": PATCH_VERSION,
+            "display": PATCH_DISPLAY,
+            "buildId": PATCH_BUILD_ID,
+            "sourceWorkspace": WORKSPACE_DIR,
+        }
+        with open(os.path.join(tmp_dir, "runtime_meta.json"), "w", encoding="utf-8") as mf:
+            json.dump(meta, mf, ensure_ascii=False, indent=2)
+            mf.write("\n")
+
+        had_old = os.path.exists(RUNTIME_DIR)
+        if had_old:
+            os.replace(RUNTIME_DIR, old_dir)
+        try:
+            os.replace(tmp_dir, RUNTIME_DIR)
+        except Exception:
+            if had_old and os.path.exists(old_dir) and not os.path.exists(RUNTIME_DIR):
+                os.replace(old_dir, RUNTIME_DIR)
+            raise
+        if had_old and os.path.exists(old_dir):
+            shutil.rmtree(old_dir, ignore_errors=True)
+        print(f"✔ 本地更新自愈镜像已同步: {RUNTIME_DIR}")
+        return True
+    except Exception as exc:
+        print(f"⚠ 同步本地更新自愈镜像失败: {exc}")
+        if os.path.exists(tmp_dir):
+            shutil.rmtree(tmp_dir, ignore_errors=True)
+        return False
+
+
+def install(sync_mirror: bool = True) -> bool:
     dict_path = os.path.join(ASSETS_DIR, "dictionary.json")
     regex_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
     with open(dict_path, "r", encoding="utf-8") as f:
@@ -648,29 +738,31 @@ def install() -> bool:
         return False
 
     cur_patched = is_patched_asar(ASAR_PATH)
+    need_create_backup = False
+    need_refresh_backup = False
     if not os.path.exists(BACKUP_PATH):
         if cur_patched:
             print("❌ 当前 app.asar 已打过补丁且缺少 app.asar.bak，无法确保纯净源码！")
             return False
-        print("▶ 正在备份官方原版 app.asar 到 app.asar.bak ...")
-        shutil.copy2(ASAR_PATH, BACKUP_PATH)
-        print("✔ 备份成功！")
+        source_asar = ASAR_PATH
+        need_create_backup = True
     elif not cur_patched:
-        print("🔄 检测到 Antigravity 官方已更新 app.asar（不含历史补丁标记），正在用新版官方原版刷新 app.asar.bak ...")
-        shutil.copy2(ASAR_PATH, BACKUP_PATH)
-        print("✔ app.asar.bak 已同步刷新为新版官方原版！")
+        print("🔄 检测到 Antigravity 官方已更新 app.asar（不含历史补丁标记），将在构建校验通过后刷新 app.asar.bak ...")
+        source_asar = ASAR_PATH
+        need_refresh_backup = True
     else:
         if is_patched_asar(BACKUP_PATH):
             print("❌ 警告：检测到 app.asar.bak 本身含有补丁标记，请先恢复官方原版应用！")
             return False
         print("ℹ 检测到官方纯净备份 app.asar.bak，将基于纯净原版执行无残留构建。")
+        source_asar = BACKUP_PATH
 
     ensure_user_dir(install_quota_bar=True)
     injection_content = generate_injection_script()
 
     with tempfile.TemporaryDirectory(prefix="ag_patch_asar_") as tmp_dir:
-        print("▶ 正在从官方纯净备份解包 app.asar.bak ...")
-        unpack_asar(BACKUP_PATH, tmp_dir)
+        print(f"▶ 正在从官方纯净源码解包 {os.path.basename(source_asar)} ...")
+        unpack_asar(source_asar, tmp_dir)
         print("✔ 解包成功！")
 
         preload_js = os.path.join(tmp_dir, "dist", "preload.js")
@@ -689,11 +781,36 @@ def install() -> bool:
         patch_main_backend(tmp_dir)
         patch_native_electron_files(tmp_dir)
 
-        print("▶ 正在重新打包 app.asar ...")
-        pack_asar(tmp_dir, ASAR_PATH)
-        print("✔ app.asar 重建完成！")
+        staged_asar = os.path.join(tmp_dir, "patched_app.asar")
+        print("▶ 正在临时目录中预打包 app.asar ...")
+        pack_asar(tmp_dir, staged_asar)
+        print("✔ app.asar 预打包完成！")
 
-    resign_app()
+        if need_create_backup or need_refresh_backup:
+            tmp_bak = BACKUP_PATH + ".bak.tmp"
+            shutil.copy2(ASAR_PATH, tmp_bak)
+            os.replace(tmp_bak, BACKUP_PATH)
+            if need_create_backup:
+                print("✔ 已备份官方原版 app.asar 到 app.asar.bak！")
+            else:
+                print("✔ app.asar.bak 已同步刷新为新版官方原版！")
+
+        tmp_new_asar = ASAR_PATH + ".new.tmp"
+        shutil.copy2(staged_asar, tmp_new_asar)
+        os.replace(tmp_new_asar, ASAR_PATH)
+        print("✔ app.asar 原子替换完成！")
+
+    if not resign_app():
+        print("❌ 重签名失败，正在回滚官方原版 app.asar ...")
+        tmp_rb = ASAR_PATH + ".rollback.tmp"
+        shutil.copy2(BACKUP_PATH, tmp_rb)
+        os.replace(tmp_rb, ASAR_PATH)
+        if need_create_backup and os.path.exists(BACKUP_PATH):
+            try:
+                os.unlink(BACKUP_PATH)
+            except OSError:
+                pass
+        return False
 
     try:
         os.makedirs(os.path.dirname(SHA_RECORD_PATH), exist_ok=True)
@@ -701,6 +818,9 @@ def install() -> bool:
             sf.write(sha256_file(ASAR_PATH) + "\n")
     except OSError as exc:
         print(f"ℹ 跳过记录 SHA256 ({exc})")
+
+    if sync_mirror:
+        sync_runtime_mirror()
 
     print(f"\n🎉 Antigravity 深度融合旗舰版补丁 {PATCH_DISPLAY} 安装成功！")
     print("   - 默认外观：官方原版（设置 → 外观界面 可独立搭配字体与热切 [A 原版 / ✳️ / MO / 📖 / 🌙]、跟随系统及 [EN | 中文]）")
@@ -782,6 +902,8 @@ def verify() -> bool:
                 "predictNextPromptLocal",
                 "v10:rehydrate:toggle",
                 "setRehydrateHookEnabled",
+                "resolveAutoRepatchScriptPath",
+                "readAutoRepatchEnabled",
             ]
             missing_pb = [m for m in pb_markers if m not in code]
             if missing_pb:
@@ -950,6 +1072,32 @@ def verify() -> bool:
     else:
         ok = False
 
+    mirror_ok = True
+    mirror_required = [
+        os.path.join(RUNTIME_DIR, "antigravity_patcher.py"),
+        os.path.join(RUNTIME_DIR, "version.json"),
+    ]
+    mirror_required.extend(os.path.join(RUNTIME_DIR, "assets", fn) for fn in RUNTIME_ASSETS)
+    mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_ghang", fn) for fn in RUNTIME_UPSTREAM_GHANG)
+    missing_mirror = [p for p in mirror_required if not os.path.isfile(p)]
+    if missing_mirror:
+        print(f"❌ 4d. 本地更新自愈镜像缺失文件: {missing_mirror}")
+        mirror_ok = False
+    else:
+        try:
+            with open(os.path.join(RUNTIME_DIR, "version.json"), "r", encoding="utf-8") as vf:
+                mv = json.load(vf)
+            if mv.get("buildId") != PATCH_BUILD_ID:
+                print(f"❌ 4d. 本地更新自愈镜像 buildId 不匹配: {mv.get('buildId')} (期望 {PATCH_BUILD_ID})")
+                mirror_ok = False
+        except Exception as exc:
+            print(f"❌ 4d. 本地更新自愈镜像 version.json 解析失败: {exc}")
+            mirror_ok = False
+    if mirror_ok:
+        print(f"✔ 4d. 本地更新自愈镜像 ({RUNTIME_DIR}, {PATCH_BUILD_ID}): PASS")
+    else:
+        ok = False
+
     cs_res = subprocess.run(["codesign", "-v", APP_PATH], capture_output=True, text=True)
     if cs_res.returncode == 0:
         print("✔ 5. macOS codesign -v 验证: PASS")
@@ -999,10 +1147,22 @@ def main():
         choices=["install", "restore", "verify", "status"],
         help="执行动作：install（默认）/ restore / verify / status",
     )
+    parser.add_argument(
+        "--app-path",
+        default=APP_PATH,
+        help=f"指定目标 .app 路径（默认：{APP_PATH}）",
+    )
+    parser.add_argument(
+        "--no-sync-mirror",
+        action="store_true",
+        help="跳过同步 ~/.gemini/antigravity/patch_runtime/ 本地运行镜像",
+    )
     args = parser.parse_args()
+    if args.app_path:
+        set_app_path(args.app_path)
 
     if args.action == "install":
-        sys.exit(0 if install() else 1)
+        sys.exit(0 if install(sync_mirror=not args.no_sync_mirror) else 1)
     elif args.action == "restore":
         sys.exit(0 if restore() else 1)
     elif args.action == "verify":

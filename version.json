@@ -1,9 +1,9 @@
 {
-  "version": "1.5",
-  "display": "v1.5",
-  "buildId": "20261201-v1.5",
-  "step": "0.1",
-  "rule": "每代迭代递增 +0.1（原 V1–V9 对应 v0.1–v0.9，V10 对应 v1.0，V10.1 对应 v1.1，V10.2 对应 v1.2，每代稳步递增）",
+  "version": "1.5.1",
+  "display": "v1.5.1",
+  "buildId": "20261201-v1.5.1",
+  "step": "0.0.1 / 0.1",
+  "rule": "分级递增规则：修复小 bug、局部体验优化或单个小功能增强递增 +0.0.1（如 1.5 -> 1.5.1）；修复重大/批量 bug 或更新大部分新功能时递增 +0.1（第三位归零，如 1.5.x -> 1.6）（原 V1–V9 对应 v0.1–v0.9，V10–V10.5 对应 v1.0–v1.5）",
   "history": [
     {
       "version": "v0.1–v0.9",
@@ -39,6 +39,11 @@
       "version": "v1.5",
       "legacy": "V10.5",
       "summary": "新增三大增强功能：长对话压缩后防失忆 PreInvocation Hook（rehydrate）、Token 统计面板 API 预估费用参考与缓存节省金额、以及输入框下一句提示词预测（零消耗本地上下文引擎 + 可选官方 Gemini API，Tab 仅填不发）与外观设置一键开关"
+    },
+    {
+      "version": "v1.5.1",
+      "legacy": "V10.5.1",
+      "summary": "macOS 应用内更新桥接支持更新后自动续打汉化补丁：新增 ~/.gemini/antigravity/patch_runtime/ 本地自愈镜像、事务化预打包与失败自动回滚（不阻塞启动），并新增 autoRepatchOnUpdate 配置开关"
     }
   ]
 }

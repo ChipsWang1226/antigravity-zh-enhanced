@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.5)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.5.1)
 
 An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0 on macOS. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project incorporates and refactors core features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) and [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
 
@@ -32,7 +32,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ---
 
-## ✨ Key Features (v1.5)
+## ✨ Key Features (v1.5.1)
 
 1. **Zero-CDP Native Main-Process Backend (using Electron's built-in `node:sqlite`)**:
    - Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js`) with zero external daemon processes or CDP ports:
@@ -43,7 +43,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
    - Automatically initializes `config.json`, `custom.css`, `custom.js`, `i18n.override.json`, and `rehydrate_after_compact.py` with ~1s debounce hot-reload (no `app.asar` repackaging required; automatically migrates legacy `v10_user/` configs).
    - Built-in **Persistent Model Quota Bar (`quota-bar` + `remote-metrics`)**: Titlebar pill (`#ag-titlebar-quota-pill`) and sidebar widget showing real-time remaining quota per pool, integrated with the **`[ EN | 中文 ]`** toggle and `#ag-ui-widgets` style guard.
    - **Post-Compaction Context Rehydration Hook (`v1.5`)**: Auto-deploys `rehydrate_after_compact.py` and incrementally registers `ag-post-compact-rehydrate` as a `PreInvocation` hook in `~/.gemini/config/hooks.json`. After long-context compaction (`CHECKPOINT`), it automatically redacts and restores the requirement timeline, recent turns, read/edited files, and `task.md`; toggleable under **Settings → Appearance → Smart Enhancement Tools**.
-   - **Next-Prompt Prediction Ghost Bar (`v1.5`)**: Displays a subtle dashed suggestion bar above an empty composer using a zero-cost local context engine by default (detecting `task.md` TODOs, single-step assistant proposals, verification commands, or unresolved errors while staying silent on A/B choices and completed `[x]` items); optionally configure `nextPrompt.geminiApiKey` in `~/.gemini/antigravity/patch_user/config.json` (or `GEMINI_API_KEY`) for official Gemini API predictions. Protected by 8 safety gates: pressing **`Tab`** or clicking **Tab Fill** fills the input **without auto-sending**, `Esc` / `×` dismisses it, and it can be toggled in **Settings → Appearance → Smart Enhancement Tools**.
+   - **Next-Prompt Prediction Ghost Bar (`v1.5`)**: Displays a subtle dashed suggestion bar above an empty composer using a zero-cost local rule engine by default (focused on `task.md` TODOs, single-step offers, and unresolved tool errors, so casual Q&A triggers sparingly); for smart semantic predictions, configure `nextPrompt.geminiApiKey` in `~/.gemini/antigravity/patch_user/config.json` (or `GEMINI_API_KEY`) to enable the official Gemini API. Protected by 8 safety gates (**`Tab`** / **Tab Fill** fills without auto-sending; `Esc` / `×` dismisses). If you don't need it, toggle it off under **Settings → Appearance → Smart Enhancement Tools** (or ask Antigravity to set `modules.nextPrompt` to `false` in `~/.gemini/antigravity/patch_user/config.json`).
 3. **Independent Font Picker & Native Apple PingFang SC Support**:
    - Under **Settings → Appearance → Independent Font Pairing**, configure 4 independent font slots (**UI Font** / **Chat Body** / **Input Font** / **Code & Terminal**), 6 **Body Font Sizes** (`Default / 14 / 15 / 16 / 17 / 18`), and a one-click **Reset**.
    - Supports Apple **PingFang SC** out of the box and automatically scans custom `.ttf/.otf/.ttc` fonts in `~/Library/Fonts/` and `/Library/Fonts/`.
@@ -53,7 +53,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
    - Instant zero-restart **`[ EN | 中文 ]`** switching under **Settings → Appearance**, plus 5 themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) and **Follow System** toggle (defaults to **Native** on fresh install).
 6. **Native Client Fixes & Auto-Update Resilience**:
    - Includes TanStack Router settings modal deadlock healer, double-zoom shortcut guard, smart ellipsis/apostrophe/punctuation normalization, and 14 native macOS tray/menu localizations.
-   - Built-in macOS "Restart to Update" official-signature bridge (fixes the disappearing update button on ad-hoc codesigned builds and strictly verifies Google LLC's Developer ID signature before updating; see [`CHANGELOG.md`](CHANGELOG.md)). Re-running `install` after an official update refreshes the clean `app.asar.bak` backup and reapplies the patch.
+   - Built-in macOS "Restart to Update" official-signature bridge with post-update auto-repatch (`v1.5.1` adds a `~/.gemini/antigravity/patch_runtime/` local mirror, rollback on failure, and `autoRepatchOnUpdate` config toggle; see [`CHANGELOG.md`](CHANGELOG.md)). If auto-repatch is disabled or you reinstall manually, re-running `install` refreshes `app.asar.bak` and reapplies the patch.
 
 ---
 
@@ -87,11 +87,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.5 (re-run after official Antigravity updates)
+# Install or upgrade to v1.5.1 (in-app updates can also auto-repatch)
 python3 antigravity_patcher.py install
 ```
 
-> **Upgrading from an earlier version (e.g. `v1.4`)**:
+> **Upgrading from an earlier version (e.g. `v1.5.0` / `v1.4`)**:
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -154,7 +154,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.5)
+├── version.json                  # Version metadata (current v1.5.1)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
 │   ├── base_dictionary.json      # 3,149 base hybrid entries

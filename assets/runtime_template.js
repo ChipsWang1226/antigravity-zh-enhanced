@@ -149,7 +149,7 @@
     v10UserBundle = boot.userBundle;
   }
 
-  const PATCH_VERSION = (v10UserBundle && v10UserBundle.version) || boot.version || '20261201-v1.5';
+  const PATCH_VERSION = (v10UserBundle && v10UserBundle.version) || boot.version || '20261201-v1.5.1';
   const DETECTED_OS =
     boot.platform ||
     (typeof navigator !== 'undefined'
@@ -12488,7 +12488,7 @@
     window.__ag_v10_last_custom_js_hash = jsHash || '';
 
     const payloadArgs = [
-      String(PATCH_VERSION || '20261201-v1.5'),
+      String(PATCH_VERSION || '20261201-v1.5.1'),
       Object.assign({}, boot.config || {}, {
         preset: window.__ag_runtime_light_preset || DEFAULT_PRESET,
         darkPreset: window.__ag_runtime_dark_preset || DEFAULT_DARK_PRESET,

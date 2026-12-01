@@ -1418,6 +1418,10 @@ def main():
         "--strict",
         "autoInstallOnAppQuit",
         "buildMacPostQuitUpdateScript",
+        "resolveAutoRepatchScriptPath",
+        "readAutoRepatchEnabled",
+        "patch_runtime",
+        "--no-sync-mirror",
     ):
         assert needle in pb_js, f"assets/patch_backend.js 缺少 {needle}"
 
@@ -1503,6 +1507,30 @@ if (_pbClosedCount !== 1) {
 _pbUpdater.quitAndInstall();
 if (_pbDialogs.length !== 1 || _pbDialogs[0].type !== 'error') {
   throw new Error('missing zip should display error dialog cleanly');
+}
+if (_pbTest.readAutoRepatchEnabled() !== true) {
+  throw new Error('readAutoRepatchEnabled should default to true');
+}
+if (_pbTest.resolveAutoRepatchScriptPath() !== '') {
+  throw new Error('resolveAutoRepatchScriptPath should return empty when runtime mirror is absent');
+}
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/patch_runtime/antigravity_patcher.py'] = '#!/usr/bin/env python3';
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/patch_runtime/version.json'] = '{}';
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/patch_runtime/assets/patch_backend.js'] = '// ok';
+if (_pbTest.resolveAutoRepatchScriptPath() !== _pbTest.RUNTIME_PATCHER_PATH) {
+  throw new Error('resolveAutoRepatchScriptPath should return RUNTIME_PATCHER_PATH when mirror exists');
+}
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/patch_user/config.json'] = JSON.stringify({ autoRepatchOnUpdate: false });
+if (_pbTest.readAutoRepatchEnabled() !== false || _pbTest.resolveAutoRepatchScriptPath() !== '') {
+  throw new Error('autoRepatchOnUpdate=false must disable auto-repatch');
+}
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/patch_user/config.json'] = JSON.stringify({ modules: { autoRepatchOnUpdate: false } });
+if (_pbTest.readAutoRepatchEnabled() !== false) {
+  throw new Error('modules.autoRepatchOnUpdate=false must disable auto-repatch');
+}
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/patch_user/config.json'] = JSON.stringify({ autoRepatchOnUpdate: true });
+if (_pbTest.readAutoRepatchEnabled() !== true || _pbTest.resolveAutoRepatchScriptPath() !== _pbTest.RUNTIME_PATCHER_PATH) {
+  throw new Error('autoRepatchOnUpdate=true should re-enable auto-repatch');
 }
 print('MAC_UPDATER_LOCK_OK');
 
@@ -1605,9 +1633,161 @@ print('__SH_END__');
             if res_sh.returncode != 0:
                 print("❌ apply_update.sh /bin/sh -n 语法校验失败:\n", res_sh.stderr)
                 sys.exit(1)
+            for req_sh in (
+                '--app-path "$TARGET"',
+                '--no-sync-mirror',
+                'app.asar.bak',
+                '/usr/bin/codesign -v "$TARGET"',
+            ):
+                assert req_sh in sh_script, f"apply_update.sh 缺少关键逻辑: {req_sh}"
             print("MAC_UPDATER_SCRIPT_SYNTAX_OK")
         finally:
             os.unlink(tmp_sh_path)
+
+        # End-to-End apply_update.sh Auto-Repatch & Rollback Verification (isolated temp dir)
+        with tempfile.TemporaryDirectory(prefix="ag_repatch_e2e_") as e2e_dir:
+            sh_path = os.path.join(e2e_dir, "apply_update.sh")
+            with open(sh_path, "w", encoding="utf-8") as sf:
+                sf.write(sh_script)
+            os.chmod(sh_path, 0o700)
+
+            fake_bin = os.path.join(e2e_dir, "bin")
+            os.makedirs(fake_bin, exist_ok=True)
+            open_record = os.path.join(e2e_dir, "open_record.txt")
+            fake_open = os.path.join(fake_bin, "open")
+            with open(fake_open, "w", encoding="utf-8") as of:
+                of.write(
+                    "#!/bin/sh\n"
+                    "if [ \"$1\" = \"-n\" ]; then shift; fi\n"
+                    "T=\"$1\"\n"
+                    "ASAR_CONTENT=\"$(cat \"$T/Contents/Resources/app.asar\" 2>/dev/null)\"\n"
+                    f"printf '%s|%s\\n' \"$T\" \"$ASAR_CONTENT\" >> \"{open_record}\"\n"
+                    "exit 0\n"
+                )
+            os.chmod(fake_open, 0o755)
+            e2e_env = os.environ.copy()
+            e2e_env["PATH"] = f"{fake_bin}:{e2e_env.get('PATH', '/usr/bin:/bin')}"
+
+            # Wait for a short-lived PID to exit cleanly
+            p_dead = subprocess.Popen(["/bin/sh", "-c", "exit 0"])
+            p_dead.wait()
+            dead_pid = str(p_dead.pid)
+
+            # Scenario A: auto-repatch succeeds before open
+            target_a = os.path.join(e2e_dir, "A_Target.app")
+            staged_a = os.path.join(e2e_dir, "A_Staged.app")
+            stage_dir_a = os.path.join(e2e_dir, "A_StageDir")
+            os.makedirs(os.path.join(target_a, "Contents", "Resources"), exist_ok=True)
+            os.makedirs(os.path.join(staged_a, "Contents", "Resources"), exist_ok=True)
+            os.makedirs(stage_dir_a, exist_ok=True)
+            with open(os.path.join(target_a, "Contents", "Resources", "app.asar"), "w", encoding="utf-8") as f:
+                f.write("OLD_APP")
+            with open(os.path.join(staged_a, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
+                f.write("<plist/>")
+            with open(os.path.join(staged_a, "Contents", "Resources", "app.asar"), "w", encoding="utf-8") as f:
+                f.write("OFFICIAL_NEW_V2")
+
+            repatch_ok_py = os.path.join(e2e_dir, "repatch_ok.py")
+            with open(repatch_ok_py, "w", encoding="utf-8") as rf:
+                rf.write(
+                    "import os, sys\n"
+                    "assert sys.argv[1] == 'install' and sys.argv[2] == '--app-path' and '--no-sync-mirror' in sys.argv, sys.argv\n"
+                    "asar = os.path.join(sys.argv[3], 'Contents', 'Resources', 'app.asar')\n"
+                    "assert open(asar, encoding='utf-8').read() == 'OFFICIAL_NEW_V2'\n"
+                    "with open(asar, 'w', encoding='utf-8') as f:\n"
+                    "    f.write('PATCHED_V2')\n"
+                )
+            log_a = os.path.join(e2e_dir, "logs", "repatch_a.log")
+            res_a = subprocess.run(
+                ["/bin/sh", sh_path, dead_pid, target_a, staged_a, stage_dir_a, "", repatch_ok_py, log_a, sys.executable],
+                env=e2e_env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            assert res_a.returncode == 0, f"Scenario A 失败: {res_a.stderr}"
+            assert open(os.path.join(target_a, "Contents", "Resources", "app.asar"), encoding="utf-8").read() == "PATCHED_V2"
+            assert f"{target_a}|PATCHED_V2" in open(open_record, encoding="utf-8").read()
+            assert "Auto-repatch exit=0" in open(log_a, encoding="utf-8").read()
+
+            # Scenario B: auto-repatch fails -> rolls back app.asar.bak to official app.asar and still opens app
+            target_b = os.path.join(e2e_dir, "B_Target.app")
+            staged_b = os.path.join(e2e_dir, "B_Staged.app")
+            stage_dir_b = os.path.join(e2e_dir, "B_StageDir")
+            os.makedirs(os.path.join(target_b, "Contents", "Resources"), exist_ok=True)
+            os.makedirs(os.path.join(staged_b, "Contents", "Resources"), exist_ok=True)
+            os.makedirs(stage_dir_b, exist_ok=True)
+            with open(os.path.join(target_b, "Contents", "Resources", "app.asar"), "w", encoding="utf-8") as f:
+                f.write("OLD_APP")
+            with open(os.path.join(staged_b, "Contents", "Info.plist"), "w", encoding="utf-8") as f:
+                f.write("<plist/>")
+            with open(os.path.join(staged_b, "Contents", "Resources", "app.asar"), "w", encoding="utf-8") as f:
+                f.write("OFFICIAL_NEW_V2")
+
+            repatch_fail_py = os.path.join(e2e_dir, "repatch_fail.py")
+            with open(repatch_fail_py, "w", encoding="utf-8") as rf:
+                rf.write(
+                    "import os, shutil, sys\n"
+                    "res_dir = os.path.join(sys.argv[3], 'Contents', 'Resources')\n"
+                    "asar = os.path.join(res_dir, 'app.asar')\n"
+                    "shutil.copy2(asar, os.path.join(res_dir, 'app.asar.bak'))\n"
+                    "with open(asar, 'w', encoding='utf-8') as f:\n"
+                    "    f.write('CORRUPT_PARTIAL')\n"
+                    "sys.exit(1)\n"
+                )
+            log_b = os.path.join(e2e_dir, "logs", "repatch_b.log")
+            res_b = subprocess.run(
+                ["/bin/sh", sh_path, dead_pid, target_b, staged_b, stage_dir_b, "", repatch_fail_py, log_b, sys.executable],
+                env=e2e_env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            assert res_b.returncode == 0, f"Scenario B 不应阻塞启动: {res_b.stderr}"
+            assert open(os.path.join(target_b, "Contents", "Resources", "app.asar"), encoding="utf-8").read() == "OFFICIAL_NEW_V2"
+            assert not os.path.exists(os.path.join(target_b, "Contents", "Resources", "app.asar.bak"))
+            assert f"{target_b}|OFFICIAL_NEW_V2" in open(open_record, encoding="utf-8").read()
+            assert "Auto-repatch exit=1" in open(log_b, encoding="utf-8").read()
+
+            # Scenario C: antigravity_patcher.py transactional protection (anchor mismatch leaves app.asar untouched & no .bak)
+            tx_app = os.path.join(e2e_dir, "TX_Target.app")
+            tx_src = os.path.join(e2e_dir, "tx_src")
+            os.makedirs(os.path.join(tx_app, "Contents", "Resources"), exist_ok=True)
+            os.makedirs(os.path.join(tx_src, "dist"), exist_ok=True)
+            with open(os.path.join(tx_src, "dist", "preload.js"), "w", encoding="utf-8") as f:
+                f.write("console.log('clean');\n")
+            with open(os.path.join(tx_src, "dist", "main.js"), "w", encoding="utf-8") as f:
+                f.write("console.log('missing anchor');\n")
+            tx_header = {
+                "files": {
+                    "dist": {
+                        "files": {
+                            "preload.js": {"size": 0, "offset": "0"},
+                            "main.js": {"size": 0, "offset": "0"},
+                        }
+                    }
+                }
+            }
+            with open(os.path.join(tx_src, "__asar_header__.json"), "w", encoding="utf-8") as hf:
+                json.dump(tx_header, hf)
+            tx_asar = os.path.join(tx_app, "Contents", "Resources", "app.asar")
+            antigravity_patcher.pack_asar(tx_src, tx_asar)
+            orig_tx_sha = antigravity_patcher.sha256_file(tx_asar)
+            patcher_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), "antigravity_patcher.py")
+            tx_env = os.environ.copy()
+            tx_env["HOME"] = e2e_dir
+            res_tx = subprocess.run(
+                [sys.executable, patcher_py, "install", "--app-path", tx_app, "--no-sync-mirror"],
+                env=tx_env,
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            assert res_tx.returncode != 0, "锚点缺失应返回非 0 退出码"
+            assert antigravity_patcher.sha256_file(tx_asar) == orig_tx_sha, "失败时不应改写原 app.asar"
+            assert not os.path.exists(tx_asar + ".bak"), "预打包失败时不应残留 app.asar.bak"
+
+        print("AUTO_REPATCH_E2E_OK")
     finally:
         os.unlink(tmp_pb_path)
 

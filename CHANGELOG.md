@@ -6,6 +6,53 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.5.1] - 2026-12-01 (`20261201-v1.5.1`)
+
+### ✨ 新增与优化（Added & Improved）
+
+- **macOS 应用内「重启以更新」自动续打汉化补丁（`autoRepatchOnUpdate`）**：
+  - 安装补丁时会自动将最小自愈运行集（`antigravity_patcher.py`、`version.json`、`assets/*`、`upstream_ghang/*`）原子镜像至 `~/.gemini/antigravity/patch_runtime/`，不依赖原始 git 仓库目录是否移动或删除。
+  - 通过客户端右上角「重启以更新」校验 Google LLC 官方签名并原子替换新版 `.app` 后，脱管更新脚本会自动触发事务化预打包与补丁续打（内置 90 秒超时保护），更新重启后直接保持汉化与个人主题，无需再手动重跑 `install`。
+  - **失败自动回滚（不阻塞启动）**：若未来官方新版结构变化导致自动续打失败或超时，脚本会自动将 `app.asar.bak` 还原为官方原版 `app.asar` 并重新签名后正常启动客户端，完整日志留存于 `~/.gemini/antigravity/patch_cache/auto_repatch.log`。
+  - 新增 `config.json` 配置开关 `"autoRepatchOnUpdate": true`（默认开启；设为 `false` 即可退回更新后保持官方原版）。
+- **校验与自动化测试增强**：
+  - `antigravity_patcher.py install` 新增 `--app-path` 与 `--no-sync-mirror` 参数，`verify` 新增 **`4d`** 检查项校验 `~/.gemini/antigravity/patch_runtime/` 本地自愈镜像版本一致性和完整性。
+  - `test_suite.py` 新增端到端沙盒测试 **`AUTO_REPATCH_E2E_OK`**，验证更新后自动续打成功及模拟异常时的自动回滚链路。
+
+### 💡 使用说明：关于「下一句提示词预测（Ghost Bar）」
+
+- **纯本地引擎的适用范围**：默认的零消耗本地引擎只依据少量严格规则触发（如 `task.md` 未完成待办、结尾明确询问「帮你……吗？」、推荐验证命令或未解决的工具报错），平时普通问答或确认场景触发率偏低、体感相对鸡肋；如果你想要更聪明、懂上下文语义的下一句预测，建议在 `~/.gemini/antigravity/patch_user/config.json` 中填写官方 `nextPrompt.geminiApiKey`（或设置环境变量 `GEMINI_API_KEY`），启用 Gemini API 增强预测。
+- **不需要时如何关闭 / 移除**：
+  - **一键关闭（推荐）**：直接在「**系统设置 → 外观界面 → 智能增强工具**」把「下一句提示词预测」切换为关闭即可，零性能占用。
+  - **进阶彻底禁用**：直接让 Antigravity（AI）帮你编辑本地 `~/.gemini/antigravity/patch_user/config.json`（把 `modules.nextPrompt` 改为 `false`，甚至删除对应本地配置项），修改后约 1 秒热生效。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.5.0` 升级至 `v1.5.1`）**：
+  ```bash
+  git pull
+  python3 antigravity_patcher.py install
+  ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效（原有 `~/.gemini/antigravity/patch_user/` 定制配置、主题配色与独立字体设置均自动保留）。
+
+### English Summary
+
+- **Added — Post-Update Auto-Repatch Mirror & Rollback (`autoRepatchOnUpdate`)**: `install` atomically mirrors minimal runtime assets to `~/.gemini/antigravity/patch_runtime/`. After macOS in-app "Restart to Update" verifies Google LLC's official signature and swaps `.app`, the detached updater script runs transactional auto-repatching (with a 90s timeout). On any failure, it automatically rolls back `app.asar.bak` and re-signs so the updated app still launches cleanly (`~/.gemini/antigravity/patch_cache/auto_repatch.log`). Configurable via `"autoRepatchOnUpdate": true` in `config.json`.
+- **Verification & Tests**: Added `--app-path` / `--no-sync-mirror` CLI flags, `verify` check `4d` (mirror integrity & version check), and `AUTO_REPATCH_E2E_OK` end-to-end sandbox test in `test_suite.py`.
+- **Usage Note — Next-Prompt Prediction (Ghost Bar)**: The default zero-cost local engine relies on strict heuristics (`task.md` TODOs, single-step offers, test commands, or tool errors), so it triggers infrequently in casual chats. For smart semantic predictions, configure your official `nextPrompt.geminiApiKey` in `~/.gemini/antigravity/patch_user/config.json` (or `GEMINI_API_KEY`). If you don't need it, simply toggle it off in **Settings → Appearance → Smart Enhancement Tools** (or ask Antigravity to set `modules.nextPrompt` to `false` in `config.json`).
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
+
+---
+
 ## [v1.5.0] - 2026-12-01 (`20261201-v1.5`)
 
 ### ✨ 新增功能（Added）
@@ -114,6 +161,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **`v1.0`** *(原 V10)*：融合 `WeakMap` 无损双语秒切、5 套精选主题、默认保持官方原版外观与 TanStack Router 死锁 / 防双倍缩放快捷键修复。
 - **`v0.1 – v0.9`** *(原 V1–V9)*：混合模式汉化词库与动态正则引擎奠基迭代。
 
+[v1.5.1]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.0...v1.5.1
 [v1.5.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.4.0...v1.5.0
 [v1.4.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.3.0...v1.4.0
 [v1.3.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases/tag/v1.3.0

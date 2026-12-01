@@ -612,6 +612,9 @@ try {
 const GEMINI_DIR = path.join(os.homedir(), '.gemini', 'antigravity');
 const USER_DIR = path.join(GEMINI_DIR, 'patch_user');
 const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
+const RUNTIME_DIR = path.join(GEMINI_DIR, 'patch_runtime');
+const RUNTIME_PATCHER_PATH = path.join(RUNTIME_DIR, 'antigravity_patcher.py');
+const AUTO_REPATCH_LOG_PATH = path.join(CACHE_DIR, 'auto-repatch.log');
 const BASE_VERSION = '__PATCH_BUILD_ID__';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
@@ -1303,6 +1306,25 @@ function resolveRunningMacAppPath(execPathStr) {
   return candidate;
 }
 
+function readAutoRepatchEnabled() {
+  const userCfg = readJsonSafe(path.join(USER_DIR, 'config.json'), {});
+  if (userCfg.autoRepatchOnUpdate === false) return false;
+  if (userCfg.modules && userCfg.modules.autoRepatchOnUpdate === false) return false;
+  return true;
+}
+
+function resolveAutoRepatchScriptPath() {
+  if (!readAutoRepatchEnabled()) return '';
+  if (
+    fs.existsSync(RUNTIME_PATCHER_PATH) &&
+    fs.existsSync(path.join(RUNTIME_DIR, 'version.json')) &&
+    fs.existsSync(path.join(RUNTIME_DIR, 'assets', 'patch_backend.js'))
+  ) {
+    return RUNTIME_PATCHER_PATH;
+  }
+  return '';
+}
+
 function buildMacPostQuitUpdateScript() {
   return (
     [
@@ -1312,6 +1334,15 @@ function buildMacPostQuitUpdateScript() {
       'STAGED="$3"',
       'STAGEDIR="$4"',
       'ZIPCACHE="$5"',
+      'REPATCH_SCRIPT="$6"',
+      'REPATCH_LOG="$7"',
+      'PYTHON_BIN="$8"',
+      'if [ -z "$REPATCH_LOG" ]; then',
+      '  REPATCH_LOG="/dev/null"',
+      'fi',
+      'if [ -z "$PYTHON_BIN" ]; then',
+      '  PYTHON_BIN="/usr/bin/python3"',
+      'fi',
       'BACKUP="${TARGET}.update-old.$$"',
       '',
       'i=0',
@@ -1346,6 +1377,41 @@ function buildMacPostQuitUpdateScript() {
       '    if [ "$(basename "$CACHE_PARENT")" = "pending" ]; then',
       '      rm -f "$ZIPCACHE" "${CACHE_PARENT}/update-info.json" 2>/dev/null || true',
       '    fi',
+      '  fi',
+      '  if [ -n "$REPATCH_SCRIPT" ] && [ -f "$REPATCH_SCRIPT" ] && [ -x "$PYTHON_BIN" ]; then',
+      '    if [ "$REPATCH_LOG" != "/dev/null" ]; then',
+      '      mkdir -p "$(dirname "$REPATCH_LOG")" 2>/dev/null || true',
+      '    fi',
+      '    {',
+      '      echo "=== Antigravity Auto-Repatch $(date "+%Y-%m-%d %H:%M:%S" 2>/dev/null || echo now) ==="',
+      '      "$PYTHON_BIN" -B "$REPATCH_SCRIPT" install --app-path "$TARGET" --no-sync-mirror &',
+      '      RP_PID=$!',
+      '      rp_i=0',
+      '      while [ "$rp_i" -lt 180 ]; do',
+      '        if ! kill -0 "$RP_PID" 2>/dev/null; then',
+      '          break',
+      '        fi',
+      '        sleep 0.5',
+      '        rp_i=$((rp_i + 1))',
+      '      done',
+      '      if kill -0 "$RP_PID" 2>/dev/null; then',
+      '        echo "Auto-repatch timed out after 90s, killing pid $RP_PID"',
+      '        kill -TERM "$RP_PID" 2>/dev/null || true',
+      '        sleep 1',
+      '        kill -KILL "$RP_PID" 2>/dev/null || true',
+      '      fi',
+      '      wait "$RP_PID" 2>/dev/null',
+      '      RP_RC=$?',
+      '      echo "Auto-repatch exit=$RP_RC"',
+      '      if [ "$RP_RC" -ne 0 ]; then',
+      '        if [ -f "$TARGET/Contents/Resources/app.asar.bak" ]; then',
+      '          mv -f "$TARGET/Contents/Resources/app.asar.bak" "$TARGET/Contents/Resources/app.asar" 2>/dev/null || true',
+      '        fi',
+      '        if ! /usr/bin/codesign -v "$TARGET" 2>/dev/null; then',
+      '          /usr/bin/codesign --force --deep --sign - "$TARGET" 2>/dev/null || true',
+      '        fi',
+      '      fi',
+      '    } >"$REPATCH_LOG" 2>&1 || true',
       '  fi',
       '  open -n "$TARGET" || open "$TARGET"',
       '  exit 0',
@@ -1509,16 +1575,33 @@ function setupAdhocMacUpdaterBridge(electronMod, updaterOverride) {
           timeout: 60000
         });
 
+        const repatchScript = resolveAutoRepatchScriptPath();
         const applyScript = path.join(stageDir, 'apply_update.sh');
         fs.writeFileSync(applyScript, buildMacPostQuitUpdateScript(), { encoding: 'utf8', mode: 0o700 });
 
         const child = spawn(
           '/bin/sh',
-          [applyScript, String(process.pid), targetAppPath, stagedApp, stageDir, candidateZip],
+          [
+            applyScript,
+            String(process.pid),
+            targetAppPath,
+            stagedApp,
+            stageDir,
+            candidateZip,
+            repatchScript,
+            AUTO_REPATCH_LOG_PATH,
+            '/usr/bin/python3'
+          ],
           {
             detached: true,
             stdio: 'ignore',
-            env: { PATH: '/usr/bin:/bin:/usr/sbin:/sbin' }
+            env: {
+              PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
+              HOME: os.homedir(),
+              LANG: 'en_US.UTF-8',
+              LC_ALL: 'en_US.UTF-8',
+              PYTHONUTF8: '1'
+            }
           }
         );
         child.unref();
@@ -1530,7 +1613,7 @@ function setupAdhocMacUpdaterBridge(electronMod, updaterOverride) {
           }
         } catch {}
         console.log(
-          `[Antigravity Patch Updater] Official update ${latestDownloaded.version || ''} verified (Google LLC EQHXZ8M8AV), restarting to install...`
+          `[Antigravity Patch Updater] Official update ${latestDownloaded.version || ''} verified (Google LLC EQHXZ8M8AV), restarting to install (${repatchScript ? 'with auto-repatch armed' : 'without auto-repatch'})...`
         );
         app.quit();
       } catch (err) {
@@ -1842,11 +1925,16 @@ module.exports = {
     setRehydrateHookEnabled,
     OFFICIAL_GOOGLE_CODESIGN_REQ,
     resolveRunningMacAppPath,
+    readAutoRepatchEnabled,
+    resolveAutoRepatchScriptPath,
     buildMacPostQuitUpdateScript,
     setupAdhocMacUpdaterBridge,
     LOCAL_ENDPOINT,
     USER_DIR,
     CACHE_DIR,
+    RUNTIME_DIR,
+    RUNTIME_PATCHER_PATH,
+    AUTO_REPATCH_LOG_PATH,
     hasSqlite: Boolean(DatabaseSync)
   }
 };
