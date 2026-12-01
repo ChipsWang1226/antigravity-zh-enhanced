@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.5.1)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.5.2)
 
 面向 macOS 桌面端 Google Antigravity 2.0 的开源深度融合汉化与界面增强补丁。本项目在沉淀演进的**混合模式汉化词库与动态正则**基础上，吸收并重构了开源项目 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) 与 [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) 的核心特性，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
 
@@ -32,7 +32,7 @@
 
 ---
 
-## ✨ 核心特性（v1.5.1）
+## ✨ 核心特性（v1.5.2）
 
 1. **零 CDP 原生主进程后端（复用 Electron 内置 `node:sqlite`）**：
    - 将原需外部 Node 守护进程与 CDP 调试端口的能力内嵌为 Antigravity 主进程模块（`dist/patch_backend.js`），随客户端启停，无额外端口或后台进程残留：
@@ -41,7 +41,7 @@
      - **主题化中文右键菜单（`contextMenu`）**：对话区、图片、链接与文件胶囊提供随当前主题配色的中文菜单，并支持快捷在 Cursor / 本地编辑器 / 浏览器中打开。
 2. **`~/.gemini/antigravity/patch_user/` 热更新定制层 & 常驻模型配额条**：
    - 自动初始化 `config.json`、`custom.css`、`custom.js`、`i18n.override.json`、`rehydrate_after_compact.py`，修改保存后约 1 秒防抖热生效，无需重新打包 `app.asar`（安装时会自动兼容迁移旧版 `v10_user/` 配置）。
-   - 内置 **常驻模型配额监控（`quota-bar` + `remote-metrics`）**：顶栏胶囊（`#ag-titlebar-quota-pill`）与侧栏组件实时展示各配额池剩余额度，并与 **`[ EN | 中文 ]`** 双语切换及 `#ag-ui-widgets` 防退化护盾联动。
+   - 内置 **常驻模型配额监控（`quota-bar` + `remote-metrics`）**：顶栏胶囊（`#ag-titlebar-quota-pill`）与侧栏组件实时展示各配额池剩余额度，并与 **`[ EN | 中文 ]`** 双语切换及 `#ag-ui-widgets` 防退化护盾联动。`v1.5.2` 起每次对话完成后约 1 秒自动强制刷新配额（仅读取本地数据，不消耗 Token），并在「**系统设置 → 外观界面**」新增「**闲置刷新**」分段按钮（`10s / 20s / 25s / 30s / 60s`，默认 `30s`，热生效并持久化）。
    - **压缩后上下文防失忆 Hook（`v1.5`）**：安装器自动部署 `rehydrate_after_compact.py` 并增量注册官方 `~/.gemini/config/hooks.json` 的 `PreInvocation` Hook（`ag-post-compact-rehydrate`）。检测到对话触发长上下文压缩（`CHECKPOINT`）后，自动脱敏并恢复需求时间线、近期交互、修改/阅读文件列表与 `task.md`，支持在「**系统设置 → 外观界面 → 智能增强工具**」一键开关。
    - **下一句提示词预测 Ghost Bar（`v1.5`）**：在空输入框上方以半透明虚线提示条展示预测的下一句用户提示词，默认采用零消耗本地规则引擎（偏重 `task.md` 待办、单一动作确认与未解决报错，日常普通问答触发率较低、体感相对有限）；如需更聪明的语义预测，建议在 `~/.gemini/antigravity/patch_user/config.json` 配置 `nextPrompt.geminiApiKey`（或环境变量 `GEMINI_API_KEY`）启用官方 Gemini API。具备 8 重安全门控，按 **`Tab`** 或点击「**Tab 填入**」**仅填入不自动发送**，`Esc` / `×` 立即关闭；如果不需要此功能，直接在「**系统设置 → 外观界面 → 智能增强工具**」一键关闭即可（进阶用户也可直接让 Antigravity 帮你修改本地 `~/.gemini/antigravity/patch_user/config.json`，将 `modules.nextPrompt` 设为 `false`）。
 3. **外观设置「独立字体搭配」面板 & 原生苹果苹方支持**：
@@ -87,11 +87,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.5.1 补丁（应用内更新后亦可自动续打）
+# 安装或升级到 v1.5.2 补丁（应用内更新后亦可自动续打）
 python3 antigravity_patcher.py install
 ```
 
-> **已安装旧版（如 `v1.5.0` / `v1.4`）的用户升级**：
+> **已安装旧版（如 `v1.5.1` / `v1.4`）的用户升级**：
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -154,7 +154,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.5.1）
+├── version.json                  # 版本信息文件（当前 v1.5.2）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
 │   ├── base_dictionary.json      # 3,149 条基础混合模式词库

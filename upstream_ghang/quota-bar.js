@@ -33,12 +33,20 @@
   const PILL_ID = 'ag-titlebar-quota-pill';
   const TOOLTIP_ID = 'ag-quota-tooltip';
   const COMPACT_WIDTH_PX = 110;
-  const POLL_INTERVAL_MS = 60000;
-  const STATE_WATCH_INTERVAL_MS = 1500;
+  const DEFAULT_POLL_INTERVAL_MS = 30000;
+  const STATE_WATCH_INTERVAL_MS = 500;
+  const POST_TURN_DELAY_MS = 1000;
+  const POST_TURN_END_DEDUP_MS = 1500;
+  const MID_TURN_REFRESH_COOLDOWN_MS = 10000;
   const COLD_BOOT_RETRY_MS = 1500;
   const MAX_COLD_BOOT_RETRIES = 8;
 
   /* QUOTA_BAR_LOGIC_START */
+  const DEFAULT_REFRESH_SEC = 30;
+  const MIN_REFRESH_SEC = 10;
+  const MAX_REFRESH_SEC = 300;
+  const REFRESH_SEC_PRESETS = [10, 20, 25, 30, 60];
+
   function normalizeQuotaBarStyleValue(rawVal) {
     const s = String(rawVal || '').trim().toLowerCase();
     if (s === 'compact' || s === '极简' || s === '極簡' || s === 'コンパクト' || s === 'codex') return 'compact';
@@ -57,6 +65,20 @@
     if (typeof rawVal === 'boolean') return rawVal;
     const s = String(rawVal ?? '').trim().toLowerCase();
     return s === 'true' || s === '1' || s === 'yes' || s === 'on';
+  }
+
+  function normalizeQuotaBarRefreshSecValue(rawVal) {
+    if (typeof rawVal === 'number') {
+      if (!Number.isFinite(rawVal) || rawVal <= 0) return DEFAULT_REFRESH_SEC;
+      return Math.max(MIN_REFRESH_SEC, Math.min(MAX_REFRESH_SEC, Math.round(rawVal)));
+    }
+    const s = String(rawVal ?? '').trim().toLowerCase();
+    if (!s) return DEFAULT_REFRESH_SEC;
+    const cleaned = s.endsWith('s') ? s.slice(0, -1).trim() : s;
+    if (!/^\d+(?:\.\d+)?$/.test(cleaned)) return DEFAULT_REFRESH_SEC;
+    const n = Number(cleaned);
+    if (!Number.isFinite(n) || n <= 0) return DEFAULT_REFRESH_SEC;
+    return Math.max(MIN_REFRESH_SEC, Math.min(MAX_REFRESH_SEC, Math.round(n)));
   }
 
   function readBucketRemainingFraction(bucket) {
@@ -420,15 +442,13 @@
     const prevSig = prevState?.lastMetricsSig ?? null;
     const nextSig = String(nextSnapshot?.metricsSig || '');
 
-    let triggered = false;
-    if (prevCancel && !nextCancel) {
-      triggered = true;
-    } else if (nextSig && prevSig !== null && prevSig !== '' && nextSig !== prevSig) {
-      triggered = true;
-    }
+    const turnEnded = prevCancel && !nextCancel;
+    const metricsChanged = Boolean(nextSig && prevSig !== null && prevSig !== '' && nextSig !== prevSig);
+    const triggered = turnEnded || metricsChanged;
 
     return {
       triggered,
+      turnEnded,
       nextState: {
         wasCancelBtnVisible: nextCancel,
         lastMetricsSig: nextSig !== '' ? nextSig : prevSig
@@ -489,9 +509,10 @@
     const style = normalizeQuotaBarStyleValue(prefsObj?.style);
     const click = normalizeQuotaBarClickValue(prefsObj?.click);
     const reset5h = normalizeQuotaBarReset5hValue(prefsObj?.reset5h) ? '1' : '0';
+    const refreshSec = normalizeQuotaBarRefreshSecValue(prefsObj?.refreshSec);
     const rawTs = Number(updatedAtSec);
     const ts = Number.isFinite(rawTs) && rawTs > 0 ? Math.floor(rawTs) : 0;
-    return ts > 0 ? `${style}|${click}|${reset5h}|${ts}` : `${style}|${click}|${reset5h}`;
+    return `${style}|${click}|${reset5h}|${ts}|${refreshSec}`;
   }
 
   function parsePrefsCookieString(cookieStr, key = 'ag_qb_prefs') {
@@ -515,18 +536,24 @@
       decoded = decodeURIComponent(rawVal);
     } catch (e) {}
     const fields = decoded.split('|');
-    if (fields.length !== 3 && fields.length !== 4) return null;
+    if (fields.length < 3 || fields.length > 5) return null;
     if (!fields[0] || !fields[1] || (fields[2] !== '0' && fields[2] !== '1')) return null;
     let updatedAt = 0;
-    if (fields.length === 4) {
+    if (fields.length >= 4 && fields[3] !== '') {
       if (!/^\d+$/.test(fields[3])) return null;
       const n = Number(fields[3]);
       updatedAt = Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    }
+    let refreshSec = undefined;
+    if (fields.length === 5 && fields[4] !== '') {
+      if (!/^\d+$/.test(fields[4])) return null;
+      refreshSec = normalizeQuotaBarRefreshSecValue(Number(fields[4]));
     }
     return {
       style: normalizeQuotaBarStyleValue(fields[0]),
       click: normalizeQuotaBarClickValue(fields[1]),
       reset5h: fields[2] === '1',
+      refreshSec,
       updatedAt
     };
   }
@@ -535,7 +562,8 @@
     const def = {
       style: normalizeQuotaBarStyleValue(defaults?.style),
       click: normalizeQuotaBarClickValue(defaults?.click),
-      reset5h: normalizeQuotaBarReset5hValue(defaults?.reset5h)
+      reset5h: normalizeQuotaBarReset5hValue(defaults?.reset5h),
+      refreshSec: normalizeQuotaBarRefreshSecValue(defaults?.refreshSec)
     };
     const normalizeEntry = (entry) => {
       if (!entry || typeof entry !== 'object') return null;
@@ -544,6 +572,7 @@
         style: entry.style !== undefined ? normalizeQuotaBarStyleValue(entry.style) : def.style,
         click: entry.click !== undefined ? normalizeQuotaBarClickValue(entry.click) : def.click,
         reset5h: entry.reset5h !== undefined ? normalizeQuotaBarReset5hValue(entry.reset5h) : def.reset5h,
+        refreshSec: entry.refreshSec !== undefined ? normalizeQuotaBarRefreshSecValue(entry.refreshSec) : def.refreshSec,
         updatedAt: Number.isFinite(rawTs) && rawTs > 0 ? Math.floor(rawTs) : 0
       };
     };
@@ -554,7 +583,12 @@
     if (localEntry && cookieEntry) {
       if (cookieEntry.updatedAt > localEntry.updatedAt) {
         return {
-          prefs: { style: cookieEntry.style, click: cookieEntry.click, reset5h: cookieEntry.reset5h },
+          prefs: {
+            style: cookieEntry.style,
+            click: cookieEntry.click,
+            reset5h: cookieEntry.reset5h,
+            refreshSec: cookieEntry.refreshSec
+          },
           source: 'cookie',
           updatedAt: cookieEntry.updatedAt,
           needsLocalBackfill: true,
@@ -564,9 +598,15 @@
       const sameVals =
         localEntry.style === cookieEntry.style &&
         localEntry.click === cookieEntry.click &&
-        localEntry.reset5h === cookieEntry.reset5h;
+        localEntry.reset5h === cookieEntry.reset5h &&
+        localEntry.refreshSec === cookieEntry.refreshSec;
       return {
-        prefs: { style: localEntry.style, click: localEntry.click, reset5h: localEntry.reset5h },
+        prefs: {
+          style: localEntry.style,
+          click: localEntry.click,
+          reset5h: localEntry.reset5h,
+          refreshSec: localEntry.refreshSec
+        },
         source: 'local',
         updatedAt: Math.max(localEntry.updatedAt, cookieEntry.updatedAt),
         needsLocalBackfill: false,
@@ -576,7 +616,12 @@
 
     if (localEntry) {
       return {
-        prefs: { style: localEntry.style, click: localEntry.click, reset5h: localEntry.reset5h },
+        prefs: {
+          style: localEntry.style,
+          click: localEntry.click,
+          reset5h: localEntry.reset5h,
+          refreshSec: localEntry.refreshSec
+        },
         source: 'local',
         updatedAt: localEntry.updatedAt,
         needsLocalBackfill: false,
@@ -586,7 +631,12 @@
 
     if (cookieEntry) {
       return {
-        prefs: { style: cookieEntry.style, click: cookieEntry.click, reset5h: cookieEntry.reset5h },
+        prefs: {
+          style: cookieEntry.style,
+          click: cookieEntry.click,
+          reset5h: cookieEntry.reset5h,
+          refreshSec: cookieEntry.refreshSec
+        },
         source: 'cookie',
         updatedAt: cookieEntry.updatedAt,
         needsLocalBackfill: true,
@@ -610,6 +660,9 @@
       clickLabel: '配额点击',
       reset5hLabel: '同时展示 5h 倒计时',
       reset5hDesc: '不勾选时仅显示周限额倒计时，5h 剩余 ≤25% 时自动切换',
+      refreshLabel: '闲置刷新',
+      refreshDesc: '每次对话结束 1 秒后自动刷新；闲置时按此间隔轮询（0 Token 消耗）',
+      refreshTip: (sec) => `闲置时每 ${sec} 秒自动刷新配额（每轮对话结束 1 秒后也会自动刷新，不耗 Token）`,
       styleBar: '进度条',
       styleRing: '圆环',
       styleCompact: '极简',
@@ -628,6 +681,9 @@
       clickLabel: 'クリック動作',
       reset5hLabel: '5時間リセットも同時表示',
       reset5hDesc: 'オフ時は週間リセットのみ表示（5時間残量 ≤25% で自動切替）',
+      refreshLabel: '待機更新',
+      refreshDesc: '応答完了の1秒後に自動更新・待機時はこの間隔で更新（トークン消費なし）',
+      refreshTip: (sec) => `待機時に ${sec} 秒ごとにクォータを自動更新（応答完了1秒後も即時更新・トークン消費なし）`,
       styleBar: 'バー',
       styleRing: 'リング',
       styleCompact: 'コンパクト',
@@ -646,6 +702,9 @@
       clickLabel: 'Quota Click',
       reset5hLabel: 'Also Show 5h Countdown',
       reset5hDesc: 'When off, shows weekly reset only; auto-switches to 5h when ≤25% left',
+      refreshLabel: 'Idle Refresh',
+      refreshDesc: 'Auto-refreshes 1s after each turn; polls at this interval when idle (0 tokens)',
+      refreshTip: (sec) => `Auto-refresh quota every ${sec}s when idle (also refreshes 1s after each turn, 0 tokens)`,
       styleBar: 'Bar',
       styleRing: 'Ring',
       styleCompact: 'Compact',
@@ -715,6 +774,7 @@
           style: normalizeQuotaBarStyleValue(nextPrefs.style),
           click: normalizeQuotaBarClickValue(nextPrefs.click),
           reset5h: normalizeQuotaBarReset5hValue(nextPrefs.reset5h),
+          refreshSec: normalizeQuotaBarRefreshSecValue(nextPrefs.refreshSec),
           updatedAt: updatedAt > 0 ? updatedAt : Math.floor(Date.now() / 1000)
         })
       );
@@ -736,7 +796,8 @@
     const defaults = {
       style: normalizeQuotaBarStyleValue(cfg.quotaBarStyle ?? window.__ag_quota_bar_style),
       click: normalizeQuotaBarClickValue(cfg.quotaBarClick ?? window.__ag_quota_bar_click),
-      reset5h: normalizeQuotaBarReset5hValue(cfg.quotaBarReset5h ?? window.__ag_quota_bar_reset_5h)
+      reset5h: normalizeQuotaBarReset5hValue(cfg.quotaBarReset5h ?? window.__ag_quota_bar_reset_5h),
+      refreshSec: normalizeQuotaBarRefreshSecValue(cfg.quotaBarRefreshSec ?? window.__ag_quota_bar_refresh_sec)
     };
     const merged = mergeStoredPrefs(readPrefsFromLocalStorage(), readPrefsFromCookie(), defaults);
     const backfillTs = merged.updatedAt > 0 ? merged.updatedAt : Math.floor(Date.now() / 1000);
@@ -753,7 +814,8 @@
     const normalized = {
       style: normalizeQuotaBarStyleValue(nextPrefs.style),
       click: normalizeQuotaBarClickValue(nextPrefs.click),
-      reset5h: normalizeQuotaBarReset5hValue(nextPrefs.reset5h)
+      reset5h: normalizeQuotaBarReset5hValue(nextPrefs.reset5h),
+      refreshSec: normalizeQuotaBarRefreshSecValue(nextPrefs.refreshSec)
     };
     writePrefsToLocalStorage(normalized, updatedAt);
     writePrefsToCookie(normalized, updatedAt);
@@ -763,6 +825,7 @@
   window.__ag_quota_bar_style = prefs.style;
   window.__ag_quota_bar_click = prefs.click;
   window.__ag_quota_bar_reset_5h = prefs.reset5h;
+  window.__ag_quota_bar_refresh_sec = prefs.refreshSec;
 
   function getStylePref() {
     return normalizeQuotaBarStyleValue(prefs.style);
@@ -774,6 +837,19 @@
 
   function getClickPref() {
     return normalizeQuotaBarClickValue(prefs.click);
+  }
+
+  function getRefreshSecPref() {
+    return normalizeQuotaBarRefreshSecValue(prefs.refreshSec);
+  }
+
+  function getPollIntervalMs() {
+    return getRefreshSecPref() * 1000 || DEFAULT_POLL_INTERVAL_MS;
+  }
+
+  function getIdleMinGapMs() {
+    const pollMs = getPollIntervalMs();
+    return Math.max(3000, pollMs - Math.min(5000, Math.floor(pollMs * 0.15)));
   }
 
   function getHooks() {
@@ -792,6 +868,7 @@
   let authSubDisposable = null;
   let lastFetchMs = 0;
   let isFetching = false;
+  let pendingForceRefresh = false;
   let hasError = false;
   let quotaState = { updatedAtSec: 0, account: null, groups: [] };
   let activeModelLabel = '';
@@ -802,6 +879,7 @@
   let coldBootRetries = 0;
   let turnWatchState = { wasCancelBtnVisible: false, lastMetricsSig: null };
   let lastPostTurnRefreshMs = 0;
+  let lastTurnEndRefreshMs = 0;
 
   let coldBootTimer = null;
   let initialHookTimer = null;
@@ -810,6 +888,7 @@
   let hoverCloseTimer = null;
   let modelSyncTimer = null;
   let postTurnTimer = null;
+  let pendingForceTimer = null;
   let settingsPollTimer = null;
   let settingsRowTimer = null;
   let optTooltipTimer = null;
@@ -1192,11 +1271,17 @@
     return false;
   }
 
-  async function fetchQuota(force = false) {
-    if (disposed || isFetching) return;
+  async function fetchQuota(force = false, opts = {}) {
+    if (disposed) return;
+    if (isFetching) {
+      if (force) {
+        pendingForceRefresh = true;
+      }
+      return;
+    }
     if (!force) {
       adoptFreshStorageCacheIfNewer();
-      if (quotaState.groups.length > 0 && lastFetchMs > 0 && Date.now() - lastFetchMs < POLL_INTERVAL_MS - 5000) {
+      if (quotaState.groups.length > 0 && lastFetchMs > 0 && Date.now() - lastFetchMs < getIdleMinGapMs()) {
         const hasExpired = quotaState.groups.some((g) =>
           (g.buckets || []).some(
             (b) => typeof b.resetSec === 'number' && b.resetSec > 0 && b.resetSec <= Math.floor(Date.now() / 1000)
@@ -1206,9 +1291,12 @@
       }
     } else {
       cachedFiberUserStatus = null;
-      cachedAccountMeta = null;
       cachedRawAccountStatus = null;
-      accountMetaResolved = false;
+      const shouldRefreshAccount = opts && typeof opts.refreshAccount === 'boolean' ? opts.refreshAccount : true;
+      if (shouldRefreshAccount) {
+        cachedAccountMeta = null;
+        accountMetaResolved = false;
+      }
     }
 
     const services = findFrontendServices();
@@ -1220,8 +1308,9 @@
     isFetching = true;
     renderAll();
     try {
-      const summary = await services.cloudCodeService.retrieveUserQuotaSummary(Boolean(force));
-      const account = await resolveAccountMetadata(services.authService, Boolean(force));
+      const shouldRefreshAccount = opts && typeof opts.refreshAccount === 'boolean' ? opts.refreshAccount : Boolean(force);
+      const summary = await services.cloudCodeService.retrieveUserQuotaSummary(true);
+      const account = await resolveAccountMetadata(services.authService, shouldRefreshAccount);
       const rawGroups = Array.isArray(summary?.response?.groups)
         ? summary.response.groups
         : Array.isArray(summary?.groups)
@@ -1249,6 +1338,14 @@
     } finally {
       isFetching = false;
       renderAll();
+      if (pendingForceRefresh && !disposed) {
+        pendingForceRefresh = false;
+        if (pendingForceTimer) clearTimeout(pendingForceTimer);
+        pendingForceTimer = setTimeout(() => {
+          pendingForceTimer = null;
+          if (!disposed) void fetchQuota(true, { refreshAccount: false });
+        }, 300);
+      }
     }
   }
 
@@ -1385,6 +1482,7 @@
     const curStyle = getStylePref();
     const curClick = getClickPref();
     const curReset5h = getReset5hPref();
+    const curRefreshSec = getRefreshSecPref();
 
     const styleRows = document.querySelectorAll('[data-ag-quota-style-row="1"]');
     for (let i = 0; i < styleRows.length; i++) {
@@ -1442,6 +1540,33 @@
       }
     }
 
+    const refreshRows = document.querySelectorAll('[data-ag-quota-refresh-row="1"]');
+    for (let i = 0; i < refreshRows.length; i++) {
+      const row = refreshRows[i];
+      const lbl = row.querySelector('[data-ag-quota-refresh-row-label="1"]');
+      if (lbl && lbl.textContent !== qbStrings.refreshLabel) lbl.textContent = qbStrings.refreshLabel;
+      const desc = row.querySelector('[data-ag-quota-refresh-row-desc="1"]');
+      if (desc && desc.textContent !== qbStrings.refreshDesc) desc.textContent = qbStrings.refreshDesc;
+      const grp = row.querySelector('[data-ag-quota-refresh-group="1"]');
+      if (grp) {
+        if (grp.getAttribute('data-ag-active-val') !== String(curRefreshSec)) {
+          grp.setAttribute('data-ag-active-val', String(curRefreshSec));
+        }
+        const btns = grp.querySelectorAll('button[data-ag-qb-opt-btn]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const v = b.getAttribute('data-ag-qb-opt-btn');
+          const sec = Number(v);
+          const on = sec === curRefreshSec;
+          if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
+          const wantText = `${v}s`;
+          const wantTip = qbStrings.refreshTip(sec);
+          if (b.textContent !== wantText) b.textContent = wantText;
+          if (b.getAttribute('aria-label') !== wantTip) b.setAttribute('aria-label', wantTip);
+        }
+      }
+    }
+
     const reset5hRows = document.querySelectorAll('[data-ag-quota-reset5h-row="1"]');
     for (let i = 0; i < reset5hRows.length; i++) {
       const row = reset5hRows[i];
@@ -1470,7 +1595,7 @@
       qbThemeRow?.className || 'py-2 px-3 w-full bg-transparent flex justify-between gap-4 items-center';
     const qbStrings = getQbStrings();
 
-    const mkSegRow = (rowAttr, labelAttr, groupAttr, initVal, initLabel, options, onSelect) => {
+    const mkSegRow = (rowAttr, labelAttr, groupAttr, initVal, initLabel, options, onSelect, descAttr = '', initDesc = '') => {
       const row = document.createElement('div');
       row.setAttribute(rowAttr, '1');
       row.setAttribute('data-ag-quota-ui', '1');
@@ -1485,6 +1610,13 @@
       labelSpan.textContent = initLabel;
       labelInner.appendChild(labelSpan);
       leftCol.appendChild(labelInner);
+      if (descAttr && initDesc) {
+        const descSpan = document.createElement('span');
+        descSpan.className = 'ag-qb-row-desc';
+        descSpan.setAttribute(descAttr, '1');
+        descSpan.textContent = initDesc;
+        leftCol.appendChild(descSpan);
+      }
 
       const rightCol = document.createElement('div');
       rightCol.className = 'shrink-0';
@@ -1593,6 +1725,28 @@
       qbCard.appendChild(clickRow);
     }
 
+    if (!qbCard.querySelector('[data-ag-quota-refresh-row="1"]')) {
+      const curRefreshSec = getRefreshSecPref();
+      const refreshRow = mkSegRow(
+        'data-ag-quota-refresh-row',
+        'data-ag-quota-refresh-row-label',
+        'data-ag-quota-refresh-group',
+        String(curRefreshSec),
+        qbStrings.refreshLabel,
+        REFRESH_SEC_PRESETS.map((sec) => ({
+          val: String(sec),
+          getLabel: () => `${sec}s`,
+          getTip: () => getQbStrings().refreshTip(sec)
+        })),
+        (val) => {
+          setQuotaBarPrefs({ refreshSec: Number(val) }, true);
+        },
+        'data-ag-quota-refresh-row-desc',
+        qbStrings.refreshDesc
+      );
+      qbCard.appendChild(refreshRow);
+    }
+
     if (!qbCard.querySelector('[data-ag-quota-reset5h-row="1"]')) {
       const curReset5h = getReset5hPref();
       const reset5hRow = document.createElement('div');
@@ -1645,17 +1799,32 @@
 
   function setQuotaBarPrefs(nextPrefs, persist = true) {
     if (!nextPrefs || typeof nextPrefs !== 'object') return;
+    const prevRefreshSec = getRefreshSecPref();
     const next = {
       style: nextPrefs.style !== undefined ? normalizeQuotaBarStyleValue(nextPrefs.style) : prefs.style,
       click: nextPrefs.click !== undefined ? normalizeQuotaBarClickValue(nextPrefs.click) : prefs.click,
-      reset5h: nextPrefs.reset5h !== undefined ? normalizeQuotaBarReset5hValue(nextPrefs.reset5h) : prefs.reset5h
+      reset5h: nextPrefs.reset5h !== undefined ? normalizeQuotaBarReset5hValue(nextPrefs.reset5h) : prefs.reset5h,
+      refreshSec:
+        nextPrefs.refreshSec !== undefined ? normalizeQuotaBarRefreshSecValue(nextPrefs.refreshSec) : prefs.refreshSec
     };
     prefs = next;
     window.__ag_quota_bar_style = next.style;
     window.__ag_quota_bar_click = next.click;
     window.__ag_quota_bar_reset_5h = next.reset5h;
+    window.__ag_quota_bar_refresh_sec = next.refreshSec;
     if (persist) {
       writePrefsToStorage(next);
+    }
+    if (next.refreshSec !== prevRefreshSec) {
+      restartPollTimer();
+      if (
+        !disposed &&
+        !document.hidden &&
+        document.visibilityState === 'visible' &&
+        (lastFetchMs === 0 || Date.now() - lastFetchMs >= getIdleMinGapMs())
+      ) {
+        void fetchQuota(false);
+      }
     }
     syncAppearanceQuotaSettingsRows();
     renderAll();
@@ -2608,15 +2777,22 @@
     }
   }
 
-  function schedulePostTurnRefresh() {
+  function schedulePostTurnRefresh(isTurnEnd = false) {
     if (disposed) return;
-    if (Date.now() - lastPostTurnRefreshMs < 10000) return;
-    lastPostTurnRefreshMs = Date.now();
+    const now = Date.now();
+    if (isTurnEnd) {
+      if (now - lastTurnEndRefreshMs < POST_TURN_END_DEDUP_MS) return;
+      lastTurnEndRefreshMs = now;
+      lastPostTurnRefreshMs = now;
+    } else {
+      if (now - lastPostTurnRefreshMs < MID_TURN_REFRESH_COOLDOWN_MS) return;
+      lastPostTurnRefreshMs = now;
+    }
     if (postTurnTimer) clearTimeout(postTurnTimer);
     postTurnTimer = setTimeout(() => {
       postTurnTimer = null;
-      if (!disposed) void fetchQuota(false);
-    }, 1200);
+      if (!disposed) void fetchQuota(true, { refreshAccount: false });
+    }, POST_TURN_DELAY_MS);
   }
 
   function pollRuntimeSignals() {
@@ -2629,7 +2805,7 @@
     });
     turnWatchState = sigRes.nextState;
     if (sigRes.triggered) {
-      schedulePostTurnRefresh();
+      schedulePostTurnRefresh(sigRes.turnEnded);
     }
 
     if (document.querySelector('.settings-modal-container')) {
@@ -2741,7 +2917,7 @@
     if (disposed || document.hidden || document.visibilityState !== 'visible') return;
     adoptFreshStorageCacheIfNewer();
     renderAll();
-    if (Date.now() - lastFetchMs >= POLL_INTERVAL_MS) {
+    if (Date.now() - lastFetchMs >= getPollIntervalMs()) {
       void fetchQuota(false);
     }
   }
@@ -2759,7 +2935,7 @@
     const hasExpired = quotaState.groups.some((g) =>
       (g.buckets || []).some((b) => typeof b.resetSec === 'number' && b.resetSec > 0 && b.resetSec <= nowSec)
     );
-    if (quotaState.groups.length === 0 || hasExpired || Date.now() - lastFetchMs >= POLL_INTERVAL_MS) {
+    if (quotaState.groups.length === 0 || hasExpired || Date.now() - lastFetchMs >= getPollIntervalMs()) {
       void fetchQuota(false);
     }
   }
@@ -2770,7 +2946,9 @@
       document.getElementById(PILL_ID)?.remove();
       document.getElementById(TOOLTIP_ID)?.remove();
       document
-        .querySelectorAll('[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-reset5h-row="1"]')
+        .querySelectorAll(
+          '[data-ag-quota-style-row="1"], [data-ag-quota-click-row="1"], [data-ag-quota-refresh-row="1"], [data-ag-quota-reset5h-row="1"]'
+        )
         .forEach((el) => el.remove());
     } catch (e) {}
   }
@@ -2785,6 +2963,7 @@
     if (hoverCloseTimer) clearTimeout(hoverCloseTimer);
     if (modelSyncTimer) clearTimeout(modelSyncTimer);
     if (postTurnTimer) clearTimeout(postTurnTimer);
+    if (pendingForceTimer) clearTimeout(pendingForceTimer);
     if (settingsPollTimer) clearTimeout(settingsPollTimer);
     if (settingsRowTimer) clearTimeout(settingsRowTimer);
     coldBootTimer =
@@ -2794,6 +2973,7 @@
       hoverCloseTimer =
       modelSyncTimer =
       postTurnTimer =
+      pendingForceTimer =
       settingsPollTimer =
       settingsRowTimer =
         null;
@@ -2872,17 +3052,25 @@
   window.addEventListener('resize', handleWindowResize);
   window.addEventListener('blur', closeTooltip);
 
-  stateWatcherTimer = setInterval(pollRuntimeSignals, STATE_WATCH_INTERVAL_MS);
-
-  pollTimer = setInterval(() => {
-    if (disposed || document.hidden || document.visibilityState !== 'visible') return;
-    adoptFreshStorageCacheIfNewer();
-    if (Date.now() - lastFetchMs >= POLL_INTERVAL_MS - 5000) {
-      void fetchQuota(false);
-    } else {
-      renderAll();
+  function restartPollTimer() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
     }
-  }, POLL_INTERVAL_MS);
+    if (disposed) return;
+    pollTimer = setInterval(() => {
+      if (disposed || document.hidden || document.visibilityState !== 'visible') return;
+      adoptFreshStorageCacheIfNewer();
+      if (Date.now() - lastFetchMs >= getIdleMinGapMs()) {
+        void fetchQuota(false);
+      } else {
+        renderAll();
+      }
+    }, getPollIntervalMs());
+  }
+
+  stateWatcherTimer = setInterval(pollRuntimeSignals, STATE_WATCH_INTERVAL_MS);
+  restartPollTimer();
 
   if (typeof ctx?.onCleanup === 'function') {
     ctx.onCleanup(teardownQuotaBar);

@@ -6,6 +6,42 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.5.2] - 2026-12-01 (`20261201-v1.5.2`)
+
+### ✨ 新增与优化（Added & Improved）
+
+- **模型配额条刷新优化（`quota-bar`）**：
+  - 每次对话（Turn）完成后约 **1 秒**自动强制刷新一次配额，无需等待下一轮轮询；仅读取本地数据，**不消耗 Token**。生成过程中的指标变化触发带 10 秒冷却，避免频繁刷新。
+  - 状态监听间隔由 1.5 秒缩短为 0.5 秒，对话结束后的配额数字更新更及时。
+  - 「**系统设置 → 外观界面**」新增「**闲置刷新**」分段按钮（`10s / 20s / 25s / 30s / 60s`，默认 `30s`；原固定为 60 秒），修改后热生效，并通过 Cookie 与本地存储跨端口持久化；旧版 3/4 字段偏好数据自动兼容。
+- **测试增强**：`test_suite.py` 新增 `QB_REFRESH_LOGIC_OK` 单测，覆盖刷新秒数归一化与边界钳制、5 字段偏好 Cookie 往返、旧格式向后兼容及对话结束信号判定。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.5.1` 升级至 `v1.5.2`）**：
+  ```bash
+  git pull
+  python3 antigravity_patcher.py install
+  ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效（原有 `~/.gemini/antigravity/patch_user/` 定制配置、主题配色与独立字体设置均自动保留）。
+
+### English Summary
+
+- **Improved — Quota bar refresh**: Quota is force-refreshed ~1s after each finished turn (local data only, zero tokens), with a 10s cooldown for mid-turn metric changes; state watch interval reduced from 1.5s to 0.5s. **Settings → Appearance** adds an **Idle Refresh** segmented control (`10s / 20s / 25s / 30s / 60s`, default `30s`, previously fixed at 60s), hot-applied and persisted across ports; legacy 3/4-field preference cookies remain compatible.
+- **Tests**: Added `QB_REFRESH_LOGIC_OK` covering refresh-seconds normalization/clamping, 5-field cookie roundtrip, legacy compatibility, and turn-end detection.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
+
+---
+
 ## [v1.5.1] - 2026-12-01 (`20261201-v1.5.1`)
 
 ### ✨ 新增与优化（Added & Improved）
@@ -161,6 +197,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **`v1.0`** *(原 V10)*：融合 `WeakMap` 无损双语秒切、5 套精选主题、默认保持官方原版外观与 TanStack Router 死锁 / 防双倍缩放快捷键修复。
 - **`v0.1 – v0.9`** *(原 V1–V9)*：混合模式汉化词库与动态正则引擎奠基迭代。
 
+[v1.5.2]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.1...v1.5.2
 [v1.5.1]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.0...v1.5.1
 [v1.5.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.4.0...v1.5.0
 [v1.4.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.3.0...v1.4.0

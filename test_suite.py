@@ -1387,21 +1387,92 @@ def main():
 
     qb_js_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_ghang", "quota-bar.js")
     with open(qb_js_path, "r", encoding="utf-8") as f:
-        hardened_qb_js = antigravity_patcher.harden_quota_bar_js(f.read())
+        qb_raw_js = f.read()
+    hardened_qb_js = antigravity_patcher.harden_quota_bar_js(qb_raw_js)
     for needle in (
         "svg.setAttribute('fill', 'none')",
         "track.setAttribute('fill', 'none')",
         "arc.setAttribute('fill', 'none')",
+        "POST_TURN_DELAY_MS = 1000",
+        "data-ag-quota-refresh-row",
+        "data-ag-quota-refresh-group",
+        "restartPollTimer",
+        "pendingForceRefresh",
     ):
         assert needle in hardened_qb_js, f"harden_quota_bar_js 缺少 {needle}"
+
+    qb_css_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "upstream_ghang", "quota-bar.css")
+    with open(qb_css_path, "r", encoding="utf-8") as f:
+        qb_raw_css = f.read()
+    assert '[data-ag-quota-refresh-group="1"]' in qb_raw_css, "quota-bar.css 缺少 [data-ag-quota-refresh-group=\"1\"]"
+
+    qb_logic_start = qb_raw_js.find("/* QUOTA_BAR_LOGIC_START */")
+    qb_logic_end = qb_raw_js.find("/* QUOTA_BAR_LOGIC_END */")
+    assert qb_logic_start != -1 and qb_logic_end > qb_logic_start, "quota-bar.js 缺少 QUOTA_BAR_LOGIC 起止标记"
+    qb_logic_js = qb_raw_js[qb_logic_start:qb_logic_end]
+    qb_test_harness = (
+        f"new Function('ctx', {json.dumps(hardened_qb_js)});\nprint('QB_HARDEN_SYNTAX_OK');\n"
+        + qb_logic_js
+        + """
+if (normalizeQuotaBarRefreshSecValue(undefined) !== 30) throw new Error('default refreshSec should be 30');
+if (normalizeQuotaBarRefreshSecValue('25s') !== 25) throw new Error('25s should parse to 25');
+if (normalizeQuotaBarRefreshSecValue(3) !== 10) throw new Error('min clamp should be 10');
+if (normalizeQuotaBarRefreshSecValue(999) !== 300) throw new Error('max clamp should be 300');
+
+const encoded5 = encodePrefsCookieValue({ style: 'compact', click: 'popover', reset5h: false, refreshSec: 25 }, 1700000000);
+const parsed5 = parsePrefsCookieString('ag_qb_prefs=' + encoded5);
+if (!parsed5 || parsed5.refreshSec !== 25 || parsed5.style !== 'compact' || parsed5.updatedAt !== 1700000000) {
+  throw new Error('5-field cookie roundtrip failed: ' + JSON.stringify(parsed5));
+}
+const parsedLegacy4 = parsePrefsCookieString('ag_qb_prefs=ring|refresh|1|1700000000');
+if (!parsedLegacy4 || parsedLegacy4.style !== 'ring' || parsedLegacy4.click !== 'refresh' || parsedLegacy4.reset5h !== true || parsedLegacy4.refreshSec !== undefined) {
+  throw new Error('legacy 4-field cookie backward compat failed');
+}
+const parsedLegacy3 = parsePrefsCookieString('ag_qb_prefs=bar|settings|0');
+if (!parsedLegacy3 || parsedLegacy3.style !== 'bar' || parsedLegacy3.click !== 'settings' || parsedLegacy3.reset5h !== false) {
+  throw new Error('legacy 3-field cookie backward compat failed');
+}
+
+const merged1 = mergeStoredPrefs(
+  { style: 'compact', click: 'popover', reset5h: false, refreshSec: 20, updatedAt: 100 },
+  { style: 'compact', click: 'popover', reset5h: false, refreshSec: 30, updatedAt: 100 },
+  { refreshSec: 30 }
+);
+if (merged1.prefs.refreshSec !== 20 || merged1.needsCookieBackfill !== true) {
+  throw new Error('mergeStoredPrefs should detect refreshSec mismatch for cookie backfill');
+}
+const merged2 = mergeStoredPrefs(
+  { style: 'compact', click: 'popover', reset5h: false, updatedAt: 100 },
+  null,
+  { refreshSec: 25 }
+);
+if (merged2.prefs.refreshSec !== 25) {
+  throw new Error('mergeStoredPrefs should fallback missing refreshSec to default');
+}
+
+const sigEnd = detectTurnFinishedSignal(
+  { wasCancelBtnVisible: true, lastMetricsSig: 'sig1' },
+  { hasCancelBtn: false, metricsSig: 'sig1' }
+);
+if (!sigEnd.triggered || !sigEnd.turnEnded) throw new Error('turnEnded must be true when cancel button disappears');
+
+const sigMid = detectTurnFinishedSignal(
+  { wasCancelBtnVisible: true, lastMetricsSig: 'sig1' },
+  { hasCancelBtn: true, metricsSig: 'sig2' }
+);
+if (!sigMid.triggered || sigMid.turnEnded) throw new Error('metrics change mid-turn should have triggered=true, turnEnded=false');
+
+print('QB_REFRESH_LOGIC_OK');
+"""
+    )
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf_qb:
-        tf_qb.write(f"new Function('ctx', {json.dumps(hardened_qb_js)}); print('QB_HARDEN_SYNTAX_OK');")
+        tf_qb.write(qb_test_harness)
         tmp_qb_path = tf_qb.name
     try:
         res_qb = subprocess.run([JSC_PATH, tmp_qb_path], capture_output=True, text=True)
         print(res_qb.stdout.strip())
-        if res_qb.returncode != 0 or "QB_HARDEN_SYNTAX_OK" not in res_qb.stdout:
-            print("❌ harden_quota_bar_js JSC 校验失败:", res_qb.stderr)
+        if res_qb.returncode != 0 or "QB_HARDEN_SYNTAX_OK" not in res_qb.stdout or "QB_REFRESH_LOGIC_OK" not in res_qb.stdout:
+            print("❌ harden_quota_bar_js / quota-bar 刷新逻辑 JSC 校验失败:", res_qb.stdout, res_qb.stderr)
             sys.exit(1)
     finally:
         os.unlink(tmp_qb_path)
