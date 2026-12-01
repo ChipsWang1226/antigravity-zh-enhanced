@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="README.md">简体中文</a> | <strong>English</strong>
+  <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.3)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.4)
 
 An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0 on macOS. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project incorporates and refactors core features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) and [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
 
@@ -28,7 +28,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ---
 
-## ✨ Key Features (v1.3)
+## ✨ Key Features (v1.4)
 
 1. **Zero-CDP Native Main-Process Backend (using Electron's built-in `node:sqlite`)**:
    - Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js`) with zero external daemon processes or CDP ports:
@@ -45,9 +45,10 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
    - High-precision hybrid localization with upstream Swarm workspace, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skill menus.
 5. **Lossless `WeakMap` Bilingual Toggle & 5 Built-in Themes**:
    - Instant zero-restart **`[ EN | 中文 ]`** switching under **Settings → Appearance**, plus 5 themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) and **Follow System** toggle (defaults to **Native** on fresh install).
-6. **Native Client Fixes & Auto-Update Resilience**:
+6. **Native Client Fixes, Auto-Update Resilience & macOS Updater Bridge**:
    - Includes TanStack Router settings modal deadlock healer, double-zoom shortcut guard, smart ellipsis/apostrophe/punctuation normalization, and 14 native macOS tray/menu localizations.
-   - Re-running `install` after an official Antigravity update automatically refreshes the clean `app.asar.bak` backup.
+   - **macOS "Restart to Update" Self-Healing Bridge (`v1.4`)**: Ad-hoc codesigning embeds a local `cdhash` that causes native Squirrel.Mac to falsely reject official updates and make the top-right **"Restart to Update"** button flash and disappear. `patch_backend.js` takes over the macOS updater bridge so the button stays visible, and when clicked it strictly verifies the downloaded official bundle against Google LLC's Developer ID signature (Team ID `EQHXZ8M8AV`) before atomically replacing the app and relaunching.
+   - Re-running `python3 antigravity_patcher.py install` after an official Antigravity update automatically refreshes the clean `app.asar.bak` backup and reapplies the localization patch.
 
 ---
 
@@ -81,9 +82,15 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.3 (re-run after official Antigravity updates)
+# Install or upgrade to v1.4 (re-run after official Antigravity updates)
 python3 antigravity_patcher.py install
 ```
+
+> **Upgrading from an earlier version (e.g. `v1.3`)**:
+> ```bash
+> git pull && python3 antigravity_patcher.py install
+> ```
+> Then quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it. See [`CHANGELOG.md`](CHANGELOG.md) for full release notes.
 
 > **Optional: Use Preset Customization Only (`patch_user/`)**  
 > This repository also includes a ready-to-use `patch_user/` preset (`config.json`, `custom.css`, `custom.js`, `i18n.override.json`). If you already have a compatible patcher installed and only want the theme preset (`native` light / `onyx` dark, compact metrics, and quota bar), copy it directly to `~/.gemini/antigravity/patch_user/`:
@@ -142,7 +149,8 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.3)
+├── version.json                  # Version metadata (current v1.4)
+├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
 │   ├── base_dictionary.json      # 3,149 base hybrid entries
 │   └── base_regex.json           # 434 base dynamic regex templates

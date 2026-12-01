@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.3 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.4 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -10,7 +10,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const { performance } = require('node:perf_hooks');
-const { execFile, spawnSync } = require('node:child_process');
+const { execFile, spawn, spawnSync } = require('node:child_process');
 const { pathToFileURL, fileURLToPath } = require('node:url');
 
 let DatabaseSync = null;
@@ -26,7 +26,7 @@ try {
 const GEMINI_DIR = path.join(os.homedir(), '.gemini', 'antigravity');
 const USER_DIR = path.join(GEMINI_DIR, 'patch_user');
 const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
-const BASE_VERSION = '20261127-v1.3';
+const BASE_VERSION = '20261201-v1.4';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -4660,12 +4660,294 @@ function readUserBundle() {
   };
 }
 
+const OFFICIAL_GOOGLE_CODESIGN_REQ =
+  '=identifier "com.google.antigravity" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = EQHXZ8M8AV';
+
+function execFileAsync(bin, args, opts) {
+  return new Promise((resolve, reject) => {
+    execFile(
+      bin,
+      args,
+      Object.assign({ encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 }, opts || {}),
+      (err, stdout, stderr) => {
+        if (err) {
+          err.stdout = stdout;
+          err.stderr = stderr;
+          reject(err);
+          return;
+        }
+        resolve({ stdout: stdout || '', stderr: stderr || '' });
+      }
+    );
+  });
+}
+
+function resolveRunningMacAppPath(execPathStr) {
+  const exe = String(execPathStr || process.execPath || '').trim();
+  if (!exe) return '';
+  const candidate = path.resolve(exe, '..', '..', '..');
+  if (!candidate.endsWith('.app')) return '';
+  if (!fs.existsSync(path.join(candidate, 'Contents', 'Info.plist'))) return '';
+  return candidate;
+}
+
+function buildMacPostQuitUpdateScript() {
+  return (
+    [
+      '#!/bin/sh',
+      'PID="$1"',
+      'TARGET="$2"',
+      'STAGED="$3"',
+      'STAGEDIR="$4"',
+      'ZIPCACHE="$5"',
+      'BACKUP="${TARGET}.update-old.$$"',
+      '',
+      'i=0',
+      'while [ "$i" -lt 120 ]; do',
+      '  if ! kill -0 "$PID" 2>/dev/null; then',
+      '    break',
+      '  fi',
+      '  sleep 0.5',
+      '  i=$((i + 1))',
+      'done',
+      '',
+      'if kill -0 "$PID" 2>/dev/null; then',
+      '  rm -rf "$STAGEDIR" 2>/dev/null || true',
+      '  exit 1',
+      'fi',
+      '',
+      'sleep 0.5',
+      'if [ ! -d "$STAGED/Contents" ]; then',
+      '  rm -rf "$STAGEDIR" 2>/dev/null || true',
+      '  exit 1',
+      'fi',
+      '',
+      'mv "$TARGET" "$BACKUP" || {',
+      '  rm -rf "$STAGEDIR" 2>/dev/null || true',
+      '  exit 1',
+      '}',
+      '',
+      'if mv "$STAGED" "$TARGET"; then',
+      '  rm -rf "$BACKUP" "$STAGEDIR" 2>/dev/null || true',
+      '  if [ -n "$ZIPCACHE" ] && [ -f "$ZIPCACHE" ]; then',
+      '    CACHE_PARENT="$(dirname "$ZIPCACHE")"',
+      '    if [ "$(basename "$CACHE_PARENT")" = "pending" ]; then',
+      '      rm -f "$ZIPCACHE" "${CACHE_PARENT}/update-info.json" 2>/dev/null || true',
+      '    fi',
+      '  fi',
+      '  open -n "$TARGET" || open "$TARGET"',
+      '  exit 0',
+      'else',
+      '  if [ ! -e "$TARGET" ] && [ -d "$BACKUP" ]; then',
+      '    mv "$BACKUP" "$TARGET" 2>/dev/null || true',
+      '  fi',
+      '  rm -rf "$STAGEDIR" 2>/dev/null || true',
+      '  exit 1',
+      'fi'
+    ].join('\n') + '\n'
+  );
+}
+
+function setupAdhocMacUpdaterBridge(electronMod, updaterOverride) {
+  if (!updaterOverride && process.platform !== 'darwin') {
+    return false;
+  }
+  const el = electronMod || require('electron');
+  const { app, dialog, BrowserWindow } = el || {};
+  if (!updaterOverride) {
+    if (!app || !app.isPackaged) return false;
+    if (String((typeof app.getName === 'function' ? app.getName() : '') || '').toLowerCase().includes('insiders')) {
+      return false;
+    }
+  }
+
+  let updater = updaterOverride || null;
+  if (!updater) {
+    try {
+      updater = require('electron-updater')?.autoUpdater || null;
+    } catch {
+      updater = null;
+    }
+  }
+  if (!updater || updater.__agAdhocMacBridgeInstalled) {
+    return false;
+  }
+  updater.__agAdhocMacBridgeInstalled = true;
+
+  // 阻止 MacUpdater 在 update-downloaded 后自动调用 Squirrel.Mac 验证：
+  // 汉化重签应用内含 ad-hoc cdhash 要求，会导致 Squirrel 误报官方签名失败并清除 Ready 状态。
+  try {
+    Object.defineProperty(updater, 'autoInstallOnAppQuit', {
+      configurable: true,
+      enumerable: true,
+      get() {
+        return false;
+      },
+      set() {}
+    });
+  } catch {
+    updater.autoInstallOnAppQuit = false;
+  }
+
+  let latestDownloaded = { version: '', downloadedFile: '' };
+  let installInProgress = false;
+
+  if (typeof updater.on === 'function') {
+    updater.on('update-downloaded', (info) => {
+      latestDownloaded = {
+        version: String(info?.version || ''),
+        downloadedFile: String(info?.downloadedFile || '')
+      };
+      // 立即释放未使用的本地 Squirrel HTTP 代理端口，避免空挂套接字
+      setImmediate(() => {
+        try {
+          if (typeof updater.closeServerIfExists === 'function') {
+            updater.closeServerIfExists();
+          }
+        } catch {}
+      });
+    });
+    updater.on('update-not-available', () => {
+      latestDownloaded = { version: '', downloadedFile: '' };
+    });
+  }
+
+  function showUpdateErr(detail) {
+    const msg = String(detail || '未知错误');
+    console.error('[Antigravity Patch Updater]', msg);
+    try {
+      if (dialog && typeof dialog.showMessageBox === 'function') {
+        const win =
+          (BrowserWindow && typeof BrowserWindow.getFocusedWindow === 'function' && BrowserWindow.getFocusedWindow()) ||
+          null;
+        const opts = {
+          type: 'error',
+          title: '应用更新失败',
+          message: '无法自动完成 Antigravity 更新',
+          detail: msg
+        };
+        if (win) {
+          void dialog.showMessageBox(win, opts);
+        } else {
+          void dialog.showMessageBox(opts);
+        }
+      }
+    } catch {}
+  }
+
+  updater.quitAndInstall = function patchedMacQuitAndInstall() {
+    if (installInProgress) return;
+
+    const candidateZip =
+      latestDownloaded.downloadedFile ||
+      String(updater.downloadedUpdateHelper?.file || '') ||
+      (latestDownloaded.version
+        ? path.join(os.homedir(), 'Library', 'Caches', 'com.google.antigravity', 'pending', 'Antigravity.zip')
+        : '');
+
+    let zipValid = false;
+    try {
+      zipValid = Boolean(candidateZip && candidateZip.toLowerCase().endsWith('.zip') && fs.statSync(candidateZip).isFile());
+    } catch {
+      zipValid = false;
+    }
+    if (!zipValid) {
+      showUpdateErr(
+        `未找到已下载的官方更新包 (${candidateZip || '无路径'})。\n未对当前应用做任何修改，请尝试重新检查更新。`
+      );
+      return;
+    }
+
+    const targetAppPath = resolveRunningMacAppPath(process.execPath);
+    if (!targetAppPath) {
+      showUpdateErr('无法定位当前运行的 Antigravity.app 路径，未对应用做任何修改。');
+      return;
+    }
+    try {
+      fs.accessSync(path.dirname(targetAppPath), fs.constants.W_OK);
+    } catch (permErr) {
+      showUpdateErr(`缺少目标目录写入权限 (${path.dirname(targetAppPath)}): ${permErr?.message || permErr}。未对应用做任何修改。`);
+      return;
+    }
+
+    installInProgress = true;
+    void (async () => {
+      let stageDir = '';
+      try {
+        stageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ag-official-update-'));
+        try {
+          fs.chmodSync(stageDir, 0o700);
+        } catch {}
+
+        await execFileAsync('/usr/bin/ditto', ['-x', '-k', candidateZip, stageDir], { timeout: 120000 });
+
+        let stagedApp = path.join(stageDir, 'Antigravity.app');
+        if (!fs.existsSync(path.join(stagedApp, 'Contents', 'Info.plist'))) {
+          const appCandidates = fs
+            .readdirSync(stageDir)
+            .filter((name) => name.endsWith('.app') && fs.existsSync(path.join(stageDir, name, 'Contents', 'Info.plist')));
+          if (appCandidates.length !== 1) {
+            throw new Error(`更新压缩包内未找到唯一有效的 .app 应用目录 (${appCandidates.length})`);
+          }
+          stagedApp = path.join(stageDir, appCandidates[0]);
+        }
+
+        // 强制校验 Google LLC 官方 Developer ID 签名与完整 Bundle 完整性（绝不绕过）
+        await execFileAsync('/usr/bin/codesign', ['--verify', '--deep', '--strict', '-R', OFFICIAL_GOOGLE_CODESIGN_REQ, stagedApp], {
+          timeout: 60000
+        });
+
+        const applyScript = path.join(stageDir, 'apply_update.sh');
+        fs.writeFileSync(applyScript, buildMacPostQuitUpdateScript(), { encoding: 'utf8', mode: 0o700 });
+
+        const child = spawn(
+          '/bin/sh',
+          [applyScript, String(process.pid), targetAppPath, stagedApp, stageDir, candidateZip],
+          {
+            detached: true,
+            stdio: 'ignore',
+            env: { PATH: '/usr/bin:/bin:/usr/sbin:/sbin' }
+          }
+        );
+        child.unref();
+
+        updater.quitAndInstallCalled = true;
+        try {
+          if (typeof updater.closeServerIfExists === 'function') {
+            updater.closeServerIfExists();
+          }
+        } catch {}
+        console.log(
+          `[Antigravity Patch Updater] Official update ${latestDownloaded.version || ''} verified (Google LLC EQHXZ8M8AV), restarting to install...`
+        );
+        app.quit();
+      } catch (err) {
+        if (stageDir) {
+          try {
+            fs.rmSync(stageDir, { recursive: true, force: true });
+          } catch {}
+        }
+        installInProgress = false;
+        const reason = String(err?.stderr || err?.message || err || '未知错误').trim();
+        showUpdateErr(`官方更新包校验或解包失败（未对当前应用做任何修改）：${reason}`);
+      }
+    })();
+  };
+
+  return true;
+}
+
 function initPatchBackend() {
   if (global.__patchBackendInitialized) return;
   global.__patchBackendInitialized = true;
 
   const { ipcMain, webContents } = require('electron');
   readUserBundle();
+  try {
+    setupAdhocMacUpdaterBridge(require('electron'));
+  } catch (err) {
+    console.error('[Antigravity Patch Updater Bridge Error]', err);
+  }
 
   // 每窗口独立订阅状态：wcId -> { sender, watchedIds, lastHashByCid, timer }
   const subscribers = new Map();
@@ -4873,6 +5155,10 @@ module.exports = {
     runTokenAnalyticsQuery,
     detectInstalledExternalEditors,
     detectCustomUserFonts,
+    OFFICIAL_GOOGLE_CODESIGN_REQ,
+    resolveRunningMacAppPath,
+    buildMacPostQuitUpdateScript,
+    setupAdhocMacUpdaterBridge,
     LOCAL_ENDPOINT,
     USER_DIR,
     CACHE_DIR,

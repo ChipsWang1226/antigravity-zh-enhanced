@@ -1,8 +1,8 @@
 <p align="center">
-  <strong>简体中文</strong> | <a href="README_EN.md">English</a>
+  <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.3)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.4)
 
 面向 macOS 桌面端 Google Antigravity 2.0 的开源深度融合汉化与界面增强补丁。本项目在沉淀演进的**混合模式汉化词库与动态正则**基础上，吸收并重构了开源项目 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) 与 [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) 的核心特性，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
 
@@ -28,7 +28,7 @@
 
 ---
 
-## ✨ 核心特性（v1.3）
+## ✨ 核心特性（v1.4）
 
 1. **零 CDP 原生主进程后端（复用 Electron 内置 `node:sqlite`）**：
    - 将原需外部 Node 守护进程与 CDP 调试端口的能力内嵌为 Antigravity 主进程模块（`dist/patch_backend.js`），随客户端启停，无额外端口或后台进程残留：
@@ -45,9 +45,10 @@
    - 保留精准混合模式译文为最高优先级，合入上游 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 Antigravity 2.33+ `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单汉化，同时自动拦截会破坏英文习惯与专业术语的词条。
 5. **`WeakMap` 无损双语秒切 & 5 套可选主题皮肤**：
    - 在「**系统设置 → 外观界面**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
-6. **原生客户端修复与官方更新自适应**：
+6. **原生客户端修复、官方更新自适应与 macOS 签名桥接**：
    - 内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、省略号（`…`/`...`）/弯撇号（`’`/`'`）/句尾标点智能归一化，以及 14 处 macOS 托盘菜单、退出确认、检查更新与系统菜单栏原生汉化。
-   - 当 Antigravity 官方客户端自动更新覆盖 `app.asar` 后，重新运行 `install` 会自动识别新版并同步刷新纯净备份 `app.asar.bak`。
+   - **macOS「重启以更新」自愈桥接（`v1.4`）**：补丁重签后的应用内置 `ad-hoc cdhash`，原生 Squirrel.Mac 会误判官方新版签名失败从而使右上角「重启以更新」按钮闪现后消失。`patch_backend.js` 会接管 macOS 更新桥接，保留按钮常驻；点击「重启以更新」时强制用 Google LLC 官方 Developer ID（Team ID `EQHXZ8M8AV`）严格校验完整签名后再原子替换并重启。
+   - 当 Antigravity 官方客户端通过上述流程更新覆盖 `app.asar` 后，重新运行 `python3 antigravity_patcher.py install` 会自动识别新版、同步刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
 
 ---
 
@@ -81,9 +82,15 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.3 补丁（官方客户端更新后重跑此命令即可）
+# 安装或升级到 v1.4 补丁（官方客户端更新后重跑此命令即可）
 python3 antigravity_patcher.py install
 ```
+
+> **已安装旧版（如 `v1.3`）的用户升级**：
+> ```bash
+> git pull && python3 antigravity_patcher.py install
+> ```
+> 完成后按 **`⌘ (Command) + Q`** 彻底退出重开即可，详细变更见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 > **可选：单独使用预设美化配置（`patch_user/`）**  
 > 本仓库同时附带了现成的 `patch_user/` 预设目录（包含 `config.json`、`custom.css`、`custom.js`、`i18n.override.json`）。如果你已安装过补丁器、仅想同步这套主题预设（亮色 `native` / 暗色 `onyx`、紧凑指标与额度条），可直接将其复制到 `~/.gemini/antigravity/patch_user/`：
@@ -142,7 +149,8 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.3）
+├── version.json                  # 版本信息文件（当前 v1.4）
+├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
 │   ├── base_dictionary.json      # 3,149 条基础混合模式词库
 │   └── base_regex.json           # 434 条基础动态正则模板

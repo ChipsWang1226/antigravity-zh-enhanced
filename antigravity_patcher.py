@@ -4,7 +4,7 @@
 Google Antigravity 2.0 桌面端 深度融合旗舰版汉化与换肤补丁 (antigravity_patcher.py)
 ================================================================================
 零 Node.js、零后台守护进程、默认保持官方原版外观、严格遵守混合模式英文豁免：
-- 静态精确词典：3,865 条（基础混合词库绝对优先 + 船板 690 条安全增量 + 2.33+ 斜杠命令补全）
+- 静态精确词典：3,887 条（基础混合词库绝对优先 + 船板 711 条安全增量 + 2.33+ 斜杠命令补全）
 - 动态正则引擎：434 条首字符分桶正则（保留原版动态时间样式，如 5m 前） + 船板 Swarm 等安全格式化
 - WeakMap 无损双语秒切：外观设置新增 [ EN | 中文 ]，支持零重启实时切换并跨端口持久化
 - 5 套精选配色预设（默认「原版配色」，可选「Absolutely！」「莫兰迪色」「暖纸深色」「深色」）
@@ -655,7 +655,7 @@ def install() -> bool:
     print(f"\n🎉 Antigravity 深度融合旗舰版补丁 {PATCH_DISPLAY} 安装成功！")
     print("   - 默认外观：官方原版（设置 → 外观界面 可独立搭配字体与热切 [A 原版 / ✳️ / MO / 📖 / 🌙]、跟随系统及 [EN | 中文]）")
     print("   - 无 CDP 增强：实时指标胶囊 + Token 统计 + 主题中文右键菜单 + 独立字体/苹方 + patch_user 定制层 + 常驻配额条")
-    print("   - 混合豁免：Turbo / Auto / Open IDE / Add Context (+) / 模型配额弹窗 100% 保持原汁英文，动态时间保留原定制样式 (5m 前)")
+    print("   - 混合豁免：Turbo / Auto / Open IDE / Google Drive / 模型名与系统目录保持原汁英文，动态时间保留原定制样式 (5m 前)")
     return True
 
 
@@ -721,6 +721,21 @@ def verify() -> bool:
             else:
                 print("✔ 3. dist/main.js 无 CDP IPC 后端初始化钩子: PASS")
 
+        if fname == "patch_backend.js":
+            pb_markers = [
+                "setupAdhocMacUpdaterBridge",
+                "OFFICIAL_GOOGLE_CODESIGN_REQ",
+                "EQHXZ8M8AV",
+                "buildMacPostQuitUpdateScript",
+                "autoInstallOnAppQuit",
+            ]
+            missing_pb = [m for m in pb_markers if m not in code]
+            if missing_pb:
+                print(f"❌ 3b. dist/patch_backend.js 缺少 macOS 更新桥接标记: {missing_pb}")
+                ok = False
+            else:
+                print("✔ 3b. dist/patch_backend.js macOS 官方签名校验更新桥接: PASS")
+
         if fname == "preload.js":
             required_markers = [
                 "__antigravity_zh_installed",
@@ -754,14 +769,6 @@ def verify() -> bool:
                 '"Turbo":',
                 '"Auto":',
                 '"Open IDE":',
-                '"Add Context":',
-                '"Files":',
-                '"Folders":',
-                '"Mentions":',
-                '"Actions":',
-                '"Weekly limit":',
-                '"5h limit":',
-                '"Model Quota":',
                 '"Google Drive":',
                 "极速免审核",
                 "急速免审核",

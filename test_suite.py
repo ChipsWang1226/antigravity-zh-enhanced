@@ -1172,6 +1172,129 @@ def main():
     finally:
         os.unlink(tmp_qb_path)
 
+    pb_js_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "patch_backend.js")
+    with open(pb_js_path, "r", encoding="utf-8") as f:
+        pb_js = f.read()
+    for needle in (
+        "setupAdhocMacUpdaterBridge",
+        "OFFICIAL_GOOGLE_CODESIGN_REQ",
+        "EQHXZ8M8AV",
+        "--verify",
+        "--deep",
+        "--strict",
+        "autoInstallOnAppQuit",
+        "buildMacPostQuitUpdateScript",
+    ):
+        assert needle in pb_js, f"assets/patch_backend.js 缺少 {needle}"
+
+    pb_harness = (
+        f"new Function({json.dumps(pb_js)});\n"
+        + """
+const console = { log: (...a) => print(a.join(' ')), error: (...a) => print('ERR: ' + a.join(' ')), warn: (...a) => print('WARN: ' + a.join(' ')) };
+const _pbProcess = { platform: 'darwin', execPath: '/Applications/Antigravity.app/Contents/MacOS/Antigravity', pid: 12345, env: {} };
+const _pbGlobal = globalThis;
+function _pbSetTimeout() { return 1; }
+function _pbClearTimeout() {}
+function _pbSetInterval() { return 1; }
+function _pbClearInterval() {}
+function _pbSetImmediate(fn) { fn(); }
+function _pbTextDecoder() {}
+_pbTextDecoder.prototype.decode = () => '';
+const _pbBuffer = { from: () => ({ toString: () => '' }), allocUnsafe: () => ({}) };
+const _pbDialogs = [];
+const _pbReqMap = {
+  'node:fs': { existsSync: () => false, mkdirSync: () => {}, readFileSync: () => '', statSync: () => null },
+  'node:path': { join: (...a) => a.filter(Boolean).join('/'), resolve: (...a) => a[0], dirname: (p) => p.split('/').slice(0,-1).join('/'), basename: (p) => p.split('/').pop(), extname: () => '' },
+  'node:os': { homedir: () => '/tmp/mockhome', tmpdir: () => '/tmp', platform: () => 'darwin' },
+  'node:crypto': { createHash: () => ({ update: () => ({ digest: () => 'abc' }) }) },
+  'node:perf_hooks': { performance: { now: () => 0 } },
+  'node:child_process': { execFile: () => {}, spawn: () => ({ unref: () => {} }), spawnSync: () => ({ status: 0 }) },
+  'node:url': { pathToFileURL: (p) => ({ href: 'file://' + p }), fileURLToPath: (u) => u },
+  'node:sqlite': {}
+};
+const _pbReq = (k) => _pbReqMap[k] || {};
+const _pbMod = { exports: {} };
+const _pbFn = new Function(
+  'require', 'module', 'exports', 'process', 'global', 'Buffer',
+  'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'setImmediate', 'TextDecoder',
+  """
+        + json.dumps(pb_js)
+        + """
+);
+_pbFn(_pbReq, _pbMod, _pbMod.exports, _pbProcess, _pbGlobal, _pbBuffer, _pbSetTimeout, _pbClearTimeout, _pbSetInterval, _pbClearInterval, _pbSetImmediate, _pbTextDecoder);
+const _pbTest = _pbMod.exports._test;
+if (!_pbTest || typeof _pbTest.buildMacPostQuitUpdateScript !== 'function' || typeof _pbTest.setupAdhocMacUpdaterBridge !== 'function') {
+  throw new Error('patch_backend._test exports missing');
+}
+if (!_pbTest.OFFICIAL_GOOGLE_CODESIGN_REQ.includes('EQHXZ8M8AV')) {
+  throw new Error('OFFICIAL_GOOGLE_CODESIGN_REQ missing EQHXZ8M8AV');
+}
+const _pbHandlers = {};
+let _pbClosedCount = 0;
+const _pbUpdater = {
+  autoInstallOnAppQuit: true,
+  on(ev, cb) { _pbHandlers[ev] = cb; },
+  closeServerIfExists() { _pbClosedCount++; },
+  quitAndInstall() { throw new Error('original quitAndInstall should be replaced'); }
+};
+const _pbMockElectron = {
+  app: { isPackaged: true, getName: () => 'Antigravity', quit() {} },
+  dialog: { showMessageBox(opts) { _pbDialogs.push(opts); return Promise.resolve({}); } },
+  BrowserWindow: { getFocusedWindow: () => null }
+};
+if (_pbTest.setupAdhocMacUpdaterBridge(_pbMockElectron, _pbUpdater) !== true) {
+  throw new Error('setupAdhocMacUpdaterBridge should return true on first init');
+}
+if (_pbTest.setupAdhocMacUpdaterBridge(_pbMockElectron, _pbUpdater) !== false) {
+  throw new Error('setupAdhocMacUpdaterBridge should be idempotent');
+}
+_pbUpdater.autoInstallOnAppQuit = true;
+if (_pbUpdater.autoInstallOnAppQuit !== false) {
+  throw new Error('autoInstallOnAppQuit must stay locked to false');
+}
+_pbHandlers['update-downloaded']({ version: '2.36.0', downloadedFile: '/tmp/nonexistent-update.zip' });
+if (_pbClosedCount !== 1) {
+  throw new Error('closeServerIfExists should run on update-downloaded');
+}
+_pbUpdater.quitAndInstall();
+if (_pbDialogs.length !== 1 || _pbDialogs[0].type !== 'error') {
+  throw new Error('missing zip should display error dialog cleanly');
+}
+print('MAC_UPDATER_LOCK_OK');
+print('__SH_START__');
+print(_pbTest.buildMacPostQuitUpdateScript());
+print('__SH_END__');
+"""
+    )
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf_pb:
+        tf_pb.write(pb_harness)
+        tmp_pb_path = tf_pb.name
+    try:
+        res_pb = subprocess.run([JSC_PATH, tmp_pb_path], capture_output=True, text=True)
+        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout:
+            print("❌ patch_backend.js macOS 更新桥接 JSC 校验失败:\n", res_pb.stdout, "\n", res_pb.stderr)
+            sys.exit(1)
+        print("MAC_UPDATER_LOCK_OK")
+        sh_start = res_pb.stdout.find("__SH_START__\n")
+        sh_end = res_pb.stdout.find("\n__SH_END__")
+        if sh_start == -1 or sh_end == -1:
+            print("❌ 无法提取 buildMacPostQuitUpdateScript 输出")
+            sys.exit(1)
+        sh_script = res_pb.stdout[sh_start + len("__SH_START__\n"):sh_end]
+        with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False, encoding="utf-8") as tf_sh:
+            tf_sh.write(sh_script)
+            tmp_sh_path = tf_sh.name
+        try:
+            res_sh = subprocess.run(["/bin/sh", "-n", tmp_sh_path], capture_output=True, text=True)
+            if res_sh.returncode != 0:
+                print("❌ apply_update.sh /bin/sh -n 语法校验失败:\n", res_sh.stderr)
+                sys.exit(1)
+            print("MAC_UPDATER_SCRIPT_SYNTAX_OK")
+        finally:
+            os.unlink(tmp_sh_path)
+    finally:
+        os.unlink(tmp_pb_path)
+
     compiled_js = antigravity_patcher.generate_injection_script()
     full_test_js = build_test_js(compiled_js)
 
