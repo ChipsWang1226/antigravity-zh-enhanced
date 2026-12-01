@@ -10,13 +10,17 @@
 
 ## 📸 效果预览
 
-| 外观设置与独立字体搭配 | Token 消耗分析热力图 |
+| 外观设置、独立字体与智能增强工具 | Token 消耗分析与 API 参考成本估算 |
 | :---: | :---: |
-| <img src="docs/images/appearance-settings.jpg" alt="外观设置与独立字体搭配" width="420"/> | <img src="docs/images/token-analytics.jpg" alt="Token 消耗分析" width="420"/> |
+| <img src="docs/images/appearance-settings.jpg" alt="外观设置、独立字体与智能增强工具" width="420"/> | <img src="docs/images/token-analytics.jpg" alt="Token 消耗分析与 API 参考成本估算" width="420"/> |
 
 | 模型配额与重置倒计时 | 实时性能指标悬浮卡 |
 | :---: | :---: |
 | <img src="docs/images/quota-popup.png" alt="模型配额详情" width="360"/> | <img src="docs/images/metrics-card.png" alt="实时性能指标卡" width="420"/> |
+
+| 下一句提示词预测 Ghost Bar（本地引擎 · Tab 仅填不发） |
+| :---: |
+| <img src="docs/images/next-prompt-ghost.jpg" alt="下一句提示词预测 Ghost Bar" width="760"/> |
 
 ---
 
