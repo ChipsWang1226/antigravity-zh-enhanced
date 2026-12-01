@@ -14,6 +14,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   - 每次对话（Turn）完成后约 **1 秒**自动强制刷新一次配额，无需等待下一轮轮询；仅读取本地数据，**不消耗 Token**。生成过程中的指标变化触发带 10 秒冷却，避免频繁刷新。
   - 状态监听间隔由 1.5 秒缩短为 0.5 秒，对话结束后的配额数字更新更及时。
   - 「**系统设置 → 外观界面**」新增「**闲置刷新**」分段按钮（`10s / 20s / 25s / 30s / 60s`，默认 `30s`；原固定为 60 秒），修改后热生效，并通过 Cookie 与本地存储跨端口持久化；旧版 3/4 字段偏好数据自动兼容。
+- **用户词条覆盖增强（`i18n.override.json`）**：支持在 `~/.gemini/antigravity/patch_user/i18n.override.json` 中使用 `_exemptPopups` 与 `_exemptRegexes`，自定义需要保持英文的弹窗与正则豁免项（仅本机生效，默认不改变任何公开版行为）。
 - **测试增强**：`test_suite.py` 新增 `QB_REFRESH_LOGIC_OK` 单测，覆盖刷新秒数归一化与边界钳制、5 字段偏好 Cookie 往返、旧格式向后兼容及对话结束信号判定。
 
 ### 🚀 安装与升级指南（Install & Upgrade Guide）
