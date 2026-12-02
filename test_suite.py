@@ -1357,6 +1357,39 @@ assertEq('Legacy migration restored uiLang=target', document.documentElement.get
 assertEq('Legacy migration restored font prefs into ag-patch-font-prefs', JSON.parse(localStorage.getItem('ag-patch-font-prefs')).chatSize, '15px');
 assertTrue('Legacy migration applied PingFang SC + Anthropic Serif + 15px', (document.getElementById('ag-v10-font-override')?.textContent || '').includes('15px'));
 
+// --- 4.9b v1.5.3 Public Default Localization for 2.36/2.37 Upgrade & Status Strings ---
+const pubUpgradeBtn = makeEl('button', 'Upgrade');
+const pubUpgradePro = makeEl('button', 'Upgrade to AI Pro');
+const pubUpgradeUltra = makeEl('button', 'Upgrade to AI Ultra');
+const pubUpgradePlus = makeEl('button', 'Upgrade to AI Plus');
+const pubProPlan = makeEl('span', 'Pro plan');
+const pubNotAvail = makeEl('span', 'Not available on your plan');
+const pubSubagentAppr = makeEl('span', 'Subagent needs approval');
+const pubYourPlan = makeEl('span', 'Your plan: Google AI Ultra');
+const pubContainer = makeEl('div', null, {
+  children: [
+    pubUpgradeBtn,
+    pubUpgradePro,
+    pubUpgradeUltra,
+    pubUpgradePlus,
+    pubProPlan,
+    pubNotAvail,
+    pubSubagentAppr,
+    pubYourPlan
+  ]
+});
+bodyEl.appendChild(pubContainer);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [pubContainer] }]);
+flushMockRafs();
+assertEq('v1.5.3 Public default: Upgrade translated', pubUpgradeBtn.textContent, '升级方案');
+assertEq('v1.5.3 Public default: Upgrade to AI Pro translated', pubUpgradePro.textContent, '升级至 AI Pro');
+assertEq('v1.5.3 Public default: Upgrade to AI Ultra translated', pubUpgradeUltra.textContent, '升级至 AI Ultra');
+assertEq('v1.5.3 Public default: Upgrade to AI Plus translated', pubUpgradePlus.textContent, '升级至 AI Plus');
+assertEq('v1.5.3 Public default: Pro plan translated', pubProPlan.textContent, 'Pro 套餐');
+assertEq('v1.5.3 Public default: Not available on your plan translated', pubNotAvail.textContent, '当前订阅方案未包含');
+assertEq('v1.5.3 Public default: Subagent needs approval translated', pubSubagentAppr.textContent, '子智能体需要审批');
+assertEq('v1.5.3 Public default: Your plan regex translated', pubYourPlan.textContent, '当前套餐：Google AI Ultra');
+
 // --- 4.10 v1.5.3 Usage Panel Exempt + Async model-quota-plan-footer E2E Simulation ---
 const mkTextNode = (txt) => ({
   nodeType: 3,

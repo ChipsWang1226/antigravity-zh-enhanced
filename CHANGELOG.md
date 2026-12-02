@@ -23,13 +23,13 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ### 🌐 词库与新版界面适配（Localization & 2.36 / 2.37 Adaptation）
 
-- **补齐 Antigravity 2.36.0 / 2.37.0 新版界面汉化**：
-  - 新增 **17** 条静态词条与 **4** 条动态正则（总计 **3,903** 条静态词条 + **438** 条动态正则），覆盖 `2.37.0` 模型选择器改版提示（`Not available on your plan`、`Higher limits on AI Pro / Ultra`、`Starter Quota`、`Your plan: ...`）、`2.36.0` 悬浮输入框实时状态栏（`Subagent needs approval`、`Question waiting`、`Compacting`、`Unread message`、`N Comments`、`N Attached`、`... — restore split view`）及语音通话总结状态（`Summarizing call...`）。
-  - **混合模式英文豁免扩展**：升级按钮文案（`Upgrade`、`Upgrade to AI Pro`、`Upgrade to AI Ultra`）纳入 `STRICT_EXEMPT_KEYS`，与模型名称保持原汁英文。
+- **公开版全面补齐 Antigravity 2.36.0 / 2.37.0 新版界面与升级按钮汉化**：
+  - 新增 **21** 条静态词条（同时恢复 `Upgrade` → `升级方案`）与 **4** 条动态正则（总计 **3,908** 条静态词条 + **438** 条动态正则），全面覆盖 `2.37.0` 模型选择器改版与升级按钮文案（`Upgrade`、`Upgrade to AI Pro`、`Upgrade to AI Ultra`、`Upgrade to AI Plus`、`Pro plan`、`Not available on your plan`、`Higher limits on AI Pro / Ultra`、`Starter Quota`、`Your plan: ...`）、`2.36.0` 悬浮输入框实时状态栏（`Subagent needs approval`、`Question waiting`、`Compacting`、`Unread message`、`1 Comment` / `N Comments`、`Attached` / `N Attached`、`... — restore split view`）及语音通话总结状态（`Summarizing call...`）。
+  - 公开版默认将上述界面、升级按钮、`Add Context (+)` 菜单及 `Usage / Quota` 用量弹窗全部汉化；如个人偏好保留部分英文，仍可随时通过 `~/.gemini/antigravity/patch_user/i18n.override.json` 按需覆盖或配置 `_exemptPopups` / `_exemptRegexes`。
 
 ### ✅ 测试增强（Tests）
 
-- `test_suite.py` 新增 `ASAR_ALIGNMENT_OK`（覆盖 header 长度对 4 取模 `0 / 1 / 2 / 3` 往返校验）、`OVERRIDE_EXEMPT_BRIDGE_OK`（校验 `normalizeOverrideDict` 保留豁免数组）以及 `4.10` 异步 `model-quota-plan-footer` 与双语切换 E2E 回归测试。
+- `test_suite.py` 新增 `ASAR_ALIGNMENT_OK`（覆盖 header 长度对 4 取模 `0 / 1 / 2 / 3` 往返校验）、`OVERRIDE_EXEMPT_BRIDGE_OK`（校验 `normalizeOverrideDict` 保留豁免数组）、`4.9b` 公开版默认升级按钮/状态词条汉化校验以及 `4.10` 异步 `model-quota-plan-footer` 与双语切换 E2E 回归测试。
 
 ### 🚀 安装与升级指南（Install & Upgrade Guide）
 
@@ -51,8 +51,8 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Fixed — ASAR 4-byte Pickle header alignment for Antigravity 2.37.0+**: Official `2.37.0` ships an `app.asar` whose JSON header size (`309766` bytes) is not a multiple of 4, padded with trailing `\x00` bytes under the Chromium Pickle format. `read_asar_entry` and `unpack_asar` previously used `16 + header_size`, and `pack_asar` omitted 4-byte padding, shifting file offsets and causing Electron to fall back to `default_app.asar`. Added `_read_asar_header()` (`8 + header_pickle_size`) and 4-byte `\x00` header padding in `pack_asar`. Users who hit the fallback window after updating can upgrade to `v1.5.3`, re-run `python3 antigravity_patcher.py install` (which rebuilds cleanly from the intact `app.asar.bak`), and fully restart via `⌘ + Q`.
 - **Fixed — Floating Composer expanded top-corner UI clipping**: Replaced fragile pure-CSS sibling selectors with runtime visibility measurement (`syncComposerTrayState()`, `data-ag-has-tray="1"`, `data-ag-composer-tray="1"`) plus `.agy-floating-composer-pill[data-has-status="true"] > .surface-composer-card` border-radius correction so collapsed or overlay siblings no longer flatten inner top corners.
 - **Fixed — `i18n.override.json` custom exemption bridge & async quota footer translation**: `normalizeOverrideDict()` now preserves `_exemptPopups` and `_exemptRegexes`, and the runtime supports optional user exemption of `[data-testid="model-quota-panel"]` via `_exemptPopups: ["quota"]` while still translating static and asynchronously mounted `[data-testid="model-quota-plan-footer"]` subtitles (default public localization for quota labels remains unchanged).
-- **Added — Antigravity 2.36 / 2.37 localization & Upgrade button exemptions**: Added 17 static entries and 4 dynamic regex rules (totaling **3,903** static entries + **438** dynamic regexes) covering the 2.37.0 model selector redesign, 2.36.0 Floating Composer status bar, and voice call summarizing states; added `Upgrade`, `Upgrade to AI Pro`, and `Upgrade to AI Ultra` to `STRICT_EXEMPT_KEYS`.
-- **Tests**: Added `ASAR_ALIGNMENT_OK` (header length `0 / 1 / 2 / 3 mod 4` roundtrips), `OVERRIDE_EXEMPT_BRIDGE_OK`, and Section `4.10` async `model-quota-plan-footer` + EN/ZH toggle E2E assertions.
+- **Added — Full Antigravity 2.36 / 2.37 localization (including Upgrade buttons & `Pro plan`)**: Added 21 static entries (plus restored `Upgrade`) and 4 dynamic regex rules (totaling **3,908** static entries + **438** dynamic regexes) covering the 2.37.0 model selector redesign, upgrade actions (`Upgrade`, `Upgrade to AI Pro`, `Upgrade to AI Ultra`, `Upgrade to AI Plus`, `Pro plan`), 2.36.0 Floating Composer status bar, and voice call summarizing states. In the public edition, these controls—alongside `Add Context (+)` and `Usage / Quota`—are localized by default, while power users can still keep any item in English via `i18n.override.json`.
+- **Tests**: Added `ASAR_ALIGNMENT_OK` (header length `0 / 1 / 2 / 3 mod 4` roundtrips), `OVERRIDE_EXEMPT_BRIDGE_OK`, Section `4.9b` public default upgrade/status translation checks, and Section `4.10` async `model-quota-plan-footer` + EN/ZH toggle E2E assertions.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
     `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`

@@ -57,10 +57,6 @@ STRICT_EXEMPT_KEYS = {
     "Auto (Preview)",
     # 顶部操作按钮
     "Open IDE",
-    # 升级按钮文案（保持英文）
-    "Upgrade",
-    "Upgrade to AI Ultra",
-    "Upgrade to AI Pro",
     # 品牌条目（Add Context 菜单词条与模型配额弹窗词条已放开汉化）
     "Drive",
     "Google Drive",
@@ -168,7 +164,11 @@ SUPPLEMENTAL_PATCH_DICT = {
     "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar. Use when adding a UI to an MCP tool, building or theming the app itself, packaging it as a plugin, or debugging an app that doesn't render or behave as expected.": "为 Antigravity 构建、打包和调试 MCP 应用，将 MCP 工具结果渲染为对话内、侧边栏或全页交互式界面。",
     "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar.": "为 Antigravity 构建、打包和调试可渲染交互界面的 MCP 应用。",
     "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": "GitHub 交互规范指南：在受限环境下命令失败时按规范向用户申请权限。",
-    # Antigravity 2.37.0 模型选择器改版（不含升级按钮文案）
+    # Antigravity 2.37.0 模型选择器改版与升级按钮文案
+    "Upgrade to AI Pro": "升级至 AI Pro",
+    "Upgrade to AI Ultra": "升级至 AI Ultra",
+    "Upgrade to AI Plus": "升级至 AI Plus",
+    "Pro plan": "Pro 套餐",
     "Not available on your plan": "当前订阅方案未包含",
     "Upgrade for access": "升级套餐以解锁访问",
     "Higher limits on AI Pro": "升级 AI Pro 获取更高额度",
