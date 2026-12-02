@@ -6,6 +6,42 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.5.3] - 2026-12-02 (`20261202-v1.5.3`)
+
+### 🐛 Bug 修复（Bug Fixes）
+
+- **修复 Antigravity 2.37.0+ 非 4 字节对齐 ASAR 文件头解包/打包错位（Chromium Pickle padding）**：
+  - **问题根因**：官方 `2.37.0` 起 `app.asar` 的 header JSON 长度（如 `309766` 字节）非 4 的倍数，ASAR / Chromium Pickle 规范会在 header 末尾补 `1–3` 个 `\x00` 对齐字节；旧版 `antigravity_patcher.py` 的 `read_asar_entry` 与 `unpack_asar` 直接使用 `16 + header_size` 计算数据区起始偏移，且 `pack_asar` 未做 4 字节对齐填充，导致自动更新续打或手动 `install` 后所有打包文件整体错位（例如错位 2 字节），Electron 无法读取 `package.json` / `dist/main.js` 而回退弹出默认 `default_app.asar` 兜底窗口。
+  - **修复内容**：新增 `_read_asar_header()` 统一通过 `8 + header_pickle_size` 计算数据区起始偏移（同时修复 `read_asar_entry` 与 `unpack_asar`），并在 `pack_asar` 写入按 4 字节对齐的 header 长度与 `\x00` 填充字节。
+  - **已中招用户恢复方式**：升级到 `v1.5.3` 后重新执行一次 `python3 antigravity_patcher.py install`（会自动基于完好的官方备份 `app.asar.bak` 重新构建并同步 `~/.gemini/antigravity/patch_runtime/`），再按 **`⌘ (Command) + Q`** 彻底退出后重新打开 Antigravity 即可恢复。
+- **测试增强**：`test_suite.py` 新增 `ASAR_ALIGNMENT_OK` 单测，全覆盖 header 长度对 4 取模为 `0 / 1 / 2 / 3` 的打包、读取与解包往返校验。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.5.2` 升级至 `v1.5.3`）**：
+  ```bash
+  git pull
+  python3 antigravity_patcher.py install
+  ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效（原有 `~/.gemini/antigravity/patch_user/` 定制配置、主题配色与独立字体设置均自动保留）。
+
+### English Summary
+
+- **Fixed — ASAR 4-byte Pickle header alignment for Antigravity 2.37.0+**: Official `2.37.0` ships an `app.asar` whose JSON header size (`309766` bytes) is not a multiple of 4, padded with trailing `\x00` bytes under the Chromium Pickle format. `read_asar_entry` and `unpack_asar` previously used `16 + header_size`, and `pack_asar` omitted 4-byte padding, shifting file offsets and causing Electron to fall back to `default_app.asar`. Added `_read_asar_header()` (`8 + header_pickle_size`) and 4-byte `\x00` header padding in `pack_asar`. Users who hit the fallback window after updating can upgrade to `v1.5.3`, re-run `python3 antigravity_patcher.py install` (which rebuilds cleanly from the intact `app.asar.bak`), and fully restart via `⌘ + Q`.
+- **Tests**: Added `ASAR_ALIGNMENT_OK` covering all header length remainders (`0 / 1 / 2 / 3 mod 4`) across pack, entry read, and unpack.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
+
+---
+
 ## [v1.5.2] - 2026-12-01 (`20261201-v1.5.2`)
 
 ### ✨ 新增与优化（Added & Improved）
@@ -198,6 +234,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **`v1.0`** *(原 V10)*：融合 `WeakMap` 无损双语秒切、5 套精选主题、默认保持官方原版外观与 TanStack Router 死锁 / 防双倍缩放快捷键修复。
 - **`v0.1 – v0.9`** *(原 V1–V9)*：混合模式汉化词库与动态正则引擎奠基迭代。
 
+[v1.5.3]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.2...v1.5.3
 [v1.5.2]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.1...v1.5.2
 [v1.5.1]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.0...v1.5.1
 [v1.5.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.4.0...v1.5.0

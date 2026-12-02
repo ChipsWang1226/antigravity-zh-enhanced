@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.5.2)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.5.3)
 
 面向 macOS 桌面端 Google Antigravity 2.0 的开源深度融合汉化与界面增强补丁。本项目在沉淀演进的**混合模式汉化词库与动态正则**基础上，吸收并重构了开源项目 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) 与 [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) 的核心特性，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
 
@@ -32,7 +32,7 @@
 
 ---
 
-## ✨ 核心特性（v1.5.2）
+## ✨ 核心特性（v1.5.3）
 
 1. **零 CDP 原生主进程后端（复用 Electron 内置 `node:sqlite`）**：
    - 将原需外部 Node 守护进程与 CDP 调试端口的能力内嵌为 Antigravity 主进程模块（`dist/patch_backend.js`），随客户端启停，无额外端口或后台进程残留：
@@ -53,7 +53,7 @@
    - 在「**系统设置 → 外观界面**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
 6. **原生客户端修复与官方更新自适应**：
    - 内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、省略号（`…`/`...`）/弯撇号（`’`/`'`）/句尾标点智能归一化，以及 14 处 macOS 托盘菜单、退出确认、检查更新与系统菜单栏原生汉化。
-   - 内置 macOS「重启以更新」签名校验桥接与更新后自动续打补丁（`v1.5.1` 新增 `~/.gemini/antigravity/patch_runtime/` 本地自愈镜像、失败自动回滚与 `autoRepatchOnUpdate` 开关，详见 [`CHANGELOG.md`](CHANGELOG.md)）；若关闭自动续打或手动覆盖安装官方客户端，重跑 `install` 即可刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
+   - 内置 macOS「重启以更新」签名校验桥接与更新后自动续打补丁（`v1.5.1` 新增 `~/.gemini/antigravity/patch_runtime/` 本地自愈镜像、失败自动回滚与 `autoRepatchOnUpdate` 开关，详见 [`CHANGELOG.md`](CHANGELOG.md)）；`v1.5.3` 修复官方 `2.37.0+` 非 4 字节对齐 ASAR 解包/打包错位问题（详见 [`CHANGELOG.md`](CHANGELOG.md)）；若关闭自动续打或手动覆盖安装官方客户端，重跑 `install` 即可刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
 
 ---
 
@@ -87,11 +87,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.5.2 补丁（应用内更新后亦可自动续打）
+# 安装或升级到 v1.5.3 补丁（应用内更新后亦可自动续打）
 python3 antigravity_patcher.py install
 ```
 
-> **已安装旧版（如 `v1.5.1` / `v1.4`）的用户升级**：
+> **已安装旧版（如 `v1.5.2` / `v1.4`）的用户升级**：
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -154,7 +154,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.5.2）
+├── version.json                  # 版本信息文件（当前 v1.5.3）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
 │   ├── base_dictionary.json      # 3,149 条基础混合模式词库

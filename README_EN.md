@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.5.2)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.5.3)
 
 An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0 on macOS. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project incorporates and refactors core features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) and [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
 
@@ -32,7 +32,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ---
 
-## ✨ Key Features (v1.5.2)
+## ✨ Key Features (v1.5.3)
 
 1. **Zero-CDP Native Main-Process Backend (using Electron's built-in `node:sqlite`)**:
    - Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js`) with zero external daemon processes or CDP ports:
@@ -53,7 +53,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
    - Instant zero-restart **`[ EN | 中文 ]`** switching under **Settings → Appearance**, plus 5 themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) and **Follow System** toggle (defaults to **Native** on fresh install).
 6. **Native Client Fixes & Auto-Update Resilience**:
    - Includes TanStack Router settings modal deadlock healer, double-zoom shortcut guard, smart ellipsis/apostrophe/punctuation normalization, and 14 native macOS tray/menu localizations.
-   - Built-in macOS "Restart to Update" official-signature bridge with post-update auto-repatch (`v1.5.1` adds a `~/.gemini/antigravity/patch_runtime/` local mirror, rollback on failure, and `autoRepatchOnUpdate` config toggle; see [`CHANGELOG.md`](CHANGELOG.md)). If auto-repatch is disabled or you reinstall manually, re-running `install` refreshes `app.asar.bak` and reapplies the patch.
+   - Built-in macOS "Restart to Update" official-signature bridge with post-update auto-repatch (`v1.5.1` adds a `~/.gemini/antigravity/patch_runtime/` local mirror, rollback on failure, and `autoRepatchOnUpdate` config toggle; `v1.5.3` fixes ASAR 4-byte alignment for Antigravity `2.37.0+`, see [`CHANGELOG.md`](CHANGELOG.md)). If auto-repatch is disabled or you reinstall manually, re-running `install` refreshes `app.asar.bak` and reapplies the patch.
 
 ---
 
@@ -87,11 +87,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.5.2 (in-app updates can also auto-repatch)
+# Install or upgrade to v1.5.3 (in-app updates can also auto-repatch)
 python3 antigravity_patcher.py install
 ```
 
-> **Upgrading from an earlier version (e.g. `v1.5.1` / `v1.4`)**:
+> **Upgrading from an earlier version (e.g. `v1.5.2` / `v1.4`)**:
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -154,7 +154,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.5.2)
+├── version.json                  # Version metadata (current v1.5.3)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
 │   ├── base_dictionary.json      # 3,149 base hybrid entries

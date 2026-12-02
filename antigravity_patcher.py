@@ -162,16 +162,25 @@ def sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
+def _read_asar_header(f) -> Tuple[dict, int]:
+    """读取 ASAR header JSON 及数据区起始偏移（兼容 Chromium Pickle 4 字节对齐填充）。"""
+    header_raw = f.read(16)
+    if len(header_raw) < 16:
+        raise ValueError("ASAR 文件头不完整")
+    _, header_pickle_size, _, header_size = struct.unpack("<IIII", header_raw)
+    header = json.loads(f.read(header_size).decode("utf-8"))
+    base_offset = 8 + header_pickle_size
+    return header, base_offset
+
+
 def read_asar_entry(asar_file: str, rel_parts: Tuple[str, ...]) -> Optional[str]:
     if not os.path.exists(asar_file):
         return None
     with open(asar_file, "rb") as f:
-        header_raw = f.read(16)
-        if len(header_raw) < 16:
+        try:
+            header, base_offset = _read_asar_header(f)
+        except Exception:
             return None
-        _, _, _, header_size = struct.unpack("<IIII", header_raw)
-        header = json.loads(f.read(header_size).decode("utf-8"))
-        base_offset = 16 + header_size
         node = header
         for part in rel_parts:
             files = node.get("files", {})
@@ -563,11 +572,7 @@ def unpack_asar(asar_file: str, dest_dir: str) -> None:
         shutil.rmtree(dest_dir)
     os.makedirs(dest_dir, exist_ok=True)
     with open(asar_file, "rb") as f:
-        data = f.read(16)
-        _, _, _, header_size = struct.unpack("<IIII", data)
-        header_bytes = f.read(header_size)
-        header = json.loads(header_bytes.decode("utf-8"))
-        base_offset = 16 + header_size
+        header, base_offset = _read_asar_header(f)
 
         with open(os.path.join(dest_dir, "__asar_header__.json"), "w", encoding="utf-8") as hf:
             json.dump(header, hf)
@@ -627,11 +632,15 @@ def pack_asar(src_dir: str, out_file: str) -> None:
     assign_offsets(header)
     header_json = json.dumps(header, separators=(",", ":")).encode("utf-8")
     header_size = len(header_json)
+    aligned_size = (header_size + 3) & ~3
+    padding = aligned_size - header_size
 
     tmp_out = out_file + ".tmp"
     with open(tmp_out, "wb") as f:
-        f.write(struct.pack("<IIII", 4, header_size + 8, header_size + 4, header_size))
+        f.write(struct.pack("<IIII", 4, aligned_size + 8, aligned_size + 4, header_size))
         f.write(header_json)
+        if padding:
+            f.write(b"\x00" * padding)
         for fp in files_order:
             with open(fp, "rb") as in_f:
                 shutil.copyfileobj(in_f, f)

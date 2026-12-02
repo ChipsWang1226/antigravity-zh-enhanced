@@ -14,6 +14,7 @@ Antigravity 深度融合引擎自动化验证套件与性能基准测试 (test_s
 
 import json
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -1861,6 +1862,53 @@ print('__SH_END__');
         print("AUTO_REPATCH_E2E_OK")
     finally:
         os.unlink(tmp_pb_path)
+
+    # ASAR 4-byte Pickle header alignment regression test (all remainders 0..3)
+    pkg_text = '{"name":"test","main":"dist/main.js"}'
+    main_text = '"use strict";\nconsole.log("ok");\n'
+    with tempfile.TemporaryDirectory() as tmp_asar_dir:
+        seen_rems = set()
+        for k in range(4):
+            src_dir = os.path.join(tmp_asar_dir, f"src_{k}")
+            out_dir = os.path.join(tmp_asar_dir, f"out_{k}")
+            os.makedirs(os.path.join(src_dir, "dist"), exist_ok=True)
+            extra_name = f"file_{'x' * k}.js"
+            with open(os.path.join(src_dir, "package.json"), "w", encoding="utf-8") as f:
+                f.write(pkg_text)
+            with open(os.path.join(src_dir, "dist", "main.js"), "w", encoding="utf-8") as f:
+                f.write(main_text)
+            with open(os.path.join(src_dir, extra_name), "w", encoding="utf-8") as f:
+                f.write("/* pad */\n")
+            header_obj = {
+                "files": {
+                    "package.json": {"size": 0, "offset": "0"},
+                    extra_name: {"size": 0, "offset": "0"},
+                    "dist": {"files": {"main.js": {"size": 0, "offset": "0"}}},
+                }
+            }
+            with open(os.path.join(src_dir, "__asar_header__.json"), "w", encoding="utf-8") as hf:
+                json.dump(header_obj, hf)
+            asar_path = os.path.join(tmp_asar_dir, f"app_{k}.asar")
+            antigravity_patcher.pack_asar(src_dir, asar_path)
+            with open(asar_path, "rb") as af:
+                a, s1, s2, hlen = struct.unpack("<IIII", af.read(16))
+                aligned = (hlen + 3) & ~3
+                assert a == 4, f"ASAR magic/version mismatch: {a}"
+                assert s1 == aligned + 8, f"s1 mismatch: {s1} != {aligned + 8}"
+                assert s2 == aligned + 4, f"s2 mismatch: {s2} != {aligned + 4}"
+                af.seek(16 + hlen)
+                pad_bytes = af.read(aligned - hlen)
+                assert pad_bytes == b"\x00" * (aligned - hlen), f"Padding bytes non-zero: {pad_bytes!r}"
+                seen_rems.add(hlen % 4)
+            assert antigravity_patcher.read_asar_entry(asar_path, ("package.json",)) == pkg_text
+            assert antigravity_patcher.read_asar_entry(asar_path, ("dist", "main.js")) == main_text
+            antigravity_patcher.unpack_asar(asar_path, out_dir)
+            with open(os.path.join(out_dir, "package.json"), "r", encoding="utf-8") as f:
+                assert f.read() == pkg_text
+            with open(os.path.join(out_dir, "dist", "main.js"), "r", encoding="utf-8") as f:
+                assert f.read() == main_text
+        assert seen_rems == {0, 1, 2, 3}, f"未覆盖全部分组余数: {seen_rems}"
+    print("ASAR_ALIGNMENT_OK")
 
     # Feature #5: Post-Compaction Context Rehydration Hook Subprocess Verification
     rehydrate_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "rehydrate_after_compact.py")

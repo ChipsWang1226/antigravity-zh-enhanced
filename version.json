@@ -1,7 +1,7 @@
 {
-  "version": "1.5.2",
-  "display": "v1.5.2",
-  "buildId": "20261201-v1.5.2",
+  "version": "1.5.3",
+  "display": "v1.5.3",
+  "buildId": "20261202-v1.5.3",
   "step": "0.0.1 / 0.1",
   "rule": "分级递增规则：修复小 bug、局部体验优化或单个小功能增强递增 +0.0.1（如 1.5 -> 1.5.1）；修复重大/批量 bug 或更新大部分新功能时递增 +0.1（第三位归零，如 1.5.x -> 1.6）（原 V1–V9 对应 v0.1–v0.9，V10–V10.5 对应 v1.0–v1.5）",
   "history": [
@@ -49,6 +49,11 @@
       "version": "v1.5.2",
       "legacy": "V10.5.2",
       "summary": "左下角模型配额条刷新优化：每次对话完成后 1 秒自动强制刷新（不耗 Token），并在设置 → 外观界面新增「闲置刷新」分段按钮（10s / 20s / 25s / 30s / 60s 可调，热生效并跨端口持久化）"
+    },
+    {
+      "version": "v1.5.3",
+      "legacy": "V10.5.3",
+      "summary": "修复官方 Antigravity 2.37.0+ 等非 4 字节对齐 ASAR header 解包/打包错位 bug：新增 _read_asar_header 按 Chromium Pickle 对齐偏移（8 + header_pickle_size）读取，并在 pack_asar 写入 4 字节对齐的 \\x00 填充，解决自动更新续打后弹出 Electron 默认兜底窗口的问题"
     }
   ]
 }
