@@ -1357,6 +1357,141 @@ assertEq('Legacy migration restored uiLang=target', document.documentElement.get
 assertEq('Legacy migration restored font prefs into ag-patch-font-prefs', JSON.parse(localStorage.getItem('ag-patch-font-prefs')).chatSize, '15px');
 assertTrue('Legacy migration applied PingFang SC + Anthropic Serif + 15px', (document.getElementById('ag-v10-font-override')?.textContent || '').includes('15px'));
 
+// --- 4.10 v1.5.3 Usage Panel Exempt + Async model-quota-plan-footer E2E Simulation ---
+const mkTextNode = (txt) => ({
+  nodeType: 3,
+  _val: String(txt),
+  get nodeValue() { return this._val; },
+  set nodeValue(v) { this._val = String(v); },
+  get textContent() { return this._val; },
+  set textContent(v) { this._val = String(v); },
+  get parentNode() { return this.parentElement; }
+});
+
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
+  i18nOverride: {
+    'Usage': 'Usage',
+    'Gemini Models': 'Gemini Models',
+    'Weekly limit': 'Weekly limit',
+    '5h limit': '5h limit',
+    'Claude and GPT models': 'Claude and GPT models',
+    '% left': '% left',
+    'Upgrade': 'Upgrade',
+    'Upgrade to AI Ultra': 'Upgrade to AI Ultra',
+    'Upgrade to AI Pro': 'Upgrade to AI Pro',
+    _exemptPopups: ['addContext', 'quota'],
+    _exemptRegexes: [
+      '^Resets\\s+in\\b',
+      '^Weekly\\s+limit,\\s*resets\\s+in\\b',
+      '^5h\\s+limit,\\s*resets\\s+in\\b',
+      '^(?:<?\\d+(?:\\.\\d+)?)?%\\s*left$'
+    ]
+  }
+}));
+
+// Scenario A: Async loading -> append buckets + model-quota-plan-footer into model-quota-panel
+const usageHdrA = makeEl('span', 'Usage');
+const refreshingA = makeEl('span', 'Refreshing...');
+const quotaPanelA = makeEl('div', null, {
+  attrs: { 'data-testid': 'model-quota-panel' },
+  children: [
+    makeEl('div', null, { children: [usageHdrA] }),
+    makeEl('div', null, { attrs: { 'data-testid': 'model-quota-refreshing' }, children: [refreshingA] })
+  ]
+});
+const portalA = makeEl('div', null, {
+  attrs: { 'data-base-ui-portal': '' },
+  children: [
+    makeEl('div', null, {
+      attrs: { 'data-slot': 'menu-content', role: 'menu' },
+      children: [quotaPanelA]
+    })
+  ]
+});
+bodyEl.appendChild(portalA);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [portalA] }]);
+flushMockRafs();
+assertEq('v1.5.3 Usage loading header stays EN', usageHdrA.textContent, 'Usage');
+assertEq('v1.5.3 Usage loading text stays EN', refreshingA.textContent, 'Refreshing...');
+
+const gemGrpA = makeEl('span', 'Gemini Models');
+const weeklyLblA = makeEl('span', 'Weekly limit');
+const weeklyResetA = makeEl('span', 'Resets in 6d 6h');
+const pctLeftTextA = mkTextNode('% left');
+const pctSpanA = makeEl('span', null, { children: [mkTextNode('62'), pctLeftTextA] });
+const h5LblA = makeEl('span', '5h limit');
+const h5ResetA = makeEl('span', 'Resets in 2h 55m');
+const cgGrpA = makeEl('span', 'Claude and GPT models');
+const cgResetA = makeEl('span', 'Resets in 21h 27m');
+const bucketsDivA = makeEl('div', null, {
+  children: [gemGrpA, weeklyLblA, weeklyResetA, pctSpanA, h5LblA, h5ResetA, cgGrpA, cgResetA]
+});
+const planNameSpanA = makeEl('span', 'Google AI Pro', { attrs: { 'data-testid': 'model-selector-plan-name' } });
+const planSubSpanA = makeEl('span', 'Higher limits on AI Ultra', { attrs: { 'data-testid': 'model-selector-plan-subtitle' } });
+const upgradeBtnSpanA = makeEl('span', 'Upgrade to AI Ultra');
+const footerElA = makeEl('div', null, {
+  attrs: { role: 'menuitem', 'data-testid': 'model-quota-plan-footer' },
+  children: [planNameSpanA, planSubSpanA, upgradeBtnSpanA]
+});
+quotaPanelA.appendChild(bucketsDivA);
+quotaPanelA.appendChild(footerElA);
+__lastI18nObserverCb([{ type: 'childList', target: quotaPanelA, addedNodes: [bucketsDivA, footerElA] }]);
+flushMockRafs();
+
+assertEq('v1.5.3 Scenario A: Usage stays EN', usageHdrA.textContent, 'Usage');
+assertEq('v1.5.3 Scenario A: Weekly limit stays EN', weeklyLblA.textContent, 'Weekly limit');
+assertEq('v1.5.3 Scenario A: Resets in 6d 6h stays EN', weeklyResetA.textContent, 'Resets in 6d 6h');
+assertEq('v1.5.3 Scenario A: % left stays EN', pctLeftTextA.nodeValue, '% left');
+assertEq('v1.5.3 Scenario A: Resets in 21h 27m stays EN', cgResetA.textContent, 'Resets in 21h 27m');
+assertEq('v1.5.3 Scenario A: Google AI Pro stays EN', planNameSpanA.textContent, 'Google AI Pro');
+assertEq('v1.5.3 Scenario A: Higher limits on AI Ultra translated', planSubSpanA.textContent, '升级 AI Ultra 获取更高额度');
+assertEq('v1.5.3 Scenario A: Upgrade to AI Ultra button stays EN', upgradeBtnSpanA.textContent, 'Upgrade to AI Ultra');
+
+// Scenario B: Cached one-shot mount with footer already inside model-quota-panel
+const resetB = makeEl('span', 'Resets in 6d 6h');
+const subB = makeEl('span', 'Higher limits on AI Pro');
+const btnB = makeEl('span', 'Upgrade');
+const portalB = makeEl('div', null, {
+  attrs: { 'data-base-ui-portal': '' },
+  children: [
+    makeEl('div', null, {
+      attrs: { 'data-slot': 'menu-content', role: 'menu' },
+      children: [
+        makeEl('div', null, {
+          attrs: { 'data-testid': 'model-quota-panel' },
+          children: [
+            makeEl('span', 'Usage'),
+            makeEl('span', 'Weekly limit'),
+            resetB,
+            makeEl('div', null, {
+              attrs: { role: 'menuitem', 'data-testid': 'model-quota-plan-footer' },
+              children: [makeEl('span', 'Google AI Plus'), subB, btnB]
+            })
+          ]
+        })
+      ]
+    })
+  ]
+});
+bodyEl.appendChild(portalB);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [portalB] }]);
+flushMockRafs();
+assertEq('v1.5.3 Scenario B: Resets in 6d 6h stays EN', resetB.textContent, 'Resets in 6d 6h');
+assertEq('v1.5.3 Scenario B: Higher limits on AI Pro translated', subB.textContent, '升级 AI Pro 获取更高额度');
+assertEq('v1.5.3 Scenario B: Upgrade button stays EN', btnB.textContent, 'Upgrade');
+
+// Scenario C: EN/ZH full-body TreeWalker toggle
+window.__ag_set_ui_lang_fn('en', true);
+assertEq('v1.5.3 Scenario C: EN toggle restores Higher limits on AI Ultra', planSubSpanA.textContent, 'Higher limits on AI Ultra');
+window.__ag_set_ui_lang_fn('target', true);
+assertEq('v1.5.3 Scenario C: ZH toggle keeps Usage EN', usageHdrA.textContent, 'Usage');
+assertEq('v1.5.3 Scenario C: ZH toggle keeps Weekly limit EN', weeklyLblA.textContent, 'Weekly limit');
+assertEq('v1.5.3 Scenario C: ZH toggle keeps Resets in 6d 6h EN', weeklyResetA.textContent, 'Resets in 6d 6h');
+assertEq('v1.5.3 Scenario C: ZH toggle keeps % left EN', pctLeftTextA.nodeValue, '% left');
+assertEq('v1.5.3 Scenario C: ZH toggle keeps Upgrade to AI Ultra EN', upgradeBtnSpanA.textContent, 'Upgrade to AI Ultra');
+assertEq('v1.5.3 Scenario C: ZH toggle keeps Google AI Pro EN', planNameSpanA.textContent, 'Google AI Pro');
+assertEq('v1.5.3 Scenario C: ZH toggle translates Higher limits on AI Ultra', planSubSpanA.textContent, '升级 AI Ultra 获取更高额度');
+
 if (failures > 0) {
   console.log('TOTAL FAILURES:', failures);
   throw new Error('Patch Test suite failed with ' + failures + ' failures');
@@ -1981,6 +2116,33 @@ print('__SH_END__');
         out_cold = run_rh({"conversationId": "coldconv", "transcriptPath": cold_t})
         assert out_cold == {}, f"冷启动旧 CHECKPOINT 守卫应返回 {{}}，实得 {out_cold}"
     print("REHYDRATE_HOOK_TEST_OK")
+
+    backend_js_path = os.path.join(os.path.dirname(__file__), "assets", "patch_backend.js")
+    with open(backend_js_path, "r", encoding="utf-8") as f:
+        backend_src = f.read()
+    norm_idx = backend_src.find("function normalizeOverrideDict(rawObj)")
+    assert norm_idx != -1, "patch_backend.js 缺少 normalizeOverrideDict"
+    norm_end = backend_src.find("\n}\n", norm_idx)
+    assert norm_end != -1, "无法定位 normalizeOverrideDict 结束边界"
+    norm_fn_src = backend_src[norm_idx : norm_end + 3]
+    norm_probe = norm_fn_src + """
+const res = normalizeOverrideDict({
+  _comment: "strip me",
+  _exemptPopups: ["addContext", "quota"],
+  _exemptRegexes: ["^Resets\\\\s+in\\\\b", "^(?:<?\\\\d+(?:\\\\.\\\\d+)?)?%\\\\s*left$"],
+  "% left": "% left",
+});
+if (res._comment !== undefined) throw new Error("_comment not stripped");
+if (JSON.stringify(res._exemptPopups) !== JSON.stringify(["addContext", "quota"])) throw new Error("_exemptPopups lost");
+if (res._exemptRegexes.length !== 2) throw new Error("_exemptRegexes lost");
+if (res["% left"] !== "% left") throw new Error("static override lost");
+print("OVERRIDE_EXEMPT_BRIDGE_OK");
+"""
+    norm_res = subprocess.run([JSC_PATH, "-e", norm_probe], capture_output=True, text=True)
+    assert norm_res.returncode == 0 and "OVERRIDE_EXEMPT_BRIDGE_OK" in norm_res.stdout, (
+        f"normalizeOverrideDict 回归校验失败: {norm_res.stdout} {norm_res.stderr}"
+    )
+    print("OVERRIDE_EXEMPT_BRIDGE_OK")
 
     compiled_js = antigravity_patcher.generate_injection_script()
     full_test_js = build_test_js(compiled_js)

@@ -5593,6 +5593,92 @@
     }
   }
 
+  let composerTraySyncRafId = 0;
+  let composerTraySyncTimerId = 0;
+
+  function syncComposerTrayState() {
+    try {
+      if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+      const boxes = document.querySelectorAll('[id="antigravity.agentSidePanelInputBox"], .surface-composer');
+      for (let i = 0; i < boxes.length; i++) {
+        const box = boxes[i];
+        const children = box && box.children;
+        if (!children) continue;
+        let card = null;
+        for (let j = 0; j < children.length; j++) {
+          const c = children[j];
+          if (c.classList && c.classList.contains('surface-composer-card')) {
+            card = c;
+            break;
+          }
+        }
+        let firstVisibleTray = null;
+        if (card) {
+          for (let j = 0; j < children.length; j++) {
+            const c = children[j];
+            if (c === card) break;
+            if (c.tagName !== 'DIV') continue;
+            if (c.classList && (c.classList.contains('surface-composer-card') || c.classList.contains('voice-glow-ring'))) continue;
+            if ((c.getAttribute && c.getAttribute('aria-hidden') === 'true') || (c.hasAttribute && c.hasAttribute('hidden'))) continue;
+            const rect = typeof c.getBoundingClientRect === 'function' ? c.getBoundingClientRect() : null;
+            if (!rect || rect.height < 8 || rect.width < 16) continue;
+            const cs = typeof window !== 'undefined' && typeof window.getComputedStyle === 'function' ? window.getComputedStyle(c) : null;
+            if (cs) {
+              if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'absolute' || cs.position === 'fixed') continue;
+              if (parseFloat(cs.opacity || '1') <= 0.01) continue;
+            }
+            firstVisibleTray = c;
+            break;
+          }
+        }
+        for (let j = 0; j < children.length; j++) {
+          const c = children[j];
+          if (c === firstVisibleTray) {
+            if (c.getAttribute('data-ag-composer-tray') !== '1') {
+              c.setAttribute('data-ag-composer-tray', '1');
+            }
+          } else if (c.hasAttribute && c.hasAttribute('data-ag-composer-tray')) {
+            c.removeAttribute('data-ag-composer-tray');
+          }
+        }
+        const nextFlag = firstVisibleTray ? '1' : '0';
+        if (box.getAttribute('data-ag-has-tray') !== nextFlag) {
+          box.setAttribute('data-ag-has-tray', nextFlag);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function scheduleComposerTraySync(withDelay = false) {
+    try {
+      if (IS_SWARM_PLUGIN_FRAME || typeof document === 'undefined') return;
+      if (!composerTraySyncRafId && typeof requestAnimationFrame === 'function') {
+        composerTraySyncRafId = scheduleTrackedHandle(activeMetricsRafs, requestAnimationFrame, () => {
+          composerTraySyncRafId = 0;
+          syncComposerTrayState();
+        });
+      } else if (typeof requestAnimationFrame !== 'function') {
+        syncComposerTrayState();
+      }
+      if (withDelay && typeof setTimeout === 'function') {
+        if (composerTraySyncTimerId) {
+          try {
+            clearTimeout(composerTraySyncTimerId);
+          } catch (e) {}
+          composerTraySyncTimerId = 0;
+        }
+        composerTraySyncTimerId = scheduleTrackedHandle(
+          metricsRouteTimers,
+          (cb) => setTimeout(cb, 160),
+          () => {
+            composerTraySyncTimerId = 0;
+            syncComposerTrayState();
+          }
+        );
+      }
+    } catch (e) {}
+  }
+
   function checkRouteAndMountMetrics() {
     try {
       if (IS_SWARM_PLUGIN_FRAME) {
@@ -5627,6 +5713,7 @@
       if (document.documentElement.getAttribute('data-ag-page-type') !== pageType) {
         document.documentElement.setAttribute('data-ag-page-type', pageType);
       }
+      syncComposerTrayState();
 
       if (!MODULES.metrics) {
         document.querySelectorAll('#ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill]').forEach((el) => {
@@ -5797,7 +5884,14 @@
     ) {
       return 1;
     }
-    if (node.classList && node.classList.contains('agy-composer-footer')) return 1;
+    if (
+      node.classList &&
+      (node.classList.contains('agy-composer-footer') ||
+        node.classList.contains('surface-composer') ||
+        node.classList.contains('surface-composer-card'))
+    ) {
+      return 1;
+    }
     if (node.firstElementChild && node.querySelector) {
       if (node.querySelector('[data-testid="input-cancel-button"]')) return 2;
       if (watchDescendantSel && node.querySelector(watchDescendantSel)) return 1;
@@ -5836,8 +5930,8 @@
     const rawId = String(SELECTORS.inputBoxId || '').trim();
     const escId = rawId.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
     const watchDescendantSel = escId
-      ? `[id="${escId}"], .agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]`
-      : '.agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]';
+      ? `[id="${escId}"], .surface-composer, .surface-composer-card, .agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]`
+      : '.surface-composer, .surface-composer-card, .agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]';
     try {
       const domObs = new MutationObserver((mutations) => {
         let shouldSync = false;
@@ -5889,6 +5983,17 @@
   if (!IS_SWARM_PLUGIN_FRAME) {
     window.__ag_metrics_route_watcher = setInterval(checkRouteAndMountMetrics, 3000);
   }
+  if (!IS_SWARM_PLUGIN_FRAME && typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !window.__ag_composer_tray_listeners_bound) {
+    window.__ag_composer_tray_listeners_bound = true;
+    const onComposerInteraction = () => {
+      if (document.querySelector('[id="antigravity.agentSidePanelInputBox"], .surface-composer')) {
+        scheduleComposerTraySync(true);
+      }
+    };
+    document.addEventListener('click', onComposerInteraction, { capture: true, passive: true });
+    document.addEventListener('focusin', onComposerInteraction, { capture: true, passive: true });
+    document.addEventListener('transitionend', onComposerInteraction, { capture: true, passive: true });
+  }
   if (document.body || IS_SWARM_PLUGIN_FRAME) {
     ensureMetricsDomObserver();
     checkRouteAndMountMetrics();
@@ -5909,7 +6014,7 @@
 
   // 大小写不敏感兜底索引与弯撇号 (\u2018/\u2019 -> ') 归一化（2.31.1+ 并存多种大小写与排版弯引号文案）
   // 仅对首字母大写的界面文案启用大小写兜底，避免误伤小写标识符；精确匹配始终优先。
-  const EXEMPT_LOWER_SET = new Set(["and select", "anthropic", "antigravity", "applications", "auto", "auto (preview)", "bitbucket", "canva", "claude", "confluence", "desktop", "documents", "downloads", "drive", "extra", "extra high", "fast", "figma", "finder", "flash", "flash lite", "follow", "gemini", "github", "gitlab", "google", "google chat", "google chrome", "google docs", "google drive", "google sheets", "google slides", "gpt", "high", "hub", "icon", "image", "including", "jetski", "jira", "layout", "library", "linear", "low", "max", "medium", "minimal", "movies", "music", "notion", "open ide", "openai", "orchestrator", "orchestrator (argon)", "orchestrator (carbon)", "orchestrator (hydrogen)", "orchestrator (neon)", "pictures", "pid", "pro", "project 4k", "public", "radar", "readme", "source", "tab", "text", "this", "timed", "turbo", "user", "video", "xhigh"]);
+  const EXEMPT_LOWER_SET = new Set(["and select", "anthropic", "antigravity", "applications", "auto", "auto (preview)", "bitbucket", "canva", "claude", "confluence", "desktop", "documents", "downloads", "drive", "extra", "extra high", "fast", "figma", "finder", "flash", "flash lite", "follow", "gemini", "github", "gitlab", "google", "google chat", "google chrome", "google docs", "google drive", "google sheets", "google slides", "gpt", "high", "hub", "icon", "image", "including", "jetski", "jira", "layout", "library", "linear", "low", "max", "medium", "minimal", "movies", "music", "notion", "open ide", "openai", "orchestrator", "orchestrator (argon)", "orchestrator (carbon)", "orchestrator (hydrogen)", "orchestrator (neon)", "pictures", "pid", "pro", "project 4k", "public", "radar", "readme", "source", "tab", "text", "this", "timed", "turbo", "upgrade", "upgrade to ai pro", "upgrade to ai ultra", "user", "video", "xhigh"]);
   const RE_CURLY_APOS = /[\u2018\u2019]/g;
   const DICT_APOS = new Map();
   const DICT_CI = new Map();
@@ -6602,6 +6707,12 @@
 
     function isExemptSubtree(el) {
       if (USER_EXEMPT_POPUPS.size === 0 || !el || typeof el.closest !== 'function') return false;
+      if (el.closest('[data-testid="model-quota-plan-footer"]')) {
+        return false;
+      }
+      if (USER_EXEMPT_POPUPS.has('quota') && el.closest('[data-testid="model-quota-panel"]')) {
+        return true;
+      }
       const popup = el.closest(EXEMPT_POPUP_SELECTOR);
       if (!popup) return false;
       const txt = popup.textContent || '';
@@ -7649,8 +7760,17 @@
 
     const walkerFilter = {
       acceptNode(node) {
+        if (node.nodeType === 3) {
+          if (node.parentElement && isExemptSubtree(node.parentElement)) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
         if (node.nodeType === 1) {
           if (isExemptSubtree(node)) {
+            if (node.querySelector && node.querySelector('[data-testid="model-quota-plan-footer"]')) {
+              return NodeFilter.FILTER_SKIP;
+            }
             return NodeFilter.FILTER_REJECT;
           }
           if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
@@ -7692,6 +7812,12 @@
       }
       if (root.nodeType !== 1) return;
       if (isExcludedElement(root)) {
+        if (root.querySelector) {
+          const quotaFooter = root.querySelector('[data-testid="model-quota-plan-footer"]');
+          if (quotaFooter) {
+            scanAndTranslate(quotaFooter);
+          }
+        }
         if (root.closest && root.closest('[data-markdown-root]')) {
           translateMarkdownChromeSubtree(root);
           return;
@@ -8173,6 +8299,19 @@
           }
         } else if (m.type === 'childList' && m.addedNodes.length > 0) {
           if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+            if (isExemptSubtree(m.target)) {
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const n = m.addedNodes[j];
+                if (n && n.nodeType === 1) {
+                  if (n.matches && n.matches('[data-testid="model-quota-plan-footer"]')) {
+                    dirtyRoots.add(n);
+                  } else if (n.querySelector) {
+                    const qf = n.querySelector('[data-testid="model-quota-plan-footer"]');
+                    if (qf) dirtyRoots.add(qf);
+                  }
+                }
+              }
+            }
             if (
               m.target.closest &&
               !m.target.closest('pre, code, .monaco-editor, .monaco-diff-editor, .xterm') &&

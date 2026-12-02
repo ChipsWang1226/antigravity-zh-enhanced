@@ -53,7 +53,7 @@
     {
       "version": "v1.5.3",
       "legacy": "V10.5.3",
-      "summary": "修复官方 Antigravity 2.37.0+ 等非 4 字节对齐 ASAR header 解包/打包错位 bug：新增 _read_asar_header 按 Chromium Pickle 对齐偏移（8 + header_pickle_size）读取，并在 pack_asar 写入 4 字节对齐的 \\x00 填充，解决自动更新续打后弹出 Electron 默认兜底窗口的问题"
+      "summary": "修复 Antigravity 2.37.0+ app.asar 非 4 字节对齐读写错位与最大化右侧面板悬浮输入框（Floating Composer）展开态顶角破框 UI Bug；打通 i18n.override.json 自定义 _exemptPopups / _exemptRegexes 豁免通道（支持按需豁免 model-quota-panel 并放行异步 model-quota-plan-footer 翻译）；补齐 2.36.0 / 2.37.0 模型选择器改版、悬浮输入框实时状态栏与语音通话总结提示汉化（升级按钮与模型名保持英文）"
     }
   ]
 }

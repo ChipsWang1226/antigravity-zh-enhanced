@@ -47,13 +47,13 @@
 3. **外观设置「独立字体搭配」面板 & 原生苹果苹方支持**：
    - 在「**系统设置 → 外观界面 → 独立字体搭配**」内提供 4 组独立选择器（**界面字体** / **对话正文** / **输入框字体** / **代码与终端**）、6 档**正文字号**按钮（`默认 / 14 / 15 / 16 / 17 / 18`）与一键**恢复默认**，彻底与主题配色解耦，跨重启持久化保留。
    - 开箱即用苹果系统自带 **苹方 (`PingFang SC`)** 与原版字体，同时自动扫描 `~/Library/Fonts/` 与 `/Library/Fonts/` 中的自定义 `.ttf/.otf/.ttc` 字体列入下拉菜单「本机字体文件夹」分组。
-4. **3,887 条混合模式静态词典 + 434 条首字符分桶动态正则**：
-   - 保留精准混合模式译文为最高优先级，合入上游 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 Antigravity 2.33+ `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单汉化，同时自动拦截会破坏英文习惯与专业术语的词条。
+4. **3,903 条混合模式静态词典 + 438 条首字符分桶动态正则**：
+   - 保留精准混合模式译文为最高优先级，合入上游 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 Antigravity 2.33+ `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单汉化，并补齐 `2.36 / 2.37` 模型选择器改版、悬浮输入框实时状态栏与语音通话总结提示汉化，同时自动拦截会破坏英文习惯与专业术语的词条。
 5. **`WeakMap` 无损双语秒切 & 5 套可选主题皮肤**：
    - 在「**系统设置 → 外观界面**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
 6. **原生客户端修复与官方更新自适应**：
    - 内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、省略号（`…`/`...`）/弯撇号（`’`/`'`）/句尾标点智能归一化，以及 14 处 macOS 托盘菜单、退出确认、检查更新与系统菜单栏原生汉化。
-   - 内置 macOS「重启以更新」签名校验桥接与更新后自动续打补丁（`v1.5.1` 新增 `~/.gemini/antigravity/patch_runtime/` 本地自愈镜像、失败自动回滚与 `autoRepatchOnUpdate` 开关，详见 [`CHANGELOG.md`](CHANGELOG.md)）；`v1.5.3` 修复官方 `2.37.0+` 非 4 字节对齐 ASAR 解包/打包错位问题（详见 [`CHANGELOG.md`](CHANGELOG.md)）；若关闭自动续打或手动覆盖安装官方客户端，重跑 `install` 即可刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
+   - 内置 macOS「重启以更新」签名校验桥接与更新后自动续打补丁（`v1.5.1` 新增 `~/.gemini/antigravity/patch_runtime/` 本地自愈镜像、失败自动回滚与 `autoRepatchOnUpdate` 开关，详见 [`CHANGELOG.md`](CHANGELOG.md)）；`v1.5.3` 修复官方 `2.37.0+` 非 4 字节对齐 ASAR 解包/打包错位、最大化侧栏悬浮输入框展开态顶角破框 UI 与 `i18n.override.json` 豁免通道问题（详见 [`CHANGELOG.md`](CHANGELOG.md)）；若关闭自动续打或手动覆盖安装官方客户端，重跑 `install` 即可刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
 
 ---
 
@@ -62,7 +62,7 @@
 为保证核心操控直观、不误伤模型与工作区内容，以下区域与词汇 **100% 保持原汁英文**：
 
 - **沙盒模式按钮**：`Turbo`、`Auto`、`Auto (Preview)` 严格保持英文。
-- **右上角操作按钮**：`Open IDE` 保持英文。
+- **操作与升级按钮**：`Open IDE`、`Upgrade`、`Upgrade to AI Pro`、`Upgrade to AI Ultra` 保持英文。
 - **品牌与专有名词保护**：`Drive`、`Google Drive`、模型名称（如 `Orchestrator (Neon)`、`Gemini 3.8 Flash (Medium)`）及思考档位（`Minimal`、`Low`、`Medium`、`High`、`Extra High`）保持英文；`Add Context (+)` 菜单及模型配额弹窗内的常用操作与限额词条（`用量`、`每周限额`、`5 小时限额`、`添加上下文`等）已支持汉化。
 - **用户内容与专用标识保护**：用户项目名、macOS 系统目录（`Documents`、`Downloads`）、代码块、终端、输入框正文、配额条 (`[data-ag-quota-ui]`) 及独立字体面板 (`[data-ag-font-ui]`) 全部豁免，同时保留紧凑相对时间样式（如 `5m 前`）。
 
@@ -163,8 +163,8 @@ python3 test_suite.py
 ├── upstream_ghang/               # 上游配额条与远程指标插件快照（MIT 协议留档）
 ├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 3,887 条最终融合静态词典
-│   ├── dynamic_regex.json        # 434 条首字符分桶动态正则模板
+│   ├── dictionary.json           # 3,903 条最终融合静态词典
+│   ├── dynamic_regex.json        # 438 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / 热更新 / 字体扫描模块
 │   ├── runtime_template.js       # 渲染进程运行时引擎模板

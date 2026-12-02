@@ -57,6 +57,10 @@ STRICT_EXEMPT_KEYS = {
     "Auto (Preview)",
     # 顶部操作按钮
     "Open IDE",
+    # 升级按钮文案（保持英文）
+    "Upgrade",
+    "Upgrade to AI Ultra",
+    "Upgrade to AI Pro",
     # 品牌条目（Add Context 菜单词条与模型配额弹窗词条已放开汉化）
     "Drive",
     "Google Drive",
@@ -164,7 +168,34 @@ SUPPLEMENTAL_PATCH_DICT = {
     "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar. Use when adding a UI to an MCP tool, building or theming the app itself, packaging it as a plugin, or debugging an app that doesn't render or behave as expected.": "为 Antigravity 构建、打包和调试 MCP 应用，将 MCP 工具结果渲染为对话内、侧边栏或全页交互式界面。",
     "Build, package, and debug MCP Apps for Antigravity: MCP server tools whose results render as interactive UI in the conversation, in the side pane, or full-page from the sidebar.": "为 Antigravity 构建、打包和调试可渲染交互界面的 MCP 应用。",
     "Guidelines for interacting with GitHub and request permissions from the user when commands fail due to restrictions in the agent environment.": "GitHub 交互规范指南：在受限环境下命令失败时按规范向用户申请权限。",
+    # Antigravity 2.37.0 模型选择器改版（不含升级按钮文案）
+    "Not available on your plan": "当前订阅方案未包含",
+    "Upgrade for access": "升级套餐以解锁访问",
+    "Higher limits on AI Pro": "升级 AI Pro 获取更高额度",
+    "Higher limits on AI Ultra": "升级 AI Ultra 获取更高额度",
+    "Start paid Pro for Argon & Neon": "开通付费 Pro 以使用 Argon 与 Neon",
+    "Upgrade for highest rate limits": "升级以获取最高速率限额",
+    "Starter Quota": "入门配额",
+    "Antigravity Starter Quota": "Antigravity 入门配额",
+    # Antigravity 2.36.0 最大化右侧面板悬浮输入框（Floating Composer）与实时状态栏
+    "Subagent needs approval": "子智能体需要审批",
+    "Question waiting": "有待回答的问题",
+    "Compacting": "正在压缩上下文",
+    "Unread message": "有未读消息",
+    "1 Comment": "1 条评论",
+    "Attached": "已附加",
+    "Conversation input": "对话输入框",
+    # Antigravity 2.36.0 语音通话转录/交接状态
+    "Summarizing call": "正在总结通话",
+    "Summarizing call...": "正在总结通话...",
 }
+
+SUPPLEMENTAL_REGEX_PATTERNS = [
+    [r"^Your plan:\s*(.+)$", "当前套餐：$1"],
+    [r"^([0-9]+)\s+Comments?$", "$1 条评论"],
+    [r"^([0-9]+)\s+Attached$", "已附加 $1 项"],
+    [r"^(.+?)\s*—\s*restore split view$", "$1 — 恢复分屏视图"],
+]
 
 
 def load_v9_module(v9_path: str):
@@ -251,6 +282,45 @@ def copy_full_theme_css() -> int:
         "/* __AG_CONTEXT_MENU_CSS_START__ */",
     ):
         assert marker in css_text, f"upstream theme.css 缺少 {marker}"
+
+    old_tray_css = r""":is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:empty):not([hidden]) ~ .surface-composer-card {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+/* 当普通对话存在展开的非空顶部附加栏（如排队消息或引用块）时，仅作底部分隔线而不产生外围套框（兼容 voice-glow-ring 挂载为首子节点） */
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:empty):not([hidden])) {
+  background-color: var(--ag-composer-tray-bg, #EAE4D8) !important;
+  border-bottom: 1px solid var(--ag-composer-tray-divider, rgba(154, 71, 50, 0.15)) !important;
+  border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
+}
+
+/* 新建对话主界面（项目/环境/分支选择顶栏）：保留上部托盘深色底，仅消除中间 1px 水平分界线（依托 runtime.js 维护的 data-ag-page-type="home"，彻底避免全局 :nth-child():has() 桶拖慢虚拟滚动） */
+html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div:nth-child(1 of div:not(.surface-composer-card):not([aria-hidden="true"]):not(.voice-glow-ring):not(:empty):not([hidden])) {
+  border-bottom: 0 solid transparent !important;
+}"""
+
+    new_tray_css = r"""/* 仅当 runtime 实测存在可见流内顶部托盘（height >= 8px，排除折叠态/空壳/悬浮定位节点）时才抹平内卡片顶圆角并绘制托盘底色与分隔线，避免最大化侧边栏悬浮输入框展开态顶角溢出破框 */
+.agy-floating-composer-pill[data-has-status="true"] > .surface-composer-card {
+  border-radius: calc(18px - var(--ag-composer-bw, 2px)) !important;
+}
+
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer)[data-ag-has-tray="1"] > .surface-composer-card {
+  border-top-left-radius: 0 !important;
+  border-top-right-radius: 0 !important;
+}
+
+:is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div[data-ag-composer-tray="1"] {
+  background-color: var(--ag-composer-tray-bg, #EAE4D8) !important;
+  border-bottom: 1px solid var(--ag-composer-tray-divider, rgba(154, 71, 50, 0.15)) !important;
+  border-radius: calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) calc(var(--nux-composer-frame-radius, 21px) - var(--ag-composer-bw, 2px)) 0 0 !important;
+}
+
+/* 新建对话主界面（项目/环境/分支选择顶栏）：保留上部托盘深色底，仅消除中间 1px 水平分界线 */
+html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="antigravity.agentSidePanelInputBox"], .surface-composer) > div[data-ag-composer-tray="1"] {
+  border-bottom: 0 solid transparent !important;
+}"""
+    css_text = must_replace(css_text, old_tray_css, new_tray_css, "composer-visible-tray-css")
 
     v10_font_picker_css = """
 /* __AG_V10_FONT_PICKER_CSS_START__ */
@@ -561,6 +631,42 @@ def build_backend_module() -> int:
         "const HOST_CONFIG_PATH =",
         include_end=False,
         label="daemon-caches-and-activeConfig",
+    )
+    caches_slice = must_replace(
+        caches_slice,
+        """function normalizeOverrideDict(rawObj) {
+  if (!rawObj || typeof rawObj !== 'object') return {};
+  const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
+  const clean = {};
+  for (const [k, v] of Object.entries(source)) {
+    if (k.startsWith('_')) continue;
+    if (typeof v === 'string') {
+      clean[k] = v;
+    }
+  }
+  return clean;
+}""",
+        """function normalizeOverrideDict(rawObj) {
+  if (!rawObj || typeof rawObj !== 'object') return {};
+  const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
+  const clean = {};
+  if (Array.isArray(rawObj._exemptPopups)) {
+    const popups = rawObj._exemptPopups.filter((x) => typeof x === 'string' && x.trim());
+    if (popups.length > 0) clean._exemptPopups = popups;
+  }
+  if (Array.isArray(rawObj._exemptRegexes)) {
+    const regexes = rawObj._exemptRegexes.filter((x) => typeof x === 'string' && x.trim());
+    if (regexes.length > 0) clean._exemptRegexes = regexes;
+  }
+  for (const [k, v] of Object.entries(source)) {
+    if (k.startsWith('_')) continue;
+    if (typeof v === 'string') {
+      clean[k] = v;
+    }
+  }
+  return clean;
+}""",
+        "normalizeOverrideDict-preserve-exempt",
     )
     editors_slice = extract_block(
         dm,
@@ -4589,6 +4695,12 @@ def build_runtime_template() -> int:
 
     function isExemptSubtree(el) {
       if (USER_EXEMPT_POPUPS.size === 0 || !el || typeof el.closest !== 'function') return false;
+      if (el.closest('[data-testid="model-quota-plan-footer"]')) {
+        return false;
+      }
+      if (USER_EXEMPT_POPUPS.has('quota') && el.closest('[data-testid="model-quota-panel"]')) {
+        return true;
+      }
       const popup = el.closest(EXEMPT_POPUP_SELECTOR);
       if (!popup) return false;
       const txt = popup.textContent || '';
@@ -4816,12 +4928,56 @@ def build_runtime_template() -> int:
         if (node.nodeType === 1) {
           if (node.matches && node.matches(EXCLUDE_SELECTOR)) {"""
     new_walker_accept = """      acceptNode(node) {
+        if (node.nodeType === 3) {
+          if (node.parentElement && isExemptSubtree(node.parentElement)) {
+            return NodeFilter.FILTER_REJECT;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
         if (node.nodeType === 1) {
           if (isExemptSubtree(node)) {
+            if (node.querySelector && node.querySelector('[data-testid="model-quota-plan-footer"]')) {
+              return NodeFilter.FILTER_SKIP;
+            }
             return NodeFilter.FILTER_REJECT;
           }
           if (node.matches && node.matches(EXCLUDE_SELECTOR)) {"""
     js = must_replace(js, old_walker_accept, new_walker_accept, "walkerFilter-isExemptSubtree")
+
+    old_scan_excl = """      if (isExcludedElement(root)) {
+        if (root.closest && root.closest('[data-markdown-root]')) {"""
+    new_scan_excl = """      if (isExcludedElement(root)) {
+        if (root.querySelector) {
+          const quotaFooter = root.querySelector('[data-testid="model-quota-plan-footer"]');
+          if (quotaFooter) {
+            scanAndTranslate(quotaFooter);
+          }
+        }
+        if (root.closest && root.closest('[data-markdown-root]')) {"""
+    js = must_replace(js, old_scan_excl, new_scan_excl, "scanAndTranslate-quota-footer")
+
+    old_observer_child = """        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+          if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+            if (
+              m.target.closest &&"""
+    new_observer_child = """        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
+          if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+            if (isExemptSubtree(m.target)) {
+              for (let j = 0; j < m.addedNodes.length; j++) {
+                const n = m.addedNodes[j];
+                if (n && n.nodeType === 1) {
+                  if (n.matches && n.matches('[data-testid="model-quota-plan-footer"]')) {
+                    dirtyRoots.add(n);
+                  } else if (n.querySelector) {
+                    const qf = n.querySelector('[data-testid="model-quota-plan-footer"]');
+                    if (qf) dirtyRoots.add(qf);
+                  }
+                }
+              }
+            }
+            if (
+              m.target.closest &&"""
+    js = must_replace(js, old_observer_child, new_observer_child, "observer-childList-quota-footer")
 
     js = must_replace(
         js,
@@ -5259,6 +5415,147 @@ def build_runtime_template() -> int:
   }
 })(__AG_PATCH_BOOT_PAYLOAD__);"""
     js = must_replace(js, old_tail, new_tail, "runtime-tail")
+
+    # 精确检测输入框可见顶部托盘（排除悬浮输入框折叠/空壳/绝对定位 sibling 导致内卡片顶圆角被归零破框）
+    old_check_route_head = """  function checkRouteAndMountMetrics() {"""
+    new_check_route_head = r"""  let composerTraySyncRafId = 0;
+  let composerTraySyncTimerId = 0;
+
+  function syncComposerTrayState() {
+    try {
+      if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+      const boxes = document.querySelectorAll('[id="antigravity.agentSidePanelInputBox"], .surface-composer');
+      for (let i = 0; i < boxes.length; i++) {
+        const box = boxes[i];
+        const children = box && box.children;
+        if (!children) continue;
+        let card = null;
+        for (let j = 0; j < children.length; j++) {
+          const c = children[j];
+          if (c.classList && c.classList.contains('surface-composer-card')) {
+            card = c;
+            break;
+          }
+        }
+        let firstVisibleTray = null;
+        if (card) {
+          for (let j = 0; j < children.length; j++) {
+            const c = children[j];
+            if (c === card) break;
+            if (c.tagName !== 'DIV') continue;
+            if (c.classList && (c.classList.contains('surface-composer-card') || c.classList.contains('voice-glow-ring'))) continue;
+            if ((c.getAttribute && c.getAttribute('aria-hidden') === 'true') || (c.hasAttribute && c.hasAttribute('hidden'))) continue;
+            const rect = typeof c.getBoundingClientRect === 'function' ? c.getBoundingClientRect() : null;
+            if (!rect || rect.height < 8 || rect.width < 16) continue;
+            const cs = typeof window !== 'undefined' && typeof window.getComputedStyle === 'function' ? window.getComputedStyle(c) : null;
+            if (cs) {
+              if (cs.display === 'none' || cs.visibility === 'hidden' || cs.position === 'absolute' || cs.position === 'fixed') continue;
+              if (parseFloat(cs.opacity || '1') <= 0.01) continue;
+            }
+            firstVisibleTray = c;
+            break;
+          }
+        }
+        for (let j = 0; j < children.length; j++) {
+          const c = children[j];
+          if (c === firstVisibleTray) {
+            if (c.getAttribute('data-ag-composer-tray') !== '1') {
+              c.setAttribute('data-ag-composer-tray', '1');
+            }
+          } else if (c.hasAttribute && c.hasAttribute('data-ag-composer-tray')) {
+            c.removeAttribute('data-ag-composer-tray');
+          }
+        }
+        const nextFlag = firstVisibleTray ? '1' : '0';
+        if (box.getAttribute('data-ag-has-tray') !== nextFlag) {
+          box.setAttribute('data-ag-has-tray', nextFlag);
+        }
+      }
+    } catch (e) {}
+  }
+
+  function scheduleComposerTraySync(withDelay = false) {
+    try {
+      if (IS_SWARM_PLUGIN_FRAME || typeof document === 'undefined') return;
+      if (!composerTraySyncRafId && typeof requestAnimationFrame === 'function') {
+        composerTraySyncRafId = scheduleTrackedHandle(activeMetricsRafs, requestAnimationFrame, () => {
+          composerTraySyncRafId = 0;
+          syncComposerTrayState();
+        });
+      } else if (typeof requestAnimationFrame !== 'function') {
+        syncComposerTrayState();
+      }
+      if (withDelay && typeof setTimeout === 'function') {
+        if (composerTraySyncTimerId) {
+          try {
+            clearTimeout(composerTraySyncTimerId);
+          } catch (e) {}
+          composerTraySyncTimerId = 0;
+        }
+        composerTraySyncTimerId = scheduleTrackedHandle(
+          metricsRouteTimers,
+          (cb) => setTimeout(cb, 160),
+          () => {
+            composerTraySyncTimerId = 0;
+            syncComposerTrayState();
+          }
+        );
+      }
+    } catch (e) {}
+  }
+
+  function checkRouteAndMountMetrics() {"""
+    js = must_replace(js, old_check_route_head, new_check_route_head, "syncComposerTrayState-def")
+
+    old_page_type_block = """      if (document.documentElement.getAttribute('data-ag-page-type') !== pageType) {
+        document.documentElement.setAttribute('data-ag-page-type', pageType);
+      }"""
+    new_page_type_block = """      if (document.documentElement.getAttribute('data-ag-page-type') !== pageType) {
+        document.documentElement.setAttribute('data-ag-page-type', pageType);
+      }
+      syncComposerTrayState();"""
+    js = must_replace(js, old_page_type_block, new_page_type_block, "syncComposerTrayState-call")
+
+    old_relevant_footer = """    if (node.classList && node.classList.contains('agy-composer-footer')) return 1;"""
+    new_relevant_footer = """    if (
+      node.classList &&
+      (node.classList.contains('agy-composer-footer') ||
+        node.classList.contains('surface-composer') ||
+        node.classList.contains('surface-composer-card'))
+    ) {
+      return 1;
+    }"""
+    js = must_replace(js, old_relevant_footer, new_relevant_footer, "composer-tray-relevant-node")
+
+    old_watch_sel = """    const watchDescendantSel = escId
+      ? `[id="${escId}"], .agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]`
+      : '.agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]';"""
+    new_watch_sel = """    const watchDescendantSel = escId
+      ? `[id="${escId}"], .surface-composer, .surface-composer-card, .agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]`
+      : '.surface-composer, .surface-composer-card, .agy-composer-footer, [data-testid="conversation-view"], [data-testid="side-question-tab-conversation"], [data-testid="subagent-tab-conversation"]';"""
+    js = must_replace(js, old_watch_sel, new_watch_sel, "composer-tray-watch-sel")
+
+    old_metrics_init = """  if (document.body || IS_SWARM_PLUGIN_FRAME) {
+    ensureMetricsDomObserver();
+    checkRouteAndMountMetrics();
+  }"""
+    new_metrics_init = """  if (!IS_SWARM_PLUGIN_FRAME && typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !window.__ag_composer_tray_listeners_bound) {
+    window.__ag_composer_tray_listeners_bound = true;
+    const onComposerInteraction = () => {
+      if (document.querySelector('[id="antigravity.agentSidePanelInputBox"], .surface-composer')) {
+        scheduleComposerTraySync(true);
+      }
+    };
+    document.addEventListener('click', onComposerInteraction, { capture: true, passive: true });
+    document.addEventListener('focusin', onComposerInteraction, { capture: true, passive: true });
+    document.addEventListener('transitionend', onComposerInteraction, { capture: true, passive: true });
+  }
+  if (document.body || IS_SWARM_PLUGIN_FRAME) {
+    ensureMetricsDomObserver();
+    checkRouteAndMountMetrics();
+  }"""
+    js = must_replace(js, old_metrics_init, new_metrics_init, "composer-tray-listeners")
+
     js = js.replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
 
     with open(dst_path, "w", encoding="utf-8") as f:
@@ -5282,7 +5579,13 @@ def build_assets(v9_path: str = None) -> None:
     os.makedirs(ASSETS_DIR, exist_ok=True)
 
     v9_dict, v9_regex_patterns = load_base_sources(v9_path)
-    compiled_v9_res = [re.compile(pat) for pat, _ in v9_regex_patterns]
+    merged_regex_patterns = list(v9_regex_patterns)
+    seen_regex_pats = {pat for pat, _ in merged_regex_patterns}
+    for pat, repl in SUPPLEMENTAL_REGEX_PATTERNS:
+        if pat not in seen_regex_pats:
+            merged_regex_patterns.append([pat, repl])
+            seen_regex_pats.add(pat)
+    compiled_v9_res = [re.compile(pat) for pat, _ in merged_regex_patterns]
 
     cb_i18n_path = os.path.join(UPSTREAM_DIR, "i18n.json")
     with open(cb_i18n_path, "r", encoding="utf-8") as f:
@@ -5344,7 +5647,7 @@ def build_assets(v9_path: str = None) -> None:
 
     regex_out_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
     with open(regex_out_path, "w", encoding="utf-8") as f:
-        json.dump(v9_regex_patterns, f, ensure_ascii=False, indent=2)
+        json.dump(merged_regex_patterns, f, ensure_ascii=False, indent=2)
 
     css_bytes = copy_full_theme_css()
     backend_bytes = build_backend_module()
@@ -5363,7 +5666,7 @@ def build_assets(v9_path: str = None) -> None:
     print(f"  - 安全增量合入     : {cb_added}")
     print(f"2.33+ 补充斜杠词条   : {supp_added}")
     print(f"最终静态词典        : {len(sorted_dict)} 条 -> {dict_out_path}")
-    print(f"动态正则模板        : {len(v9_regex_patterns)} 条 -> {regex_out_path}")
+    print(f"动态正则模板        : {len(merged_regex_patterns)} 条 -> {regex_out_path}")
     print(f"完整主题样式表      : {css_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'theme.css')}")
     print(f"主进程 IPC 后端     : {backend_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'patch_backend.js')} (JSC 语法校验 PASS)")
     print(f"运行时引擎模板      : {rt_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'runtime_template.js')} (JSC 语法校验 PASS)")

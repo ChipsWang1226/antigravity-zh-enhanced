@@ -182,6 +182,14 @@ function normalizeOverrideDict(rawObj) {
   if (!rawObj || typeof rawObj !== 'object') return {};
   const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
   const clean = {};
+  if (Array.isArray(rawObj._exemptPopups)) {
+    const popups = rawObj._exemptPopups.filter((x) => typeof x === 'string' && x.trim());
+    if (popups.length > 0) clean._exemptPopups = popups;
+  }
+  if (Array.isArray(rawObj._exemptRegexes)) {
+    const regexes = rawObj._exemptRegexes.filter((x) => typeof x === 'string' && x.trim());
+    if (regexes.length > 0) clean._exemptRegexes = regexes;
+  }
   for (const [k, v] of Object.entries(source)) {
     if (k.startsWith('_')) continue;
     if (typeof v === 'string') {

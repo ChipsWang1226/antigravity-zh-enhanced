@@ -47,13 +47,13 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 3. **Independent Font Picker & Native Apple PingFang SC Support**:
    - Under **Settings → Appearance → Independent Font Pairing**, configure 4 independent font slots (**UI Font** / **Chat Body** / **Input Font** / **Code & Terminal**), 6 **Body Font Sizes** (`Default / 14 / 15 / 16 / 17 / 18`), and a one-click **Reset**.
    - Supports Apple **PingFang SC** out of the box and automatically scans custom `.ttf/.otf/.ttc` fonts in `~/Library/Fonts/` and `/Library/Fonts/`.
-4. **3,887 Hybrid Static Entries + 434 Bucketed Dynamic Regex Rules**:
-   - High-precision hybrid localization with upstream Swarm workspace, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skill menus.
+4. **3,903 Hybrid Static Entries + 438 Bucketed Dynamic Regex Rules**:
+   - High-precision hybrid localization with upstream Swarm workspace, Voice, `/btw`, Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`), built-in skill menus, plus Antigravity `2.36 / 2.37` model selector redesign, Floating Composer live status bar, and voice call summary states.
 5. **Lossless `WeakMap` Bilingual Toggle & 5 Built-in Themes**:
    - Instant zero-restart **`[ EN | 中文 ]`** switching under **Settings → Appearance**, plus 5 themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) and **Follow System** toggle (defaults to **Native** on fresh install).
 6. **Native Client Fixes & Auto-Update Resilience**:
    - Includes TanStack Router settings modal deadlock healer, double-zoom shortcut guard, smart ellipsis/apostrophe/punctuation normalization, and 14 native macOS tray/menu localizations.
-   - Built-in macOS "Restart to Update" official-signature bridge with post-update auto-repatch (`v1.5.1` adds a `~/.gemini/antigravity/patch_runtime/` local mirror, rollback on failure, and `autoRepatchOnUpdate` config toggle; `v1.5.3` fixes ASAR 4-byte alignment for Antigravity `2.37.0+`, see [`CHANGELOG.md`](CHANGELOG.md)). If auto-repatch is disabled or you reinstall manually, re-running `install` refreshes `app.asar.bak` and reapplies the patch.
+   - Built-in macOS "Restart to Update" official-signature bridge with post-update auto-repatch (`v1.5.1` adds a `~/.gemini/antigravity/patch_runtime/` local mirror, rollback on failure, and `autoRepatchOnUpdate` config toggle; `v1.5.3` fixes ASAR 4-byte alignment for Antigravity `2.37.0+`, Floating Composer expanded top-corner UI clipping, and `i18n.override.json` exemption propagation — see [`CHANGELOG.md`](CHANGELOG.md)). If auto-repatch is disabled or you reinstall manually, re-running `install` refreshes `app.asar.bak` and reapplies the patch.
 
 ---
 
@@ -62,7 +62,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 To keep core controls intuitive and protect user workspaces from accidental translation, the following items **remain in English**:
 
 - **Sandbox Mode Buttons**: `Turbo`, `Auto`, `Auto (Preview)`.
-- **Top-Right Action Button**: `Open IDE`.
+- **Action & Upgrade Buttons**: `Open IDE`, `Upgrade`, `Upgrade to AI Pro`, `Upgrade to AI Ultra`.
 - **Brands & Proper Nouns**: `Drive`, `Google Drive`, model names (e.g. `Orchestrator (Neon)`, `Gemini 3.8 Flash (Medium)`), and thinking effort levels (`Minimal`, `Low`, `Medium`, `High`, `Extra High`). Common actions and quota labels inside `Add Context (+)` and the usage popup are localized.
 - **User Content & Custom Widgets**: Project names, macOS system folders (`Documents`, `Downloads`), code blocks, terminals, input text, `[data-ag-quota-ui]`, and `[data-ag-font-ui]`, while keeping compact relative timestamps (e.g. `5m 前`).
 
@@ -163,8 +163,8 @@ python3 test_suite.py
 ├── upstream_ghang/               # Upstream quota bar & remote metrics snapshot (MIT)
 ├── patch_user/                   # Preset theme & quota bar config (optional standalone use)
 ├── assets/                       # Built patch assets
-│   ├── dictionary.json           # 3,887 merged static entries
-│   ├── dynamic_regex.json        # 434 bucketed dynamic regex templates
+│   ├── dictionary.json           # 3,903 merged static entries
+│   ├── dynamic_regex.json        # 438 bucketed dynamic regex templates
 │   ├── theme.css                 # Three-stage theme & component stylesheet
 │   ├── patch_backend.js          # Zero-CDP Electron main-process backend
 │   ├── runtime_template.js       # Renderer runtime template
