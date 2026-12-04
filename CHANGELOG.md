@@ -6,6 +6,68 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.10] - 2026-12-04 (`20261204-v1.6.10`)
+
+> **版本递进规则调整说明**：自 `v1.6.10` 起采用分级递进规则——修 Bug 或局部体验微调递增第三位 `+1`（`1.6.10 → 1.6.11`），新增功能或成批特性跳至下一个整十（`1.6.11 → 1.6.20`），重大跨版本适配递增第二位 `+0.1`；历史版本 `v1.6.1` 及之前保持原貌。
+
+### ✨ 新增功能与 2.38.0 全量汉化适配（Added & Adapted）
+
+- **Antigravity `2.38.0`（含 `2.37.0` 补漏）全量 UI 汉化适配（`4,113` 条静态词典 + `485` 条动态正则）**：
+  - **定时自动化（Scheduled Automations）**：新增运行模式文案汉化（`Runs in`、`Same conversation each run`、`New conversation each run`）。
+  - **设置页全面补全**：
+    - **Account**：新增录屏/直播隐私开关 `Hide name and email` 与说明、Workspace / Gemini Enterprise SaaS 组织名称与许可证选择器文案。
+    - **Appearance / Advanced Settings**：新增消息框上下文与配额指示器开关（`context and quota indicator`）及共享弹窗 `[data-testid="context-usage-panel"]` 精准作用域翻译（与个人 `model-quota-panel` 英文豁免互不干扰）。
+    - **Browser**：补全内置浏览器按站点管理与清除 Cookie、网站访问权限（Site Access）、文件下载目录（File Downloads）及 Chrome 数据导入文案。
+    - **Permissions / Environments / Models / App**：补全 Enterprise 组织管理员权限预设 V2 界面、**环境（Environments）**「网络密钥（Network secrets）」与「环境变量（Environment variables）」整页及弹窗（`Key` 在凭证弹窗内精确译为「变量名」）、Models 页 `API Keys` / `Banked Resets`、App 页 `Computer use: app permissions`。
+  - **消息框、面板与插件交互**：补全限时雪花装饰（`Frost` / `Snow Dust` / `Hide snow`）、排队消息说明更正（`Send Immediately` → 当前工具调用结束后发送）、Review 面板 200 行分页 `Show more`、Live Voice 通话结束评分卡片、大文件附件路径引用提示、过期插件 `Reconnect` / `Disconnect`、插件主题叠加预览、语音听写与权限通知、2.37.0 模型选择器分组/低配额升级提示、Marketplace 被组织禁用提示与授权失败 `Try again`；并修正 `build_assets.py` 中 `compiled_v9_res` 的过滤源。
+- **原生桌面氛围特效（`Ambient Seasonal Effects`）+ 3 档飘落范围（`ambientScope`）**：
+  - 在「**系统设置 → 外观设置 → 智能增强工具**」新增 **桌面氛围特效**：支持 **❄️ 初雪冰霜**、**✨ 萤火星尘**、**🌸 樱吹雪**、**🍁 秋枫余烬** 4 套主题特效，且像素宠物踩在效果区域上会留下**雪地脚印 / 星辉轨迹 / 花瓣足迹 / 余烬足迹**。
+  - 新增 **「特效飘落范围」** 分段控制：支持 **对话底栏（101px）** / **官方区域（紧贴输入框）** / **全屏幕** 实时热切换。
+- **桌面像素宠物自由拖拽弹回（`mascotDrag`）**：
+  - 在「**系统设置 → 外观设置 → 智能增强工具**」与宠物自定义弹窗中新增 **「宠物可拖动区域」**：支持 **默认区域**（输入框附近活动）与 **全屏可拖(弹回)**（可拖拽到全屏任意位置，松手后通过弹道物理优雅弹回对话框）。
+- **README 文档重构与图文分区排版**：
+  - 按功能模块将全部 11 张最新界面截图精准嵌入对应功能段落，取消顶部图片堆砌。
+
+### ✅ 测试与验证（Tests & Verification）
+
+- `build_assets.py`、`test_suite.py` 新增 2.38.0、Environments 弹窗作用域、`mascotDrag` 与 `ambientScope` 回归断言，全量断言 100% 通过（`ALL PATCH SUITE ASSERTIONS PASSED 100%! (v1.6.10)`）；macOS `codesign` 与 `antigravity_patcher.py verify` 全项 PASS。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：应用内一键更新或终端手动升级**：
+  - **已安装 `v1.6.1`**：可在客户端左侧栏提示或「系统设置 → 外观设置 → 智能增强工具 → 汉化增强补丁更新」直接点击一键升级；
+  - **终端升级**：
+    ```bash
+    git pull
+    python3 antigravity_patcher.py install
+    ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效。
+
+### English Summary
+
+- **Added — Full Antigravity `2.38.0` (and `2.37.0` gap) Localization (`4,113` static entries + `485` dynamic regex rules)**:
+  - Covered Scheduled Automations (`Runs in` / `Same conversation each run` / `New conversation each run`), Account privacy mask (`Hide name and email`) & org names, Appearance `context and quota indicator` + scoped `[data-testid="context-usage-panel"]`, Browser per-site cookie management / Site Access / File Downloads / Chrome import, Enterprise Permissions V2, **Environments** (`Network secrets` & `Environment variables`, scoping `Key` inside credential modals to `变量名`), Models (`API Keys`, `Banked Resets`), App (`Computer use: app permissions`), Snow/Frost `Hide snow`, Queued Messages description update, Review `Show more` 200-item pagination, Live Voice rating feedback, oversized attachment path mentions, plugin `Reconnect` / `Disconnect` & theme overlay preview, and remaining `2.37.0` Model Selector / View Usage / disabled Marketplace / OAuth retry strings. Fixed `compiled_v9_res` filtering in `build_assets.py`.
+- **Added — Ambient Seasonal Effects (`ambient`) & Scope Control (`ambientScope`)**:
+  - Added 4 seasonal ambient effects (**Snow & Frost**, **Stardust**, **Sakura**, **Autumn**) with interactive pet step footprints/trails, plus a live 3-way **Ambient Effect Area** switch (**Chat Bottom** / **Official Area** / **Full Screen**).
+- **Added — Full-Screen Pet Drag & Spring-Back (`mascotDrag`)**:
+  - Added a **Pet Drag Area** option (**Default Area** vs **Full Screen (Spring Back)**) allowing pixel pets to be dragged anywhere on screen and smoothly bounce back to the composer bar on release.
+- **Docs — Sectioned README Redesign**: Reorganized `README.md` and `README_EN.md` so each screenshot sits directly alongside its corresponding feature explanation, updated with the latest `v1.6.10` visuals.
+- **Tests**: Passed all `build_assets.py`, `test_suite.py` (including 2.38.0 / Environments / `mascotDrag` / `ambientScope` assertions), `antigravity_patcher.py verify`, and macOS `codesign` checks.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **In-App / Manual Terminal**: `v1.6.1` users can update directly from inside the app, or run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
+
+**Full Changelog**: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.1...v1.6.10
+
+---
+
 ## [v1.6.1] - 2026-12-04 (`20261204-v1.6.1`)
 
 ### ✨ 新增功能与体验优化（Added & Polished）

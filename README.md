@@ -2,72 +2,122 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.1)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.10)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目现已升级至 **GNU GPL-3.0 开源协议**，在沉淀演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 与 [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) 的精选特性，并全新原生重写了**对话内联 Diff 预览**与 **Omni 侧边栏预览**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
-
----
-
-## 📸 效果预览
-
-| 桌面像素宠物（默认经典双宠：小猫 + Clawd，自适应明暗主题） | 智能增强工具开关 & 自定义宠物面板入口（`v1.6`） |
-| :---: | :---: |
-| <img src="docs/images/desktop-pets.png" alt="桌面像素宠物" width="440"/> | <img src="docs/images/smart-enhancements-v1.6.jpg" alt="智能增强工具设置" width="400"/> |
-
-| 推理等级滑块 · Gemini / Codex 星尘特效 | 推理等级滑块 · Claude 像素抖动（Dither）特效 |
-| :---: | :---: |
-| <img src="docs/images/effort-slider-gemini.png" alt="推理等级滑块 Gemini 星尘特效" width="380"/> | <img src="docs/images/effort-slider-claude-dither.png" alt="推理等级滑块 Claude 像素抖动特效" width="380"/> |
-
-| 外观设置与独立字体搭配 | Token 消耗分析与 API 参考成本估算 |
-| :---: | :---: |
-| <img src="docs/images/appearance-settings.jpg" alt="外观设置与独立字体搭配" width="420"/> | <img src="docs/images/token-analytics.jpg" alt="Token 消耗分析与 API 参考成本估算" width="420"/> |
-
-| 模型配额与重置倒计时 | 实时性能指标悬浮卡 |
-| :---: | :---: |
-| <img src="docs/images/quota-popup.png" alt="模型配额详情" width="360"/> | <img src="docs/images/metrics-card.png" alt="实时性能指标卡" width="420"/> |
-
-| 下一句提示词预测 Ghost Bar（本地引擎 · Tab 仅填不发） |
-| :---: |
-| <img src="docs/images/next-prompt-ghost.jpg" alt="下一句提示词预测 Ghost Bar" width="760"/> |
+面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目以 **GNU GPL-3.0 开源协议**发布，在持续演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 与 [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) 的精选特性，并全新原生重写了**对话内联 Diff 预览**、**Omni 侧边栏预览**与**桌面氛围特效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
 
 ---
 
 ## 💻 适用环境与前置要求
 
-- **操作系统**：**仅支持 macOS 桌面端**（Apple Silicon / Intel 均可；当前脚本直接读取 `/Applications/Antigravity.app` 并调用 macOS 原生 `codesign` 与 `JavaScriptCore`）。
-- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`。
+- **操作系统**：**仅支持 macOS 桌面端**（Apple Silicon / Intel 均可；脚本直接读取 `/Applications/Antigravity.app` 并调用 macOS 原生 `codesign` 与 `JavaScriptCore`）。
+- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.38.0`）。
 - **运行依赖**：macOS 系统自带或已安装的 `python3`（纯标准库实现，**无需任何第三方 `pip` 依赖**，也无需安装 Node.js）。
 
 ---
 
-## ✨ 核心特性（v1.6.1）
+## ✨ 功能特性与实机展示
 
-1. **零 CDP 原生主进程后端（复用 Electron 内置 `node:sqlite`）**：
-   - 将原需外部 Node 守护进程与 CDP 调试端口的能力内嵌为 Antigravity 主进程模块（`dist/patch_backend.js`），随客户端启停，无额外端口或后台进程残留：
-     - **实时指标胶囊（`metrics`）**：在输入框模型栏同行展示 `TPS · TTFT · 上下文进度圆环 · Out` 与悬停详情卡。
-     - **「Token 统计」面板 & API 参考成本估算（`tokenAnalytics`，`v1.5`）**：设置页内查看每日消耗热力图、按模型 / 配额池 / 会话统计及缓存命中率；`v1.5` 新增顶部 **API 参考成本栏（USD `$` / CNY `¥` 一键切换、缓存已省徽章、分模型成本列）**，覆盖 Gemini 4（Argon / Carbon / Hydrogen / Neon）、Gemini 3.8 Flash、Claude / GPT 等公开费率估算。
-     - **主题化中文右键菜单（`contextMenu`）**：对话区、图片、链接与文件胶囊提供随当前主题配色的中文菜单，支持快捷在 Cursor / 本地编辑器 / 浏览器中打开，并与原生 **Omni 侧边栏预览**与 **`@引用` 填入**无缝融合。
-     - **原生对话内联 Diff 预览 & Omni 侧边栏预览**：全新原生重写并内置于主进程 IPC（`v10:inline-diff:read` / `v10:omni:rpc`）与本机回环鉴权网关（`127.0.0.1`），自适应 5 套明暗主题与 `[ EN | 中文 ]` 切换：文件变更胶囊支持原地折叠/展开代码 Diff，点击菜单或 **`⌥ Option + 点击`** 可在原生右侧边栏（含滑出抽屉兜底）预览 Markdown / 图片 / 代码与路径，并严格拦截 `.env`、SSH 密钥与系统敏感路径。
-2. **`~/.gemini/antigravity/patch_user/` 热更新定制层、常驻配额条与智能增强工具**：
-   - 自动初始化 `config.json`、`custom.css`、`custom.js`、`i18n.override.json`、`rehydrate_after_compact.py`，修改保存后约 1 秒防抖热生效，无需重新打包 `app.asar`（安装时会自动兼容迁移旧版 `v10_user/` 配置）。
-   - 内置 **常驻模型配额监控（`quota-bar` + `remote-metrics`）**：顶栏胶囊（`#ag-titlebar-quota-pill`）与侧栏组件实时展示各配额池剩余额度，并与 **`[ EN | 中文 ]`** 双语切换及 `#ag-ui-widgets` 防退化护盾联动。`v1.5.2` 起每次对话完成后约 1 秒自动强制刷新配额（仅读取本地数据，不消耗 Token），并在「**系统设置 → 外观界面**」新增「**闲置刷新**」分段按钮（`10s / 20s / 25s / 30s / 60s`，默认 `30s`，热生效并持久化）。
-   - **桌面像素宠物（Dual Mascot）+ 自定义面板**：集成 `RMvdesi/obsidian-prism` 像素宠物引擎（默认经典双宠：`小猫 + Clawd`），自适应 5 套主题明暗模式，支持在「**系统设置 → 外观界面 → 智能增强工具 → 自定义数量/种类…**」或对宠物按 **`⌥ Option + 右键`** 自由搭配 0–4 只主宠（小猫 / Clawd / Codex / Deepy）及迷你蟹群，按 **`Shift + 右键`** 快捷轮换模式。
-   - **原版推理等级滑块（Codex / Claude Effort Slider）**：集成原版 `LLYSH-HANNARI` 推理等级滑块并针对渲染性能进行专项优化（动画帧 Fiber 快照缓存、取消冗余全量 DOM 监听与星光模糊重绘），拖拽丝滑流畅。
-   - **应用内无打扰更新徽标 & 一键升级（`v1.6.1`）**：客户端启动后后台静默检查 GitHub 新版本（支持 `releases.atom` 与 `version.json` 抗限流兜底），发现新版时不主动弹窗打扰，仅在左侧栏 `设置` 按钮旁点亮**随 5 套主题 + 原版自适应**的轻徽标，并在「**系统设置 → 外观设置 → 智能增强工具**」顶部置顶提示；点击 **「立即更新…」** 后展开更新详情与进度窗口，校验完整性并在退出后自动完成覆盖安装与重开。
-   - **压缩后上下文防失忆 Hook（`v1.5`）**：安装器自动部署 `rehydrate_after_compact.py` 并增量注册官方 `~/.gemini/config/hooks.json` 的 `PreInvocation` Hook（`ag-post-compact-rehydrate`）。检测到对话触发长上下文压缩（`CHECKPOINT`）后，自动脱敏并恢复需求时间线、近期交互、修改/阅读文件列表与 `task.md`，支持在「**系统设置 → 外观界面 → 智能增强工具**」一键开关。
-   - **下一句提示词预测 Ghost Bar（`v1.5`）**：在空输入框上方以半透明虚线提示条展示预测的下一句用户提示词，默认采用零消耗本地规则引擎（偏重 `task.md` 待办、单一动作确认与未解决报错，日常普通问答触发率较低、体感相对有限）；如需更聪明的语义预测，建议在 `~/.gemini/antigravity/patch_user/config.json` 配置 `nextPrompt.geminiApiKey`（或环境变量 `GEMINI_API_KEY`）启用官方 Gemini API。具备 8 重安全门控，按 **`Tab`** 或点击「**Tab 填入**」**仅填入不自动发送**，`Esc` / `×` 立即关闭；所有增强功能（桌面像素宠物、推理等级滑块、内联 Diff 预览、Omni 侧边栏预览、防失忆 Hook、下一句预测）均在「**系统设置 → 外观界面 → 智能增强工具**」提供独立热开关并跨重启持久化保存（首次安装默认开启，后续升级自动保留你的偏好设置）。
-3. **外观设置「独立字体搭配」面板 & 原生苹果苹方支持**：
-   - 在「**系统设置 → 外观界面 → 独立字体搭配**」内提供 4 组独立选择器（**界面字体** / **对话正文** / **输入框字体** / **代码与终端**）、6 档**正文字号**按钮（`默认 / 14 / 15 / 16 / 17 / 18`）与一键**恢复默认**，彻底与主题配色解耦，跨重启持久化保留。
-   - 开箱即用苹果系统自带 **苹方 (`PingFang SC`)** 与原版字体，同时自动扫描 `~/Library/Fonts/` 与 `/Library/Fonts/` 中的自定义 `.ttf/.otf/.ttc` 字体列入下拉菜单「本机字体文件夹」分组。
-4. **3,908 条混合模式静态词典 + 438 条首字符分桶动态正则**：
-   - 保留精准混合模式译文为最高优先级，合入上游 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 Antigravity 2.33+ `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单汉化，并补齐 `2.36 / 2.37` 模型选择器改版、升级按钮（`Upgrade` / `Upgrade to AI Pro / Ultra / Plus`）、悬浮输入框实时状态栏与语音通话总结提示汉化，同时自动拦截会破坏英文习惯与专业术语的词条。
-5. **`WeakMap` 无损双语秒切 & 5 套可选主题皮肤**：
-   - 在「**系统设置 → 外观界面**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
-6. **原生客户端修复与官方更新自适应**：
-   - 内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、省略号（`…`/`...`）/弯撇号（`’`/`'`）/句尾标点智能归一化，以及 14 处 macOS 托盘菜单、退出确认、检查更新与系统菜单栏原生汉化。
-   - 内置 macOS「重启以更新」签名校验桥接与更新后自动续打补丁（`v1.5.1` 新增 `~/.gemini/antigravity/patch_runtime/` 本地自愈镜像、失败自动回滚与 `autoRepatchOnUpdate` 开关，详见 [`CHANGELOG.md`](CHANGELOG.md)）；`v1.5.3` 修复官方 `2.37.0+` 非 4 字节对齐 ASAR 解包/打包错位、最大化侧栏悬浮输入框展开态顶角破框 UI 与 `i18n.override.json` 豁免通道问题（详见 [`CHANGELOG.md`](CHANGELOG.md)）；若关闭自动续打或手动覆盖安装官方客户端，重跑 `install` 即可刷新纯净备份 `app.asar.bak` 并恢复中文补丁。
+### 1. 深度混合模式汉化 & Antigravity 2.38.0 全量适配
+
+- **4,113 条混合模式静态词典 + 485 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单。
+- **完整适配 Antigravity 2.38.0（含 2.37.0 补漏）**：全面补全定时自动化运行模式（`同对话/新对话`）、Account 隐私遮蔽（`隐藏昵称与邮箱`）与企业组织名、Browser 按站点 Cookie 管理与 Chrome 导入、Permissions 企业预设 V2、Environments「网络密钥 / 环境变量」整页与弹窗、Models `API Keys`、App 权限、限时雪花与 `Hide snow`、排队消息说明、Review 200 行分页（`显示更多`）、Live Voice 通话评分以及模型选择器分组/升级/低配额提示。
+- **原生客户端修复与更新自适应**：内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、14 处 macOS 原生菜单/托盘汉化、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
+
+---
+
+### 2. 双语秒切、5 套主题皮肤与独立字体搭配
+
+- 在「**系统设置 → 外观设置**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
+- **独立字体搭配面板**：支持 **界面字体 / 对话正文 / 输入框字体 / 代码与终端** 4 组独立字体选择器、6 档**正文字号**（`默认 / 14 / 15 / 16 / 17 / 18`）与一键**恢复默认**；开箱支持苹果自带 **苹方 (`PingFang SC`)**，并自动扫描 `~/Library/Fonts/` 与 `/Library/Fonts/` 中的自定义字体。
+
+<p align="center">
+  <img src="docs/images/appearance-settings.jpg" alt="外观设置与独立字体搭配" width="680"/>
+</p>
+
+---
+
+### 3. 智能增强工具总控 & 无打扰应用内一键更新
+
+- **统一热开关 & 跨重启持久化**：在「**系统设置 → 外观设置 → 智能增强工具**」集中管理所有增强模块（首次安装默认全开，升级自动保留你的偏好设置）。
+- **应用内无打扰更新徽标（`v1.6.1+`）**：启动后后台静默检查 GitHub 新版本（支持 `releases.atom` 与 `version.json` 抗限流兜底），不主动弹窗打扰，仅在左侧栏 `设置` 按钮与 `外观设置` 旁点亮随 5 套主题自适应的轻徽标；点击 **「立即更新…」** 后完成校验、退出重装并自动重开（私用可通过 `patch_user/config.json` 将 `modules.patchUpdateCheck` 设为 `false` 隐藏）。
+
+<p align="center">
+  <img src="docs/images/smart-enhancements.jpg" alt="智能增强工具设置与桌面特性控制" width="680"/>
+</p>
+
+---
+
+### 4. 桌面像素宠物（Dual Mascot）+ 自由拖拽弹回
+
+- 集成 `RMvdesi/obsidian-prism` 像素宠物引擎（默认经典双宠：**小猫 + Clawd**），自适应 5 套明暗主题及输入区避让逻辑；支持在设置弹窗或对宠物按 **`⌥ Option + 右键`** 自由组合 `0–4` 只主宠（小猫 / Clawd / Codex / Deepy）及迷你蟹群，按 **`Shift + 右键`** 快捷轮换预设。
+- **宠物可拖动区域（`v1.6.10` 新增）**：支持切换 **「默认区域」**（输入框附近活动）与 **「全屏可拖(弹回)」**——可把宠物拖到屏幕任意位置，松手后通过弹道物理优雅弹回对话框。
+
+| 经典桌面像素宠物（自适应主题与输入区） | 三宠同框细节特写（小猫 / Clawd / Codex 互动与爱心） |
+| :---: | :---: |
+| <img src="docs/images/desktop-pets.png" alt="桌面像素宠物" width="430"/> | <img src="docs/images/desktop-pets-closeup.png" alt="桌面像素宠物特写" width="430"/> |
+
+---
+
+### 5. 桌面氛围特效（Ambient Effects）+ 3 档飘落范围（`v1.6.10` 新增）
+
+- 在「**系统设置 → 外观设置 → 智能增强工具 → 桌面氛围特效**」中提供 4 套四季动态氛围效果，并与像素宠物实时联动留下交互足迹：
+  - **❄️ 初雪冰霜**：飘雪粒子、积雪霜角与像素宠物踩雪脚印；
+  - **✨ 萤火星尘**：微光粒子、极光顶边与星辉脚印；
+  - **🌸 樱吹雪**：粉白落花与花瓣足迹；
+  - **🍁 秋枫余烬**：暖橙秋叶与余烬足迹。
+- **3 档特效飘落范围（`ambientScope`）**：支持热切 **「对话底栏（101px）」「官方区域（紧贴输入框）」** 或 **「全屏幕」**。
+
+<p align="center">
+  <img src="docs/images/ambient-sakura-pets.png" alt="樱吹雪全屏氛围特效与休息中的像素宠物" width="760"/>
+</p>
+
+---
+
+### 6. 原版推理等级滑块（Codex / Claude Effort Slider）
+
+- 集成原版 `LLYSH-HANNARI` 推理等级滑块并完成 4 项性能专项优化（`requestAnimationFrame` Fiber 快照缓存、作用域限定 DOM 监听、移除高耗星光粒子模糊重绘、`contain: layout style`），右键滑条可自定义动画与刻度样式。
+
+| Gemini / Codex 星尘特效 | Claude 像素抖动（Dither）特效 |
+| :---: | :---: |
+| <img src="docs/images/effort-slider-gemini.png" alt="推理等级滑块 Gemini 星尘特效" width="400"/> | <img src="docs/images/effort-slider-claude-dither.png" alt="推理等级滑块 Claude 像素抖动特效" width="400"/> |
+
+---
+
+### 7. 零 CDP 原生主进程后端（实时指标 · 配额监控 · Token 成本 · 预览工具）
+
+将原本依赖外部 Node 守护进程与 CDP 调试端口的能力直接内嵌至 Antigravity 主进程模块（`dist/patch_backend.js`，复用 Electron 内置 `node:sqlite`），随客户端启停、零额外端口或后台残留：
+
+- **实时指标胶囊 & 悬浮详情卡（`metrics`）**：在输入框模型栏同行展示 `TPS · TTFT · 上下文进度圆环 · Out`，悬停即可查看当轮明细。
+- **常驻模型配额监控（`quota-bar` + `remote-metrics`）**：顶栏胶囊（`#ag-titlebar-quota-pill`）与侧栏配额条实时展示各配额池剩余额度与重置倒计时，每轮对话结束 1 秒后自动无损刷新（`0 Token` 消耗），并支持 `10s / 20s / 25s / 30s / 60s` 闲置刷新频率切换。
+
+| 模型配额详情与重置倒计时 | 实时性能指标悬浮卡 |
+| :---: | :---: |
+| <img src="docs/images/quota-popup.png" alt="模型配额详情" width="380"/> | <img src="docs/images/metrics-card.png" alt="实时性能指标卡" width="440"/> |
+
+- **「Token 统计」面板 & API 参考成本估算（`tokenAnalytics`）**：查看每日消耗热力图、按模型 / 配额池 / 会话拆解统计及缓存命中率，顶部提供 **API 参考成本栏**（USD `$` / CNY `¥` 一键切换、缓存已省徽章、分模型成本估算）。
+
+<p align="center">
+  <img src="docs/images/token-analytics.jpg" alt="Token 消耗分析与 API 参考成本估算" width="700"/>
+</p>
+
+- **主题化中文右键菜单、内联 Diff 预览 & Omni 侧边栏预览**：
+  - 对话区、图片、链接与文件胶囊提供自适应 5 套主题的中文右键菜单，集成「**在右侧边栏预览**」「**作为 `@引用` 填入输入框**」及 Cursor / 本地编辑器 / 浏览器快捷打开；
+  - **对话内联 Diff 预览（`v10:inline-diff:read`）**：点击对话中的文件变更徽章（`+N -M`）即可原地折叠/展开代码对比；
+  - **Omni 侧边栏与路径预览（`v10:omni:rpc`）**：右键或 **`⌥ Option + 点击`** 文件胶囊即可在原生右侧边栏（含滑出抽屉兜底）安全预览 Markdown / 图片 / 代码与目录，严格拦截 `.env`、SSH 密钥与敏感系统路径。
+
+---
+
+### 8. 压缩后防失忆 Hook & 下一句提示词预测 Ghost Bar
+
+- **压缩后上下文防失忆 Hook（`rehydrate_after_compact.py`）**：自动增量注册至 `~/.gemini/config/hooks.json` 的 `PreInvocation` Hook（`ag-post-compact-rehydrate`），长对话触发上下文压缩（`CHECKPOINT`）后自动脱敏并恢复需求时间线、近期交互、读写文件清单与 `task.md`。
+- **下一句提示词预测 Ghost Bar（`nextPrompt`）**：在空输入框上方以半透明虚线提示条预测下一句提示词（默认零消耗本地上下文引擎，亦可在 `~/.gemini/antigravity/patch_user/config.json` 配置 `nextPrompt.geminiApiKey` 或 `GEMINI_API_KEY` 启用官方 Gemini API 语义预测），具备 8 重安全门控，按 **`Tab`** 或点击 **「Tab 填入」** **仅填入不自动发送**，`Esc` / `×` 立即关闭。
+
+<p align="center">
+  <img src="docs/images/next-prompt-ghost.jpg" alt="下一句提示词预测 Ghost Bar" width="760"/>
+</p>
 
 ---
 
@@ -101,11 +151,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.6.1 补丁（`v1.6.1+` 后续亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.6.10 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
-> **已安装旧版（如 `v1.6` / `v1.5.x` / `v1.4`）的用户升级**：
+> **已安装旧版（如 `v1.6.x` / `v1.5.x` / `v1.4`）的用户升级**：
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -168,8 +218,9 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.6.1）
+├── version.json                  # 版本信息文件（当前 v1.6.10）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
+├── docs/images/                  # 分区功能预览截图
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
 │   ├── base_dictionary.json      # 3,149 条基础混合模式词库
 │   └── base_regex.json           # 434 条基础动态正则模板
@@ -179,8 +230,8 @@ python3 test_suite.py
 ├── upstream_effort_slider/       # 上游原版 Codex/Claude 推理等级滑块（MIT 协议留档）
 ├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 3,908 条最终融合静态词典
-│   ├── dynamic_regex.json        # 438 条首字符分桶动态正则模板
+│   ├── dictionary.json           # 4,113 条最终融合静态词典
+│   ├── dynamic_regex.json        # 485 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / Inline Diff / Omni 网关 / 热更新模块
 │   ├── runtime_template.js       # 渲染进程运行时引擎模板
@@ -201,7 +252,7 @@ python3 test_suite.py
 
 ## 🙏 致谢与开源协议（Credits & License）
 
-本项目现以 [**GNU General Public License v3.0 (GPL-3.0-only)**](LICENSE) 开源发布（完整版权声明与第三方开源组件清单请见 [`NOTICE`](NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）。在开发与融合过程中，本项目使用了以下优秀开源项目的成果并保留其原始协议与署名：
+本项目以 [**GNU General Public License v3.0 (GPL-3.0-only)**](LICENSE) 开源发布（完整版权声明与第三方开源组件清单请见 [`NOTICE`](NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)）。在开发与融合过程中，本项目使用了以下优秀开源项目的成果并保留其原始协议与署名：
 
 - [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)（GPL-3.0）— 桌面像素宠物引擎与像素美术资源（`upstream_prism/dual-mascot-rig.js`、`mascot-hop-transition.js`；原始协议与声明见 [`upstream_prism/LICENSE`](upstream_prism/LICENSE) 与 [`upstream_prism/NOTICE`](upstream_prism/NOTICE)）
 - [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)（MIT）— 原版 Codex / Claude 推理等级滑块（协议见 [`upstream_effort_slider/LICENSE`](upstream_effort_slider/LICENSE)）

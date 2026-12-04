@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.6.1 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.6.10 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -30,7 +30,7 @@ const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
 const RUNTIME_DIR = path.join(GEMINI_DIR, 'patch_runtime');
 const RUNTIME_PATCHER_PATH = path.join(RUNTIME_DIR, 'antigravity_patcher.py');
 const AUTO_REPATCH_LOG_PATH = path.join(CACHE_DIR, 'auto-repatch.log');
-const BASE_VERSION = '20261204-v1.6.1';
+const BASE_VERSION = '20261204-v1.6.10';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -4560,6 +4560,11 @@ function readUserBundle() {
   const rawMetricsMode = String(userCfg.metricsMode || 'compact').trim().toLowerCase();
   const metricsMode = rawMetricsMode === 'full' || rawMetricsMode === 'legacy' ? 'full' : 'compact';
 
+  const rawDefaultAmbient = String(userCfg.defaultAmbient || userCfg.ambientEffect || 'off').trim().toLowerCase();
+  const defaultAmbient = (rawDefaultAmbient === 'snow' || rawDefaultAmbient === 'stardust' || rawDefaultAmbient === 'sakura' || rawDefaultAmbient === 'autumn')
+    ? rawDefaultAmbient
+    : 'off';
+
   const rawModules = Object.assign({}, userCfg.features || {}, userCfg.modules || {});
   if (typeof rawModules.metricsCapsule === 'boolean' && typeof rawModules.metrics !== 'boolean') {
     rawModules.metrics = rawModules.metricsCapsule;
@@ -4662,6 +4667,7 @@ function readUserBundle() {
     installedEditors,
     customFonts,
     rehydrateEnabled,
+    defaultAmbient,
     nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
     nextPromptModel: npCfgResolved.model,
     config: {
@@ -4677,6 +4683,7 @@ function readUserBundle() {
       darkThemeVars,
       installedEditors: customEditors,
       rehydrateEnabled,
+      defaultAmbient,
       nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
       nextPromptModel: npCfgResolved.model
     },
@@ -5717,7 +5724,7 @@ function initPatchBackend() {
           ok: false,
           hasUpdate: false,
           currentVersion: curVer,
-          currentDisplay: 'v1.6.1',
+          currentDisplay: 'v1.6.10',
           currentBuildId: BASE_VERSION,
           releasePageUrl: PATCH_RELEASES_PAGE,
           error: fetchErr || 'network_error',
@@ -6030,7 +6037,7 @@ function comparePatchSemver(a, b) {
 }
 
 function resolveCurrentPatchVersion() {
-  const disp = 'v1.6.1';
+  const disp = 'v1.6.10';
   if (disp && !disp.startsWith('__PATCH_')) {
     return disp.replace(/^v/i, '');
   }
@@ -6210,7 +6217,7 @@ async function fetchJsonWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/vnd.github+json, application/json',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.6.1`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.10`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6225,7 +6232,7 @@ async function fetchTextWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/atom+xml, application/xml, text/plain, */*',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.6.1`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.10`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6285,7 +6292,7 @@ async function downloadVerifiedZipBuffer(urlStr, timeoutMs = 45000) {
     method: 'GET',
     redirect: 'follow',
     headers: {
-      'User-Agent': `${PATCH_REPO_NAME}/v1.6.1`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.10`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });

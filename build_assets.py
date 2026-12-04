@@ -188,6 +188,227 @@ SUPPLEMENTAL_PATCH_DICT = {
     # Antigravity 2.36.0 语音通话转录/交接状态
     "Summarizing call": "正在总结通话",
     "Summarizing call...": "正在总结通话...",
+    # Antigravity 2.37.0 补遗（低配额重置提示与授权引导）
+    "You still have at least 20% quota remaining. Unused quota won't carry over.": "您仍剩余至少 20% 的配额，未使用的配额不会结转。",
+    "Use reset": "使用重置额度",
+    "Verify": "验证",
+    "Plugins are unavailable until your organization's policy loads.": "在您的组织策略加载完成前，插件暂不可用。",
+    "Plugins are disabled by your organization.": "插件已被您的组织禁用。",
+    "The plugin marketplace is disabled by your organization.": "插件市场已被您的组织禁用。",
+    # Antigravity 2.38.0 定时自动化（运行模式与日程编辑）
+    "Runs in": "运行于",
+    "Same conversation each run": "每次在同一对话中运行",
+    "New conversation each run": "每次新建对话运行",
+    "Each run continues this automation's latest unarchived conversation, or starts one if there is none.": "每次运行都会继续此定时自动化最近一次未归档的对话；若尚无对话，则新建一个。",
+    "in the same conversation": "在同一对话中",
+    "Change conversation": "更改会话模式",
+    "How often": "执行频率",
+    "Repeat unit": "重复周期单位",
+    "Number of hours": "间隔小时数",
+    "Day of the month": "每月日期",
+    "No command.": "暂无命令。",
+    # Antigravity 2.38.0 设置页（Account / Appearance / Browser / Permissions / Workspaces / App）
+    "Hide name and email": "隐藏姓名和邮箱",
+    "Hide your name, email, and profile photo from the greeting, settings, and feedback screens.": "在欢迎页、设置与反馈界面中隐藏您的姓名、邮箱和头像。",
+    "Hidden": "已隐藏",
+    "Use Antigravity through your Gemini subscription.": "通过您的 Gemini 订阅使用 Antigravity。",
+    "Pay only for the tokens you use, billed through Gemini platform.": "仅按实际使用的 Token 计费，通过 Gemini 平台结算。",
+    "Managed by your organization": "由您的组织托管",
+    "managed by your organization": "由您的组织托管",
+    "Project required": "需要选择项目",
+    "License required": "需要选择许可证",
+    "Context Window": "上下文窗口",
+    "Instructions and tools": "指令与工具",
+    "Compacted since the last response; counts update after the next one.": "自上次回复后已压缩上下文；用量将在下次回复后更新。",
+    "Cookies the built-in browser stores for each site. Deleting a site's cookies usually signs you out of it. Other site data (local storage, IndexedDB, cache) is cleared only by Browsing data → Clear.": "内置浏览器为每个网站保存的 Cookie。删除某个网站的 Cookie 通常会退出该网站的登录状态。其他网站数据（本地存储、IndexedDB、缓存）仅可通过“浏览数据 → 清空”清除。",
+    "Choose sites to sign into using your Chrome sessions. Nothing is selected until you choose it.": "选择要使用您的 Chrome 会话登录的网站。在您主动选择之前，不会选中任何网站。",
+    "Search Chrome sites": "搜索 Chrome 网站",
+    "Import from Chrome": "从 Chrome 导入",
+    "Import selected": "导入所选",
+    "Sites in Chrome": "Chrome 中的网站",
+    "Chrome profile": "Chrome 配置文件",
+    "Select Chrome profile": "选择 Chrome 配置文件",
+    "No local Chrome profile available. Managed and work profiles are excluded.": "暂无可用的本地 Chrome 配置文件（已排除受管和工作配置文件）。",
+    "No sites have cookies in this Chrome profile.": "此 Chrome 配置文件中没有包含 Cookie 的网站。",
+    "Couldn't load Chrome profiles.": "无法加载 Chrome 配置文件。",
+    "Couldn't load Chrome sites.": "无法加载 Chrome 网站。",
+    "Loading Chrome profiles…": "正在加载 Chrome 配置文件…",
+    "Loading Chrome sites…": "正在加载 Chrome 网站…",
+    "No cookies found for the selected sites in Chrome.": "在 Chrome 中未找到所选网站的 Cookie。",
+    "Sign in directly on Google.": "请直接在 Google 上登录。",
+    "Signed in here · Available in Chrome": "此处已登录 · Chrome 中可用",
+    "Signed in in Chrome": "已在 Chrome 中登录",
+    "Chrome blocked cookie access while running. Open chrome://inspect/#remote-debugging in Chrome, turn on remote debugging, then try again.": "Chrome 运行时阻止了 Cookie 访问。请在 Chrome 中打开 chrome://inspect/#remote-debugging 并开启远程调试后重试。",
+    "Chrome blocked cookie access while running. Open": "Chrome 运行时阻止了 Cookie 访问。请打开",
+    "in Chrome, turn on remote debugging, then try again.": "在 Chrome 中开启远程调试后重试。",
+    "Couldn't delete cookies for": "无法删除该网站的 Cookie：",
+    ". Try again.": "。请重试。",
+    "Permission preset": "权限预设",
+    "Security preset": "安全预设",
+    "Enable sandbox mode": "启用沙箱模式",
+    "Enable terminal sandbox": "启用终端沙箱",
+    "Terminal command auto execution": "终端命令自动执行",
+    "Command setup script": "命令初始化脚本",
+    "Enter to send": "按 Enter 发送",
+    "Default workspace VCS": "默认工作区版本控制",
+    "Default Cog repository": "默认 Cog 仓库",
+    "Default Cog branch / ref": "默认 Cog 分支 / 引用",
+    "Sync JJ worktrees to head": "同步 JJ 工作树至最新提交",
+    "Git-on-Borg repository used when creating a new Cog workspace from your initial prompt (e.g., chromium/chromium/src or android/platform/superproject).": "根据初始提示词创建新的 Cog 工作区时使用的 Git-on-Borg 仓库（例如 chromium/chromium/src 或 android/platform/superproject）。",
+    "Controls whether terminal commands require your approval before running.\n\nNote: A change to this setting will only apply to new messages sent to the agent. In-progress responses will use the previous setting value.": "控制终端命令在运行前是否需要您的批准。\n\n注意：对此设置的更改仅对发送给智能体的新消息生效；正在进行的回复将继续使用之前的设置值。",
+    "Your agent's ability to execute commands is also controlled by enterprise security policies.": "您的智能体执行命令的权限同时受企业安全策略管控。",
+    "App": "应用",
+    # Antigravity 2.38.0 消息框 / 季节雪花 / 排队发送 / Live Voice 评分 / 听写与附件 / 通知
+    "Hide snow": "隐藏雪花",
+    "Hide Seasonal Touches": "隐藏季节装饰效果",
+    "Send after the current tool call.": "在当前工具调用结束后发送。",
+    "Rate call": "通话评分",
+    "Good voice call": "通话体验良好",
+    "Bad voice call": "通话体验不佳",
+    "Thanks for the feedback": "感谢您的反馈",
+    "What did you like? Select any that apply (optional).": "您满意哪些方面？可多选（可选）。",
+    "What was off? Select any that apply (optional).": "存在哪些问题？可多选（可选）。",
+    "What did you like about this call? (optional)": "请补充您对本次通话的满意之处（可选）",
+    "Tell us anything else here (optional)": "在此告诉我们其他反馈（可选）",
+    "Additional voice call feedback": "语音通话补充反馈",
+    "Misheard me": "听错了我说的话",
+    "Made things up": "内容存在编造",
+    "Too wordy": "回复过于啰嗦",
+    "Too slow": "响应太慢",
+    "Didn't do it": "未执行我的指令",
+    "Call dropped": "通话意外中断",
+    "Cut me off": "打断了我说话",
+    "Got it done": "顺利完成了任务",
+    "Clear answers": "回答清晰明确",
+    "Understood me": "准确理解了我",
+    "Accurate": "结果准确",
+    "Natural voice": "语音自然流畅",
+    "Fast replies": "响应迅速",
+    "Dismiss voice dictation error": "关闭语音听写错误提示",
+    "Permission was denied. Allow microphone access in your browser or system settings and try again.": "麦克风权限被拒绝。请在浏览器或系统设置中允许访问麦克风后重试。",
+    "No microphone was found. Connect or enable an audio input device and try again.": "未检测到麦克风。请连接或启用音频输入设备后重试。",
+    "Could not access your microphone. Make sure no other app is using it and try again.": "无法访问您的麦克风。请确保没有其他应用正在占用它后重试。",
+    "Maximum number of attachments reached": "已达到附件数量上限",
+    "Failed to attach file": "附加文件失败",
+    "Failed to process image": "处理图片失败",
+    "Choose whether to be notified when the agent needs your attention or completes a task.": "选择是否在智能体需要您关注或完成任务时接收通知。",
+    # Antigravity 2.38.0 插件账号恢复与主题应用
+    "Your connection expired.": "您的连接已过期。",
+    "Sign-in is currently unavailable.": "当前暂不可用登录功能。",
+    "Couldn't load plugin configuration.": "无法加载插件配置。",
+    "Add your API key or configuration to use this plugin.": "添加您的 API 密钥或配置以使用此插件。",
+    "Configuration saved.": "配置已保存。",
+    "Paste new key": "粘贴新密钥",
+    "Add & apply": "添加并应用",
+    "Enable & apply": "启用并应用",
+    "Sign-in didn't finish. Try again.": "登录未完成，请重试。",
+    # Antigravity 2.38.0 设置 → 环境（Network secrets & Environment variables）
+    "Configure global network secrets and environment variables for your cloud environments.": "为您的云端环境配置全局网络密钥和环境变量。",
+    "Configure global network secrets for your cloud environments.": "为您的云端环境配置全局网络密钥。",
+    "Network secrets": "网络密钥",
+    "Network Secret": "网络密钥",
+    "+ Add secret": "+ 添加密钥",
+    "Add Network Secret": "添加网络密钥",
+    "Never exposed inside your environment. Injected by the proxy only on requests to allowed hosts.": "绝不会暴露在您的环境中，仅在向允许的主机发起请求时由代理注入。",
+    "Never exposed inside your environment. The proxy injects this secret only on requests to allowed hosts.": "绝不会暴露在您的环境中，仅在向允许的主机发起请求时由代理注入。",
+    "No global network secrets saved yet.": "尚未保存任何全局网络密钥。",
+    "No network secrets saved for this project yet.": "尚未为此项目保存任何网络密钥。",
+    "Environment variables": "环境变量",
+    "Environment Variable": "环境变量",
+    "+ Add variable": "+ 添加变量",
+    "Add Environment Variable": "添加环境变量",
+    "Available directly inside your environment. Code running in your environment can read these values.": "在您的环境中直接可用，环境中运行的代码可以读取这些值。",
+    "No global environment variables saved yet.": "尚未保存任何全局环境变量。",
+    "No environment variables saved for this project yet.": "尚未为此项目保存任何环境变量。",
+    "Code in the environment can read this value directly. Use Network Secrets for API keys instead.": "环境中的代码可直接读取此值。API 密钥请改用“网络密钥”。",
+    "Paste a single KEY=VALUE line or fill fields below": "粘贴单行 KEY=VALUE，或在下方填写字段",
+    "Paste .env": "粘贴 .env",
+    "Paste .env entries": "粘贴 .env 条目",
+    "Parse .env": "解析 .env",
+    "No KEY=VALUE entries found in .env text.": "在 .env 文本中未找到 KEY=VALUE 条目。",
+    "e.g. App Environment": "例如：App Environment",
+    "e.g. Service API Key": "例如：Service API Key",
+    "Value": "值",
+    "New value": "新值",
+    "Secret value": "密钥值",
+    "New secret value": "新密钥值",
+    "Enter value (hidden after saving; multiline supported)": "输入值（保存后隐藏；支持多行）",
+    "Paste secret key (hidden after saving)": "粘贴密钥（保存后隐藏）",
+    "Allowed hosts": "允许的主机",
+    "At least one host is required (comma-separated). Leaving this empty does not allow all hosts.": "至少需要填写一个主机（以逗号分隔）。留空并不代表允许所有主机。",
+    "Auth format": "认证格式",
+    "Custom Header": "自定义请求头",
+    "Header name": "请求头名称",
+    "Cookie name": "Cookie 名称",
+    "Query param": "查询参数",
+    "Header prefix (optional)": "请求头前缀（可选）",
+    "Username (optional)": "用户名（可选）",
+    "Placeholder env var": "占位环境变量",
+    "Your environment gets a fake placeholder value under this name. The proxy swaps in the real secret only on requests to allowed hosts.": "您的环境将在此名称下获得一个虚拟占位值；仅在向允许的主机发起请求时，代理才会替换为真实密钥。",
+    "Global (all projects)": "全局（所有项目）",
+    "Save Secret": "保存密钥",
+    "Save Variable": "保存变量",
+    "Replace Secret": "替换密钥",
+    "Replace Variable": "替换变量",
+    "Environment error": "环境错误",
+    "Dismiss error": "关闭错误提示",
+    "Saved securely. Secret values are hidden after saving.": "已安全保存。保存后密钥值将被隐藏。",
+    "Delete Environment Variable": "删除环境变量",
+    "Delete Network Secret": "删除网络密钥",
+    "Are you sure you want to delete": "确定要删除",
+    "Deleted environment variables cannot be recovered.": "已删除的环境变量无法恢复。",
+    "Deleted secrets cannot be recovered.": "已删除的密钥无法恢复。",
+    "Name is required.": "名称不能为空。",
+    "At least one allowed host is required.": "至少需要填写一个允许的主机。",
+    "Secret value is required.": "密钥值不能为空。",
+    "Placeholder env var is required.": "占位环境变量不能为空。",
+    "Cookie name is required.": "Cookie 名称不能为空。",
+    "Query param is required.": "查询参数不能为空。",
+    "Failed to save credential.": "保存凭据失败。",
+    "Failed to delete credential.": "删除凭据失败。",
+    # Antigravity 2.38.0 设置 → 模型 / 浏览器 / 权限 / 应用程序 / 搜索补充
+    "API Keys": "API 密钥",
+    "Gemini API Key": "Gemini API 密钥",
+    "your Google AI Studio key": "您的 Google AI Studio 密钥",
+    "to use Gemini models at API pricing for chats on this computer.": "即可在此电脑的对话中按 API 计费使用 Gemini 模型。",
+    "Delete key": "删除密钥",
+    "Banked Resets": "备用重置次数",
+    "Covered by Banked Resets": "可用备用重置恢复",
+    "Refill your Gemini limits to 100%. The soonest-expiring reset is used first.": "将您的 Gemini 配额恢复至 100%。将优先消耗最快过期的重置次数。",
+    "Your Gemini usage does not need a reset right now (all covered limits are already at 100%).": "您当前的 Gemini 用量无需重置（所有适用限额均已为 100%）。",
+    "Only your Google One family plan manager can redeem banked resets.": "仅您的 Google One 家庭方案管理员可兑换备用重置次数。",
+    "Banked resets cannot be used right now.": "当前无法使用备用重置次数。",
+    "Approved Sites": "已批准网站",
+    "Site Access": "网站访问权限",
+    "Browser File Downloads": "浏览器文件下载",
+    "Allow or block sites from saving files to your computer through the built-in browser.": "允许或阻止网站通过内置浏览器向您的电脑保存文件。",
+    "Configure the websites the agent can visit or read.": "配置智能体可访问或读取的网站。",
+    "One list for all websites the agent can visit or read. Accessible from both General → Permissions and Browser.": "统一管理智能体可访问或读取的所有网站列表，可在“通用 → 权限”与“浏览器”中同步访问。",
+    "— edits here update the single shared list.": "—— 此处的编辑会同步更新该共享列表。",
+    "Opened from": "打开自",
+    "Network access rules": "网络访问规则",
+    "File access rules": "文件访问规则",
+    "File reads": "文件读取",
+    "File writes": "文件写入",
+    "Terminal commands": "终端命令",
+    "Commands outside sandbox": "沙箱外命令",
+    "Tool permissions": "工具权限",
+    "Configure allowed and denied URLs for reading.": "配置允许与拒绝读取的网址。",
+    "Configure allowed terminal commands.": "配置允许执行的终端命令。",
+    "Configure allowed commands outside the sandbox.": "配置允许在沙箱外执行的命令。",
+    "Changes plugins can make without asking.": "插件无需询问即可执行的变更。",
+    "Configure GitHub access policies.": "配置 GitHub 访问策略。",
+    "Computer use: app permissions": "电脑操控：应用权限",
+    "App permissions are unavailable right now.": "应用权限当前不可用。",
+    "App permissions were reset: every app asks again.": "应用权限已重置：所有应用将重新询问授权。",
+    "No apps are set to Always or Never. Choose one when the agent asks to control an app.": "尚未将任何应用设为“始终允许”或“从不”。当智能体请求操控某个应用时可进行设置。",
+    "Always": "始终允许",
+    "Never": "从不",
+    "Revoke all Always": "撤销全部“始终允许”",
+    "Loading Remote Control QR code…": "正在加载远程控制二维码…",
+    "Org recommended": "组织推荐",
+    "Org required": "组织强制",
+    "No settings match": "没有匹配的设置项：",
 }
 
 SUPPLEMENTAL_REGEX_PATTERNS = [
@@ -195,6 +416,55 @@ SUPPLEMENTAL_REGEX_PATTERNS = [
     [r"^([0-9]+)\s+Comments?$", "$1 条评论"],
     [r"^([0-9]+)\s+Attached$", "已附加 $1 项"],
     [r"^(.+?)\s*—\s*restore split view$", "$1 — 恢复分屏视图"],
+    [r"^Context window ([0-9]+)% full$", "上下文窗口已使用 $1%"],
+    [r"^Context window about ([0-9]+)% full, compacted since the last response$", "上下文窗口已使用约 $1%（自上次回复后已压缩）"],
+    [r"^([0-9]+)% of the context window used$", "已使用 $1% 的上下文窗口"],
+    [r"^Show ([0-9,]+) more \(([0-9,]+) remaining\)$", "再显示 $1 项（剩余 $2 项）"],
+    [r"^Show ([0-9,]+) more\.\.\.$", "再显示 $1 项…"],
+    [r"^Show ([0-9,]+) more$", "再显示 $1 项"],
+    [r"^Show ([0-9,]+) More$", "再显示 $1 项"],
+    [r"^([0-9]+)\s+cookies?$", "$1 个 Cookie"],
+    [r"^Deleted cookies for ([^\n]+)$", "已删除 $1 的 Cookie"],
+    [r"^Chrome:\s*([^\n]+)$", "Chrome：$1"],
+    [r"^Update cookies for ([^\n]+)$", "更新 $1 的 Cookie"],
+    [r"^Import cookies for ([^\n]+)$", "导入 $1 的 Cookie"],
+    [r"^Couldn't import cookies for ([^\n]+)\. Try again\.$", "无法导入 $1 的 Cookie，请重试。"],
+    [r"^No cookies found for ([^\n]+) in Chrome\.$", "在 Chrome 中未找到 $1 的 Cookie。"],
+    [r"^Imported ([0-9]+) cookies? for ([^\n]+) from ([^\n]+)\.(.*)$", "已从 $3 为 $2 导入 $1 个 Cookie。$4"],
+    [r"^Imported ([0-9]+) cookies? for ([^\n]+); couldn't import ([^\n]+)\.$", "已为 $2 导入 $1 个 Cookie；无法导入 $3。"],
+    [r"^Your connection expired\. Enter your ([^\n]+) to reconnect\.$", "您的连接已过期，请输入 $1 以重新连接。"],
+    [r"^Enter your ([^\n]+) to connect an account\.$", "请输入 $1 以连接账号。"],
+    [r"^Couldn't load plugin configuration:\s*(.+)$", "无法加载插件配置：$1"],
+    [r"^Retry loading sign-in for ([^\n]+)$", "重试加载 $1 的登录"],
+    [r"^Retry loading ([^\n]+) configuration$", "重试加载 $1 配置"],
+    [r"^Sign-in failed:\s*(.+)$", "登录失败：$1"],
+    [r"^Applied ([^\n]+)$", "已应用 $1"],
+    [r"^Apply ([^\n]+)$", "应用 $1"],
+    [r"^Add & apply ([^\n]+)$", "添加并应用 $1"],
+    [r"^Enable & apply ([^\n]+)$", "启用并应用 $1"],
+    [r"^Adding ([^\n]+)$", "正在添加 $1"],
+    [r"^Enabling ([^\n]+)$", "正在启用 $1"],
+    [r"^Managed by ([^\n]+)$", "由 $1 托管"],
+    [r"^Location:\s*([^\n]+)$", "区域：$1"],
+    [r"^Sorry, this account is ineligible to use ([^\n]+)$", "抱歉，此账号暂不具备使用 $1 的资格"],
+    [r"^Further action is required to use ([^\n]+)$", "需要进一步操作才能使用 $1"],
+    [r"^Can't access \"([^\n]+)\"\. macOS privacy settings are blocking Antigravity from this location\. Allow Antigravity in System Settings > Privacy & Security > Files and Folders \(or Full Disk Access\)\.$", "无法访问“$1”。macOS 隐私设置正在阻止 Antigravity 访问此位置。请在“系统设置 > 隐私与安全性 > 文件与文件夹”（或“完全磁盘访问权限”）中允许 Antigravity。"],
+    [r"^Configure global network secrets and environment variables for your ([^\n]+) environments\.$", "为您的 $1 环境配置全局网络密钥和环境变量。"],
+    [r"^Configure global network secrets for your ([^\n]+) environments\.$", "为您的 $1 环境配置全局网络密钥。"],
+    [r"^Replace environment variable:\s*([^\n]+)$", "替换环境变量：$1"],
+    [r"^Replace secret:\s*([^\n]+)$", "替换密钥：$1"],
+    [r"^Add environment variable:\s*([^\n]+)$", "添加环境变量：$1"],
+    [r"^Add network secret:\s*([^\n]+)$", "添加网络密钥：$1"],
+    [r"^Project:\s*([^\n]+)$", "项目：$1"],
+    [r"^Plugin:\s*([^\n]+)$", "插件：$1"],
+    [r"^Configure ([^\n]+)$", "配置 $1"],
+    [r"^Replace ([^\n]+)$", "替换 $1"],
+    [r"^Delete ([^\n]+)$", "删除 $1"],
+    [r"^Changes take effect after restarting ([^\n]+)\.$", "更改将在重启 $1 后生效。"],
+    [r"^Use ([0-9]+) banked resets?\?$", "使用 $1 次备用重置？"],
+    [r"^([0-9]+) available$", "$1 次可用"],
+    [r"^([0-9]+) left$", "剩余 $1 次"],
+    [r"^·\s*Expires\s+(.+?)\s*\(([0-9]+)d left\)$", "· 有效期至 $1（剩余 $2 天）"],
 ]
 
 
@@ -1010,6 +1280,11 @@ function readUserBundle() {
   const rawMetricsMode = String(userCfg.metricsMode || 'compact').trim().toLowerCase();
   const metricsMode = rawMetricsMode === 'full' || rawMetricsMode === 'legacy' ? 'full' : 'compact';
 
+  const rawDefaultAmbient = String(userCfg.defaultAmbient || userCfg.ambientEffect || 'off').trim().toLowerCase();
+  const defaultAmbient = (rawDefaultAmbient === 'snow' || rawDefaultAmbient === 'stardust' || rawDefaultAmbient === 'sakura' || rawDefaultAmbient === 'autumn')
+    ? rawDefaultAmbient
+    : 'off';
+
   const rawModules = Object.assign({}, userCfg.features || {}, userCfg.modules || {});
   if (typeof rawModules.metricsCapsule === 'boolean' && typeof rawModules.metrics !== 'boolean') {
     rawModules.metrics = rawModules.metricsCapsule;
@@ -1112,6 +1387,7 @@ function readUserBundle() {
     installedEditors,
     customFonts,
     rehydrateEnabled,
+    defaultAmbient,
     nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
     nextPromptModel: npCfgResolved.model,
     config: {
@@ -1127,6 +1403,7 @@ function readUserBundle() {
       darkThemeVars,
       installedEditors: customEditors,
       rehydrateEnabled,
+      defaultAmbient,
       nextPromptHasApiKey: Boolean(npCfgResolved.apiKey),
       nextPromptModel: npCfgResolved.model
     },
@@ -3632,6 +3909,19 @@ def build_runtime_template() -> int:
 
   const DEFAULT_PRESET = (v10UserBundle && v10UserBundle.preset) || boot.preset || 'native';
   const DEFAULT_DARK_PRESET = (v10UserBundle && v10UserBundle.darkPreset) || boot.darkPreset || 'onyx';
+  const V10_AMBIENT_MODES = new Set(['off', 'snow', 'stardust', 'sakura', 'autumn']);
+  const V10_AMBIENT_SCOPES = new Set(['column', 'official', 'fullscreen']);
+  const V10_MASCOT_DRAGS = new Set(['default', 'window']);
+  function normalizeAmbientEffect(val) {
+    const s = String(val || '').trim().toLowerCase();
+    return V10_AMBIENT_MODES.has(s) ? s : 'off';
+  }
+  let DEFAULT_AMBIENT = normalizeAmbientEffect(
+    (v10UserBundle && v10UserBundle.defaultAmbient) ||
+      (boot.config && boot.config.defaultAmbient) ||
+      boot.defaultAmbient ||
+      'off'
+  );
   let V10_CUSTOM_FONTS = Array.isArray(v10UserBundle && v10UserBundle.customFonts)
     ? v10UserBundle.customFonts
     : Array.isArray(boot.customFonts)
@@ -3816,6 +4106,10 @@ def build_runtime_template() -> int:
   const V10_ADDON_PREFS_DEFAULT = Object.freeze({
     mascot: 'crab',
     mascotLastOn: 'crab',
+    mascotDrag: 'default',
+    ambient: 'off',
+    ambientLastOn: 'snow',
+    ambientScope: 'column',
     effortSlider: true,
     inlineDiff: true,
     omniViewer: true
@@ -3826,9 +4120,24 @@ def build_runtime_template() -> int:
     const mLast = typeof src.mascotLastOn === 'string' && src.mascotLastOn.trim() && src.mascotLastOn !== 'off'
       ? src.mascotLastOn.trim()
       : (m !== 'off' ? m : 'crab');
+    const rawDrag = typeof src.mascotDrag === 'string' ? src.mascotDrag.trim().toLowerCase() : '';
+    const mascotDrag = V10_MASCOT_DRAGS.has(rawDrag) ? rawDrag : V10_ADDON_PREFS_DEFAULT.mascotDrag;
+    const fallbackAmbient = DEFAULT_AMBIENT || V10_ADDON_PREFS_DEFAULT.ambient;
+    const rawAmbient = typeof src.ambient === 'string' ? src.ambient.trim().toLowerCase() : '';
+    const ambient = V10_AMBIENT_MODES.has(rawAmbient) ? rawAmbient : fallbackAmbient;
+    const rawAmbLast = typeof src.ambientLastOn === 'string' ? src.ambientLastOn.trim().toLowerCase() : '';
+    const ambientLastOn = V10_AMBIENT_MODES.has(rawAmbLast) && rawAmbLast !== 'off'
+      ? rawAmbLast
+      : (ambient !== 'off' ? ambient : (fallbackAmbient !== 'off' ? fallbackAmbient : 'snow'));
+    const rawScope = typeof src.ambientScope === 'string' ? src.ambientScope.trim().toLowerCase() : '';
+    const ambientScope = V10_AMBIENT_SCOPES.has(rawScope) ? rawScope : V10_ADDON_PREFS_DEFAULT.ambientScope;
     return {
       mascot: m,
       mascotLastOn: mLast,
+      mascotDrag,
+      ambient,
+      ambientLastOn,
+      ambientScope,
       effortSlider: src.effortSlider !== false,
       inlineDiff: src.inlineDiff !== false,
       omniViewer: src.omniViewer !== false
@@ -3848,6 +4157,7 @@ def build_runtime_template() -> int:
     const cur = window.__agReadAddonPrefs();
     const next = v10NormalizeAddonPrefs(Object.assign({}, cur, patch || {}));
     if (next.mascot && next.mascot !== 'off') next.mascotLastOn = next.mascot;
+    if (next.ambient && next.ambient !== 'off') next.ambientLastOn = next.ambient;
     const serialized = JSON.stringify(next);
     if (persist) {
       v10WriteStorage(V10_STORAGE_KEYS.addons.ls, serialized);
@@ -4736,6 +5046,33 @@ def build_runtime_template() -> int:
             npSub: hasApi ? `Official Gemini API (${npModel}) · Tab fills without sending` : 'Zero-cost local context engine · Tab fills without sending',
             mascotLabel: 'Desktop Pixel Pets',
             mascotCustomize: 'Customize…',
+            mascotDragLabel: 'Pet Drag Area',
+            mascotDragSub: 'Default keeps pets on input bar; Full Screen lets you drag anywhere and spring back',
+            mascotDragOptions: [
+              { val: 'default', text: 'Default Area' },
+              { val: 'window', text: 'Full Screen (Spring Back)' }
+            ],
+            ambientLabel: 'Ambient Seasonal Effects',
+            ambientScopeLabel: 'Ambient Effect Area',
+            ambientScopeSub: 'Choose bottom chat bar (101px), official tight input area, or full screen',
+            ambientScopeOptions: [
+              { val: 'column', text: 'Chat Bottom' },
+              { val: 'official', text: 'Official Area' },
+              { val: 'fullscreen', text: 'Full Screen' }
+            ],
+            ambientSubMap: {
+              off: 'Off · Snow & Frost, Stardust, Sakura, or Autumn (with pet footprints)',
+              snow: 'Winter Snow & Frost · Pixel pet snow footprints active',
+              stardust: 'Stardust & Fireflies · Glowing pet step trails active',
+              sakura: 'Sakura Petals · Blossom drift & petal trails active',
+              autumn: 'Autumn Leaves · Warm embers & leaf trails active'
+            },
+            ambientOptions: [
+              { val: 'snow', text: '❄️ Snow & Frost' },
+              { val: 'stardust', text: '✨ Stardust' },
+              { val: 'sakura', text: '🌸 Sakura' },
+              { val: 'autumn', text: '🍁 Autumn' }
+            ],
             sliderLabel: 'Reasoning Effort Slider (Codex / Claude)',
             sliderSub: 'Smooth effort slider in model selector (Right-click slider for settings)',
             diffLabel: 'Inline Diff Preview',
@@ -4761,6 +5098,33 @@ def build_runtime_template() -> int:
             npSub: hasApi ? `官方 Gemini API (${npModel}) · 按 Tab 仅填入不发送` : '零消耗本地上下文引擎（可在 config.json 配官方 Key）· 仅填不发',
             mascotLabel: '桌面像素宠物（Dual Mascot）',
             mascotCustomize: '自定义数量/种类…',
+            mascotDragLabel: '宠物可拖动区域',
+            mascotDragSub: '默认仅在输入框附近活动；选「全屏可拖」可拖到全屏任意位置，松手弹回对话框',
+            mascotDragOptions: [
+              { val: 'default', text: '默认区域' },
+              { val: 'window', text: '全屏可拖(弹回)' }
+            ],
+            ambientLabel: '桌面氛围特效（Ambient Effects）',
+            ambientScopeLabel: '特效飘落范围',
+            ambientScopeSub: '可切换「对话底栏（我们的范围）」「官方区域（紧贴输入框）」或「全屏幕」',
+            ambientScopeOptions: [
+              { val: 'column', text: '对话底栏' },
+              { val: 'official', text: '官方区域' },
+              { val: 'fullscreen', text: '全屏幕' }
+            ],
+            ambientSubMap: {
+              off: '已关闭 · 支持初雪冰霜、萤火星尘、樱吹雪、秋枫余烬（含宠物脚印）',
+              snow: '初雪冰霜 · 飘雪、积雪霜角与像素宠物踩雪脚印',
+              stardust: '萤火星尘 · 微光粒子、极光顶边与星辉脚印',
+              sakura: '樱吹雪 · 粉白落花与花瓣足迹',
+              autumn: '秋枫余烬 · 暖橙秋叶与余烬足迹'
+            },
+            ambientOptions: [
+              { val: 'snow', text: '❄️ 初雪冰霜' },
+              { val: 'stardust', text: '✨ 萤火星尘' },
+              { val: 'sakura', text: '🌸 樱吹雪' },
+              { val: 'autumn', text: '🍁 秋枫余烬' }
+            ],
             sliderLabel: '推理等级滑块（Codex / Claude）',
             sliderSub: '模型菜单底部平滑推理滑条（右键滑条可调动画与刻度样式）',
             diffLabel: '对话内联 Diff 预览',
@@ -4916,9 +5280,40 @@ def build_runtime_template() -> int:
           if (b.textContent !== wantTxt) b.textContent = wantTxt;
         }
       }
-      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotDrag: 'default', ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const ambCur = addonPrefs.ambient || 'off';
+      const ambShowStyle = ambCur !== 'off' ? ambCur : (addonPrefs.ambientLastOn || 'snow');
+      const ambScopeCur = addonPrefs.ambientScope || 'column';
+      const dragCur = addonPrefs.mascotDrag || 'default';
+      const subRowMetaMap = {
+        mascotDrag: { label: enhStr.mascotDragLabel, sub: enhStr.mascotDragSub, val: dragCur, opts: enhStr.mascotDragOptions, parentOn: addonPrefs.mascot !== 'off' },
+        ambientScope: { label: enhStr.ambientScopeLabel, sub: enhStr.ambientScopeSub, val: ambScopeCur, opts: enhStr.ambientScopeOptions, parentOn: ambCur !== 'off' }
+      };
+      const subRows = document.querySelectorAll('[data-ag-addon-subrow]');
+      for (let i = 0; i < subRows.length; i++) {
+        const sr = subRows[i];
+        const sk = sr.getAttribute('data-ag-addon-subrow');
+        const info = subRowMetaMap[sk];
+        if (!info) continue;
+        sr.style.opacity = info.parentOn ? '' : '0.62';
+        const sl = sr.querySelector('[data-ag-addon-subrow-label="1"]');
+        if (sl && sl.textContent !== info.label) sl.textContent = info.label;
+        const ss = sr.querySelector('[data-ag-addon-subrow-sub="1"]');
+        if (ss && ss.textContent !== info.sub) ss.textContent = info.sub;
+        const btns = sr.querySelectorAll('button[data-ag-subrow-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-subrow-val');
+          const act = info.val === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const matchOpt = info.opts.find((o) => o.val === bv);
+          if (matchOpt && b.textContent !== matchOpt.text) b.textContent = matchOpt.text;
+        }
+      }
       const addonMetaMap = {
         mascot: { label: enhStr.mascotLabel, sub: summarizeMascotSpec(addonPrefs.mascot, en), on: addonPrefs.mascot !== 'off' },
+        ambient: { label: enhStr.ambientLabel, sub: (enhStr.ambientSubMap && enhStr.ambientSubMap[ambCur]) || enhStr.ambientSubMap.off, on: ambCur !== 'off' },
         effortSlider: { label: enhStr.sliderLabel, sub: enhStr.sliderSub, on: addonPrefs.effortSlider !== false },
         inlineDiff: { label: enhStr.diffLabel, sub: enhStr.diffSub, on: addonPrefs.inlineDiff !== false },
         omniViewer: { label: enhStr.omniLabel, sub: enhStr.omniSub, on: addonPrefs.omniViewer !== false }
@@ -4935,6 +5330,18 @@ def build_runtime_template() -> int:
         if (as && as.textContent !== info.sub) as.textContent = info.sub;
         const cb = ar.querySelector('[data-ag-mascot-custom-btn="1"]');
         if (cb && cb.textContent !== enhStr.mascotCustomize) cb.textContent = enhStr.mascotCustomize;
+        const ambSel = ar.querySelector('[data-ag-ambient-select="1"]');
+        if (ambSel) {
+          if (ambSel.options && ambSel.options.length === enhStr.ambientOptions.length) {
+            for (let oi = 0; oi < enhStr.ambientOptions.length; oi++) {
+              const o = ambSel.options[oi];
+              const optDef = enhStr.ambientOptions[oi];
+              if (o.value !== optDef.val) o.value = optDef.val;
+              if (o.textContent !== optDef.text) o.textContent = optDef.text;
+            }
+          }
+          if (ambSel.value !== ambShowStyle) ambSel.value = ambShowStyle;
+        }
         const btns = ar.querySelectorAll('button[data-ag-addon-val]');
         for (let j = 0; j < btns.length; j++) {
           const b = btns[j];
@@ -5368,9 +5775,10 @@ def build_runtime_template() -> int:
         npRow.appendChild(npRight);
         appendFontRow(npRow);
 
-        // v1.6 Native Addon Switches (Mascot + Effort Slider + Inline Diff + Omni Preview)
+        // v1.6 Native Addon Switches (Mascot + Ambient Effects + Effort Slider + Inline Diff + Omni Preview)
         const addonDefs = [
           { key: 'mascot', isMascot: true },
+          { key: 'ambient', isAmbient: true },
           { key: 'effortSlider' },
           { key: 'inlineDiff' },
           { key: 'omniViewer' }
@@ -5406,6 +5814,26 @@ def build_runtime_template() -> int:
               v10DispatchCustomEvent('__ag_v10_open_mascot_modal');
             });
             aRight.appendChild(cBtn);
+          } else if (ad.isAmbient) {
+            const aSel = document.createElement('select');
+            aSel.className = 'ag-font-select';
+            aSel.style.width = 'auto';
+            aSel.style.minWidth = '118px';
+            aSel.setAttribute('data-ag-ambient-select', '1');
+            for (const ao of enhStr.ambientOptions) {
+              const oEl = document.createElement('option');
+              oEl.value = ao.val;
+              oEl.textContent = ao.text;
+              aSel.appendChild(oEl);
+            }
+            aSel.addEventListener('change', (ev) => {
+              ev.stopPropagation();
+              const chosen = String(aSel.value || 'snow').trim().toLowerCase();
+              if (typeof window.__agSetAddonPrefs === 'function') {
+                window.__agSetAddonPrefs({ ambient: chosen, ambientLastOn: chosen }, true);
+              }
+            });
+            aRight.appendChild(aSel);
           }
           const aGroup = document.createElement('div');
           aGroup.className = 'ag-font-size-group';
@@ -5431,6 +5859,14 @@ def build_runtime_template() -> int:
                   } else {
                     window.__agSetAddonPrefs({ mascot: 'off', mascotLastOn: cur.mascot !== 'off' ? cur.mascot : (cur.mascotLastOn || 'crab') }, true);
                   }
+                } else if (ad.isAmbient) {
+                  const cur = window.__agReadAddonPrefs();
+                  if (opt.bool) {
+                    const restore = cur.ambientLastOn && cur.ambientLastOn !== 'off' ? cur.ambientLastOn : 'snow';
+                    window.__agSetAddonPrefs({ ambient: restore }, true);
+                  } else {
+                    window.__agSetAddonPrefs({ ambient: 'off', ambientLastOn: cur.ambient !== 'off' ? cur.ambient : (cur.ambientLastOn || 'snow') }, true);
+                  }
                 } else {
                   window.__agSetAddonPrefs({ [ad.key]: opt.bool }, true);
                 }
@@ -5442,6 +5878,52 @@ def build_runtime_template() -> int:
           aRow.appendChild(aLeft);
           aRow.appendChild(aRight);
           appendFontRow(aRow);
+
+          if (ad.isMascot || ad.isAmbient) {
+            const subKey = ad.isMascot ? 'mascotDrag' : 'ambientScope';
+            const subOpts = ad.isMascot ? enhStr.mascotDragOptions : enhStr.ambientScopeOptions;
+            const sRow2 = document.createElement('div');
+            sRow2.setAttribute('data-ag-addon-subrow', subKey);
+            sRow2.setAttribute('data-ag-enhance-ui', '1');
+            sRow2.setAttribute('data-ag-no-i18n', '1');
+            sRow2.className = rowCls;
+            sRow2.style.paddingLeft = '14px';
+            const sLeft2 = document.createElement('div');
+            sLeft2.className = 'flex-1 flex flex-col gap-0.5';
+            const sLbl2 = document.createElement('span');
+            sLbl2.className = 'ag-font-row-label';
+            sLbl2.setAttribute('data-ag-addon-subrow-label', '1');
+            const sSub2 = document.createElement('span');
+            sSub2.className = 'ag-font-section-sub';
+            sSub2.setAttribute('data-ag-addon-subrow-sub', '1');
+            sLeft2.appendChild(sLbl2);
+            sLeft2.appendChild(sSub2);
+            const sRight2 = document.createElement('div');
+            sRight2.className = 'shrink-0 flex items-center';
+            const tabGrp = document.createElement('div');
+            tabGrp.className = 'ag-font-size-group';
+            tabGrp.setAttribute('role', 'tablist');
+            for (const o of subOpts) {
+              const tb = document.createElement('button');
+              tb.type = 'button';
+              tb.className = 'ag-font-size-btn';
+              tb.setAttribute('role', 'tab');
+              tb.setAttribute('data-ag-subrow-val', o.val);
+              tb.textContent = o.text;
+              tb.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (typeof window.__agSetAddonPrefs === 'function') {
+                  window.__agSetAddonPrefs({ [subKey]: o.val }, true);
+                }
+              });
+              tabGrp.appendChild(tb);
+            }
+            sRight2.appendChild(tabGrp);
+            sRow2.appendChild(sLeft2);
+            sRow2.appendChild(sRight2);
+            appendFontRow(sRow2);
+          }
         }
 
         syncAppearanceFontRows();
@@ -6456,7 +6938,7 @@ def build_runtime_template() -> int:
 
     function isExemptSubtree(el) {
       if (USER_EXEMPT_POPUPS.size === 0 || !el || typeof el.closest !== 'function') return false;
-      if (el.closest('[data-testid="model-quota-plan-footer"]')) {
+      if (el.closest('[data-testid="model-quota-plan-footer"]') || el.closest('[data-testid="context-usage-panel"]')) {
         return false;
       }
       if (USER_EXEMPT_POPUPS.has('quota') && el.closest('[data-testid="model-quota-panel"]')) {
@@ -6561,6 +7043,17 @@ def build_runtime_template() -> int:
       const trimmed = raw.trim();
       if (!trimmed) return null;
       if (isUserEntityBreadcrumbText(contextEl)) return null;
+
+      if (contextEl && typeof contextEl.closest === 'function' && contextEl.closest('[data-testid="context-usage-panel"]')) {
+        if (trimmed === 'Conversation') return raw.replace(trimmed, () => '对话内容');
+        if (trimmed === 'Free') return raw.replace(trimmed, () => '剩余可用');
+        if (trimmed === '% used') return raw.replace(trimmed, () => '% 已用');
+        if (trimmed === 'of') return raw.replace(trimmed, () => '/');
+        if (trimmed === 'tokens') return raw.replace(trimmed, () => 'Token');
+      }
+      if (trimmed === 'Key' && contextEl && typeof contextEl.closest === 'function' && contextEl.closest('[data-testid="credential-modal"]')) {
+        return raw.replace(trimmed, () => '变量名');
+      }
 
       // 1. 无原型静态词典 O(1) 精确/归一化匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
       let replacement = dictLookup(trimmed);
@@ -6697,7 +7190,7 @@ def build_runtime_template() -> int:
         }
         if (node.nodeType === 1) {
           if (isExemptSubtree(node)) {
-            if (node.querySelector && node.querySelector('[data-testid="model-quota-plan-footer"]')) {
+            if (node.querySelector && (node.querySelector('[data-testid="model-quota-plan-footer"]') || node.querySelector('[data-testid="context-usage-panel"]'))) {
               return NodeFilter.FILTER_SKIP;
             }
             return NodeFilter.FILTER_REJECT;
@@ -6713,6 +7206,10 @@ def build_runtime_template() -> int:
           if (quotaFooter) {
             scanAndTranslate(quotaFooter);
           }
+          const ctxPanel = root.querySelector('[data-testid="context-usage-panel"]');
+          if (ctxPanel) {
+            scanAndTranslate(ctxPanel);
+          }
         }
         if (root.closest && root.closest('[data-markdown-root]')) {"""
     js = must_replace(js, old_scan_excl, new_scan_excl, "scanAndTranslate-quota-footer")
@@ -6727,11 +7224,13 @@ def build_runtime_template() -> int:
               for (let j = 0; j < m.addedNodes.length; j++) {
                 const n = m.addedNodes[j];
                 if (n && n.nodeType === 1) {
-                  if (n.matches && n.matches('[data-testid="model-quota-plan-footer"]')) {
+                  if (n.matches && (n.matches('[data-testid="model-quota-plan-footer"]') || n.matches('[data-testid="context-usage-panel"]'))) {
                     dirtyRoots.add(n);
                   } else if (n.querySelector) {
                     const qf = n.querySelector('[data-testid="model-quota-plan-footer"]');
                     if (qf) dirtyRoots.add(qf);
+                    const cp = n.querySelector('[data-testid="context-usage-panel"]');
+                    if (cp) dirtyRoots.add(cp);
                   }
                 }
               }
@@ -7168,9 +7667,9 @@ def build_runtime_template() -> int:
           getAddonPrefs: function () {
             try {
               var raw = localStorage.getItem('ag-patch-addons-v1');
-              if (raw) return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true }, JSON.parse(raw));
+              if (raw) return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, window.__ag_v10_addon_prefs_cache || {}, JSON.parse(raw));
             } catch (e) {}
-            return { mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
+            return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, window.__ag_v10_addon_prefs_cache || {});
           },
           setAddonPrefs: function (patch) {
             try {
@@ -7327,6 +7826,11 @@ def build_runtime_template() -> int:
         if (nextBundle.config && typeof nextBundle.config === 'object') {
           boot.config = Object.assign({}, boot.config || {}, nextBundle.config, { modules: MODULES });
         }
+        if (typeof nextBundle.defaultAmbient === 'string') {
+          DEFAULT_AMBIENT = normalizeAmbientEffect(nextBundle.defaultAmbient);
+          boot.defaultAmbient = DEFAULT_AMBIENT;
+          v10DispatchCustomEvent('__ag_v10_addon_prefs_sync', JSON.stringify(window.__agReadAddonPrefs()));
+        }
         if (typeof nextBundle.rehydrateEnabled === 'boolean') {
           boot.rehydrateEnabled = nextBundle.rehydrateEnabled;
         }
@@ -7405,7 +7909,7 @@ def build_runtime_template() -> int:
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED) {
     const runNativeMw = () => {
       const nativeCode = __AG_NATIVE_MW_ENHANCEMENTS__;
-      const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
       const initUpdPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
       const initUpdEnabled = MODULES.patchUpdateCheck !== false;
       const wrappedNative = `(function(initPrefs, initUpdPrefs, initUpdEnabled, codeStr) {
@@ -7450,7 +7954,7 @@ def build_runtime_template() -> int:
               }
             });
           };
-          window.__ag_v10_addon_prefs_cache = Object.assign({ mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true }, initPrefs || {});
+          window.__ag_v10_addon_prefs_cache = Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, initPrefs || {});
           window.__ag_v10_get_addon_prefs = function () {
             try {
               var raw = localStorage.getItem('ag-patch-addons-v1');
@@ -7571,6 +8075,15 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
 .ag-mascot-item-name{font-size:12.5px;font-weight:500;}
 .ag-mascot-item-sub{font-size:11px;color:var(--muted-foreground,#94a3b8);}
 .ag-mascot-footer{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
+#ag-ambient-bg-canvas{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:12;display:none;}
+[data-ag-ambient-anchor="1"]{position:relative !important;overflow:visible !important;}
+#ag-ambient-top-edge{position:absolute;top:-7px;left:10px;right:10px;height:14px;pointer-events:none;z-index:19;overflow:visible;contain:layout style;}
+#ag-ambient-footprints-canvas{position:absolute;top:-16px;left:0;width:100%;height:26px;pointer-events:none;z-index:20;image-rendering:pixelated;}
+#ag-ambient-corners{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:2;contain:layout style;}
+.ag-ambient-corner-l{position:absolute;left:0;bottom:0;width:124px;height:82px;pointer-events:none;}
+.ag-ambient-corner-r{position:absolute;right:0;bottom:0;width:132px;height:82px;pointer-events:none;}
+@keyframes agAmbientAurora{0%,100%{opacity:.42}50%{opacity:.88}}
+.ag-ambient-aurora{width:100%;height:3px;margin-top:6px;border-radius:999px;animation:agAmbientAurora 3.6s ease-in-out infinite;}
 .ag-update-modal{width:468px;max-width:calc(100vw - 24px);}
 .ag-update-ver-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--foreground,#fff) 3%,transparent);font-size:12px;}
 .ag-update-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--ag-upd-bg,color-mix(in srgb,var(--primary,#2563eb) 16%,transparent));border:1px solid var(--ag-upd-border,transparent);color:var(--ag-upd-fg,var(--foreground,#f8fafc));}
@@ -8017,6 +8530,27 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
     }
     modal.appendChild(listEl);
 
+    const dragBar = document.createElement('div');
+    dragBar.className = 'ag-mascot-presets';
+    dragBar.style.alignItems = 'center';
+    const dragTitle = document.createElement('span');
+    dragTitle.style.fontSize = '11.5px';
+    dragTitle.style.opacity = '0.8';
+    dragTitle.textContent = en ? 'Drag Area:' : '拖动范围：';
+    dragBar.appendChild(dragTitle);
+    const dragBtns = [];
+    for (const dOpt of [
+      { val: 'default', zh: '默认区域', en: 'Default' },
+      { val: 'window', zh: '全屏可拖 (松手弹回)', en: 'Full Screen (Spring Back)' }
+    ]) {
+      const db = document.createElement('button');
+      db.type = 'button'; db.className = 'ag-mascot-chip'; db.textContent = en ? dOpt.en : dOpt.zh;
+      db.onclick = () => { setPrefs({ mascotDrag: dOpt.val }); renderModal(); };
+      dragBar.appendChild(db);
+      dragBtns.push({ btn: db, val: dOpt.val });
+    }
+    modal.appendChild(dragBar);
+
     const footer = document.createElement('div');
     footer.className = 'ag-mascot-footer';
     const sumEl = document.createElement('span');
@@ -8026,10 +8560,13 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
     modal.appendChild(footer);
 
     function renderModal() {
-      const curSpec = getPrefs().mascot || 'crab';
+      const pAll = getPrefs();
+      const curSpec = pAll.mascot || 'crab';
+      const curDrag = pAll.mascotDrag === 'window' ? 'window' : 'default';
       const r = parseRoster(curSpec);
       for (const sp of species) cbs[sp.key].checked = sp.key === 'minis' ? Boolean(r.minis) : r[sp.key] > 0;
       for (const pb of presetBtns) pb.btn.setAttribute('data-active', curSpec === pb.spec ? 'true' : 'false');
+      for (const db of dragBtns) db.btn.setAttribute('data-active', curDrag === db.val ? 'true' : 'false');
       const cnt = r.c + r.k + r.d + r.w;
       sumEl.textContent = cnt === 0 && !r.minis
         ? (en ? 'Hidden' : '已关闭')
@@ -8516,6 +9053,595 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
   window.__agOpenPatchUpdateModal = openPatchUpdateModal;
   window.__agSyncPatchUpdateBadges = syncPatchUpdateBadges;
 
+  // ── 5. Native Ambient Seasonal Effects & Pet Footprints (No Hide Pill) ───
+  const VALID_AMBIENT_SET = { off: 1, snow: 1, stardust: 1, sakura: 1, autumn: 1 };
+  const VALID_SCOPE_SET = { column: 1, official: 1, fullscreen: 1 };
+  const AMBIENT_COUNTS = { snow: 38, stardust: 28, sakura: 22, autumn: 22 };
+  const normalizeAmbient = (v) => {
+    const s = String(v || '').trim().toLowerCase();
+    return VALID_AMBIENT_SET[s] ? s : 'off';
+  };
+  const normalizeAmbientScope = (v) => {
+    const s = String(v || '').trim().toLowerCase();
+    return VALID_SCOPE_SET[s] ? s : 'column';
+  };
+  let ambientMode = normalizeAmbient(getPrefs().ambient);
+  let ambientScope = normalizeAmbientScope(getPrefs().ambientScope);
+  let ambientBgCanvas = null;
+  let ambientBgCtx = null;
+  let ambientAnchorCard = null;
+  let ambientTopHost = null;
+  let ambientTopEdgeEl = null;
+  let ambientCornersEl = null;
+  let ambientFpCanvas = null;
+  let ambientFpCtx = null;
+  let ambientParticles = [];
+  let ambientFootprints = [];
+  let ambientSparks = [];
+  let ambientRafId = 0;
+  let ambientLastTs = 0;
+  let ambientObs = null;
+  let ambientSyncTimer = null;
+  let ambientDisposed = false;
+  let ambientLastPaletteKey = '';
+  let ambientZoneRect = { left: 0, top: 0, width: 0, height: 0, horizonY: 101, fullscreen: false };
+  const petTrackMap = new WeakMap();
+
+  function computeAmbientZoneRect() {
+    if (ambientScope === 'fullscreen') {
+      const vw = window.innerWidth || 1200;
+      const vh = window.innerHeight || 800;
+      return { left: 0, top: 0, width: Math.max(1, vw), height: Math.max(1, vh), horizonY: vh, fullscreen: true };
+    }
+    if (!ambientAnchorCard || !ambientAnchorCard.isConnected) {
+      return { left: 0, top: 0, width: 0, height: 0, horizonY: 101, fullscreen: false };
+    }
+    const cardRect = ambientAnchorCard.getBoundingClientRect();
+    const topRef = (ambientTopHost && ambientTopHost.isConnected) ? ambientTopHost : ambientAnchorCard;
+    const topRect = topRef.getBoundingClientRect();
+    if (!cardRect || cardRect.width < 80 || !topRect || topRect.height < 8) {
+      return { left: 0, top: 0, width: 0, height: 0, horizonY: 101, fullscreen: false };
+    }
+    let colLeft = 0;
+    let colWidth = window.innerWidth || 1200;
+    if (ambientScope === 'official') {
+      colLeft = Math.max(0, Math.round(topRect.left - 16));
+      colWidth = Math.round(topRect.width + 32);
+    } else {
+      let cur = topRef.parentElement;
+      while (cur && cur !== document.body && cur !== document.documentElement) {
+        const cr = cur.getBoundingClientRect();
+        const parent = cur.parentElement;
+        if (parent && cr && cr.width >= cardRect.width && cr.height >= 180) {
+          let hasHorizSib = false;
+          const sibs = parent.children || [];
+          for (let i = 0; i < sibs.length; i++) {
+            const sib = sibs[i];
+            if (sib === cur || sib.nodeType !== 1) continue;
+            const sr = sib.getBoundingClientRect();
+            if (sr && sr.width >= 80 && sr.height >= 200 && (sr.right <= cr.left + 12 || sr.left >= cr.right - 12)) {
+              hasHorizSib = true;
+              break;
+            }
+          }
+          if (hasHorizSib) {
+            colLeft = Math.round(cr.left);
+            colWidth = Math.round(cr.width);
+            break;
+          }
+        }
+        cur = parent;
+      }
+    }
+    const zoneTop = Math.max(0, Math.round(topRect.top - 101));
+    const horizonY = Math.max(24, Math.round(topRect.top - zoneTop));
+    const zoneBottom = Math.min(window.innerHeight || 900, Math.round(cardRect.bottom + 8));
+    const zoneHeight = Math.max(horizonY + 23, zoneBottom - zoneTop);
+    return { left: colLeft, top: zoneTop, width: Math.max(1, colWidth), height: Math.max(124, zoneHeight), horizonY, fullscreen: false };
+  }
+
+  function getAmbientPalette() {
+    const html = document.documentElement;
+    const mode = html?.getAttribute?.('data-ag-theme-mode') === 'light' ? 'light' : 'dark';
+    const preset = html?.getAttribute?.('data-ag-preset') || 'native';
+    const darkPreset = html?.getAttribute?.('data-ag-dark-preset') || 'onyx';
+    if (mode === 'light') {
+      return {
+        key: `light:${preset}`,
+        mode: 'light',
+        snowColor: 'rgba(110, 162, 212, 0.65)',
+        snowCap: '#d8e8f8',
+        snowShade: '#98bddf',
+        frostStroke: 'rgba(105, 158, 208, 0.34)',
+        footprintMain: '#5e8fc2',
+        accent: preset === 'morandi' ? '#C86D51' : (preset === 'absolutely' ? '#D97757' : '#3b82f6'),
+        gold: '#f59e0b'
+      };
+    }
+    return {
+      key: `dark:${darkPreset}`,
+      mode: 'dark',
+      snowColor: 'rgba(236, 245, 255, 0.86)',
+      snowCap: darkPreset === 'onyx' ? '#e2effb' : '#dce7f3',
+      snowShade: darkPreset === 'onyx' ? '#95b9d7' : '#9fb8d4',
+      frostStroke: 'rgba(216, 234, 252, 0.34)',
+      footprintMain: '#6d90b8',
+      accent: darkPreset === 'onyx' ? '#76A7B5' : '#E28566',
+      gold: '#fde68a'
+    };
+  }
+
+  function findAmbientComposerCard() {
+    const cards = document.querySelectorAll('[data-testid="agent-input-box"] .surface-composer-card, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card, .surface-composer > .surface-composer-card');
+    for (let i = 0; i < cards.length; i++) {
+      const c = cards[i];
+      if (!c || !c.isConnected) continue;
+      if (c.closest('[data-testid="subagent-tab-conversation"], [data-testid="side-question-tab-conversation"]')) continue;
+      const r = c.getBoundingClientRect();
+      if (r && r.width > 80 && r.height > 20) return c;
+    }
+    return null;
+  }
+
+  function findAmbientTopHost(card) {
+    if (!card || !card.isConnected) return card;
+    const cardRect = card.getBoundingClientRect();
+    if (!cardRect || cardRect.width < 80) return card;
+    const composer = card.closest('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer') || card.parentElement;
+    const composerRect = (composer && composer.getBoundingClientRect) ? composer.getBoundingClientRect() : cardRect;
+    const isValidTray = (el, refTop) => {
+      if (!el || !el.isConnected || el === card || el.nodeType !== 1) return false;
+      if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return false;
+      if (el.classList && (el.classList.contains('surface-composer-card') || el.classList.contains('voice-glow-ring') || el.classList.contains('ag-cs-crab'))) return false;
+      if (el.matches?.('[data-testid="autoscroll-viewport"], [data-testid="conversation-view"]') || el.querySelector?.('[data-testid="autoscroll-viewport"]')) return false;
+      const r = el.getBoundingClientRect();
+      if (!r || r.width < Math.max(120, cardRect.width * 0.45) || r.height < 22 || r.height > 260) return false;
+      const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.01)) return false;
+      if (r.bottom > refTop + 10 || refTop - r.bottom > 22) return false;
+      if (Math.abs(r.left - cardRect.left) > 48) return false;
+      return true;
+    };
+    let cur = composer;
+    for (let depth = 0; cur && depth < 3; depth++) {
+      let prev = cur.previousElementSibling;
+      while (prev) {
+        const pr = prev.getBoundingClientRect ? prev.getBoundingClientRect() : null;
+        if (pr && pr.height >= 2) {
+          if (isValidTray(prev, composerRect.top)) {
+            const txt = String(prev.textContent || '');
+            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
+            if (looksLikeQueue) return prev;
+          }
+          break;
+        }
+        prev = prev.previousElementSibling;
+      }
+      cur = cur.parentElement;
+    }
+    if (composer && composer.children) {
+      for (let i = 0; i < composer.children.length; i++) {
+        const ch = composer.children[i];
+        if (ch === card) break;
+        if (isValidTray(ch, cardRect.top)) return composer;
+      }
+    }
+    return card;
+  }
+
+  function makeAmbientParticle(eff, w, horizonY, randomY) {
+    const maxFall = Math.max(120, (horizonY || 101) + 22);
+    return {
+      x: Math.random() * (w || 900),
+      y: randomY ? Math.random() * maxFall : (eff === 'stardust' ? maxFall - 4 : -6),
+      r: eff === 'snow' ? (1.0 + Math.random() * 1.6) : (2.1 + Math.random() * 2.1),
+      vy: eff === 'stardust' ? -(0.22 + Math.random() * 0.34) : (0.32 + Math.random() * 0.54),
+      vx: eff === 'sakura' ? (0.24 + Math.random() * 0.38) : (Math.random() - 0.5) * 0.28,
+      phase: Math.random() * Math.PI * 2,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.032,
+      alpha: 0.38 + Math.random() * 0.54,
+      hue: Math.random()
+    };
+  }
+
+  function renderAmbientComposerDeco() {
+    if (!ambientTopEdgeEl || !ambientCornersEl) return;
+    const t = getAmbientPalette();
+    ambientLastPaletteKey = t.key;
+    const eff = ambientMode;
+    if (eff === 'snow') {
+      ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><path d="M6,9 Q38,3 76,8 T152,7 T235,9 T320,6 T410,9 T495,6 T575,8 Q610,5 634,9 L634,12 Q575,11 495,12 T320,12 T152,12 T6,12 Z" fill="${t.snowCap}" opacity="0.95"/><path d="M6,10 Q60,8 120,10 T240,10 T380,10 T520,10 T634,10" stroke="${t.snowShade}" stroke-width="1" fill="none" opacity="0.65"/></svg>`;
+      const mkFrost = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbFg${flip}" cx="0%" cy="100%" r="85%"><stop offset="0%" stop-color="${t.snowCap}" stop-opacity="0.24"/><stop offset="60%" stop-color="${t.snowCap}" stop-opacity="0.07"/><stop offset="100%" stop-color="${t.snowCap}" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbFg${flip})"/><g stroke="${t.frostStroke}" stroke-width="0.9" fill="none" stroke-linecap="round"><path d="M2,78 L28,58 L45,62 M28,58 L24,38 L34,26 M24,38 L10,32"/><path d="M12,78 L54,68 L74,73 M54,68 L62,54 M16,66 L10,50"/><path d="M4,54 L18,46 M36,75 L46,66"/></g></svg>`;
+      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkFrost(0)}</div><div class="ag-ambient-corner-r">${mkFrost(1)}</div>`;
+    } else if (eff === 'stardust') {
+      ambientTopEdgeEl.innerHTML = `<div class="ag-ambient-aurora" style="background:linear-gradient(90deg,transparent 3%,${t.accent} 28%,${t.gold} 55%,${t.accent} 82%,transparent 97%);filter:blur(0.6px);"></div>`;
+      const mkStar = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbSg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="${t.accent}" stop-opacity="0.22"/><stop offset="100%" stop-color="${t.accent}" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbSg${flip})"/><circle cx="14" cy="64" r="1.4" fill="${t.gold}" opacity="0.8"/><circle cx="28" cy="54" r="1" fill="${t.accent}" opacity="0.75"/><circle cx="42" cy="70" r="1.2" fill="${t.gold}" opacity="0.65"/><path d="M22,67 L24,63 L26,67 Z" fill="${t.gold}" opacity="0.75"/></svg>`;
+      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkStar(0)}</div><div class="ag-ambient-corner-r">${mkStar(1)}</div>`;
+    } else if (eff === 'sakura') {
+      ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><ellipse cx="48" cy="8" rx="6" ry="2.6" transform="rotate(-12 48 8)" fill="#f9a8d4" opacity="0.9"/><ellipse cx="140" cy="8.5" rx="5.5" ry="2.3" transform="rotate(14 140 8.5)" fill="#fbcfe8" opacity="0.88"/><ellipse cx="268" cy="8" rx="6.5" ry="2.5" transform="rotate(-8 268 8)" fill="#f472b6" opacity="0.75"/><ellipse cx="410" cy="8.5" rx="5" ry="2.2" transform="rotate(18 410 8.5)" fill="#f9a8d4" opacity="0.9"/><ellipse cx="536" cy="8" rx="6" ry="2.4" transform="rotate(-15 536 8)" fill="#fbcfe8" opacity="0.85"/></svg>`;
+      const mkSak = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbPkg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="#f472b6" stop-opacity="0.20"/><stop offset="100%" stop-color="#f472b6" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbPkg${flip})"/><ellipse cx="16" cy="66" rx="5" ry="2.5" transform="rotate(-24 16 66)" fill="#f9a8d4" opacity="0.65"/><ellipse cx="32" cy="72" rx="4" ry="2" transform="rotate(18 32 72)" fill="#fbcfe8" opacity="0.7"/></svg>`;
+      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkSak(0)}</div><div class="ag-ambient-corner-r">${mkSak(1)}</div>`;
+    } else if (eff === 'autumn') {
+      ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><ellipse cx="72" cy="8.5" rx="6.5" ry="2.6" transform="rotate(-10 72 8.5)" fill="#e06d44" opacity="0.9"/><ellipse cx="196" cy="8" rx="5.5" ry="2.4" transform="rotate(16 196 8)" fill="#f59e0b" opacity="0.88"/><ellipse cx="352" cy="8.5" rx="6" ry="2.5" transform="rotate(-14 352 8.5)" fill="#d97757" opacity="0.88"/><ellipse cx="512" cy="8" rx="6.5" ry="2.4" transform="rotate(11 512 8)" fill="#f59e0b" opacity="0.82"/></svg>`;
+      const mkAut = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbAg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="#D97757" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97757" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbAg${flip})"/><ellipse cx="18" cy="68" rx="5.5" ry="2.6" transform="rotate(-22 18 68)" fill="#e06d44" opacity="0.65"/><circle cx="38" cy="60" r="1.4" fill="#fbbf24" opacity="0.75"/></svg>`;
+      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkAut(0)}</div><div class="ag-ambient-corner-r">${mkAut(1)}</div>`;
+    }
+  }
+
+  function unmountAmbientComposer() {
+    if (ambientBgCanvas && ambientScope !== 'fullscreen') { try { ambientBgCanvas.style.display = 'none'; } catch (_) {} }
+    if (ambientTopEdgeEl) { try { ambientTopEdgeEl.remove(); } catch (_) {} ambientTopEdgeEl = null; }
+    if (ambientCornersEl) { try { ambientCornersEl.remove(); } catch (_) {} ambientCornersEl = null; }
+    if (ambientFpCanvas) { try { ambientFpCanvas.remove(); } catch (_) {} ambientFpCanvas = null; ambientFpCtx = null; }
+    if (ambientTopHost && ambientTopHost !== ambientAnchorCard) {
+      try { ambientTopHost.removeAttribute('data-ag-ambient-anchor'); } catch (_) {}
+    }
+    if (ambientAnchorCard) {
+      try { ambientAnchorCard.removeAttribute('data-ag-ambient-anchor'); } catch (_) {}
+      ambientAnchorCard = null;
+    }
+    ambientTopHost = null;
+    ambientFootprints = [];
+    ambientSparks = [];
+  }
+
+  function unmountAllAmbient() {
+    if (ambientRafId) { cancelAnimationFrame(ambientRafId); ambientRafId = 0; }
+    if (ambientBgCanvas) { try { ambientBgCanvas.remove(); } catch (_) {} ambientBgCanvas = null; ambientBgCtx = null; }
+    unmountAmbientComposer();
+    ambientParticles = [];
+  }
+
+  function resizeAmbientCanvases() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (ambientBgCanvas && ambientBgCtx) {
+      const zr = computeAmbientZoneRect();
+      ambientZoneRect = zr;
+      if (zr.width <= 0 || zr.height <= 0) {
+        if (ambientBgCanvas.style.display !== 'none') ambientBgCanvas.style.display = 'none';
+      } else {
+        if (ambientBgCanvas.style.display !== 'block') ambientBgCanvas.style.display = 'block';
+        const lPx = zr.left + 'px', tPx = zr.top + 'px', wPx = zr.width + 'px', hPx = zr.height + 'px';
+        if (ambientBgCanvas.style.left !== lPx) ambientBgCanvas.style.left = lPx;
+        if (ambientBgCanvas.style.top !== tPx) ambientBgCanvas.style.top = tPx;
+        if (ambientBgCanvas.style.width !== wPx) ambientBgCanvas.style.width = wPx;
+        if (ambientBgCanvas.style.height !== hPx) ambientBgCanvas.style.height = hPx;
+        if (ambientBgCanvas.width !== Math.floor(zr.width * dpr) || ambientBgCanvas.height !== Math.floor(zr.height * dpr)) {
+          ambientBgCanvas.width = Math.max(1, Math.floor(zr.width * dpr));
+          ambientBgCanvas.height = Math.max(1, Math.floor(zr.height * dpr));
+          ambientBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      }
+    }
+    if (ambientFpCanvas && ambientFpCtx && ambientTopHost && ambientTopHost.isConnected) {
+      const r = ambientTopHost.getBoundingClientRect();
+      const fw = Math.max(1, Math.floor(r.width));
+      const fh = 26;
+      if (ambientFpCanvas.width !== Math.floor(fw * dpr) || ambientFpCanvas.height !== Math.floor(fh * dpr)) {
+        ambientFpCanvas.width = Math.max(1, Math.floor(fw * dpr));
+        ambientFpCanvas.height = Math.max(1, Math.floor(fh * dpr));
+        ambientFpCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    }
+  }
+
+  function mountAmbientComposer() {
+    const card = findAmbientComposerCard();
+    if (!card) { unmountAmbientComposer(); return; }
+    const nextTopHost = findAmbientTopHost(card) || card;
+    if (ambientAnchorCard !== card || !ambientCornersEl?.isConnected) {
+      unmountAmbientComposer();
+      ambientAnchorCard = card;
+      card.setAttribute('data-ag-ambient-anchor', '1');
+      ambientCornersEl = document.createElement('div');
+      ambientCornersEl.id = 'ag-ambient-corners';
+      ambientCornersEl.setAttribute('aria-hidden', 'true');
+      ambientCornersEl.setAttribute('data-ag-no-i18n', '1');
+      ambientCornersEl.setAttribute('data-ag-no-ctx', '1');
+      ambientCornersEl.setAttribute('data-ag-owned', '1');
+      card.appendChild(ambientCornersEl);
+    }
+    if (ambientTopHost !== nextTopHost || !ambientTopEdgeEl?.isConnected || !ambientFpCanvas?.isConnected) {
+      if (ambientTopEdgeEl) { try { ambientTopEdgeEl.remove(); } catch (_) {} ambientTopEdgeEl = null; }
+      if (ambientFpCanvas) { try { ambientFpCanvas.remove(); } catch (_) {} ambientFpCanvas = null; ambientFpCtx = null; }
+      if (ambientTopHost && ambientTopHost !== ambientAnchorCard) {
+        try { ambientTopHost.removeAttribute('data-ag-ambient-anchor'); } catch (_) {}
+      }
+      ambientTopHost = nextTopHost;
+      ambientTopHost.setAttribute('data-ag-ambient-anchor', '1');
+
+      ambientTopEdgeEl = document.createElement('div');
+      ambientTopEdgeEl.id = 'ag-ambient-top-edge';
+      ambientTopEdgeEl.setAttribute('aria-hidden', 'true');
+      ambientTopEdgeEl.setAttribute('data-ag-no-i18n', '1');
+      ambientTopEdgeEl.setAttribute('data-ag-no-ctx', '1');
+      ambientTopEdgeEl.setAttribute('data-ag-owned', '1');
+      ambientTopHost.appendChild(ambientTopEdgeEl);
+
+      ambientFpCanvas = document.createElement('canvas');
+      ambientFpCanvas.id = 'ag-ambient-footprints-canvas';
+      ambientFpCanvas.setAttribute('aria-hidden', 'true');
+      ambientFpCanvas.setAttribute('data-ag-no-i18n', '1');
+      ambientFpCanvas.setAttribute('data-ag-no-ctx', '1');
+      ambientFpCanvas.setAttribute('data-ag-owned', '1');
+      ambientTopHost.appendChild(ambientFpCanvas);
+      ambientFpCtx = typeof ambientFpCanvas.getContext === 'function' ? ambientFpCanvas.getContext('2d') : null;
+      ambientFootprints = [];
+      ambientSparks = [];
+      renderAmbientComposerDeco();
+      resizeAmbientCanvases();
+    }
+  }
+
+  function tickAmbient(ts) {
+    ambientRafId = 0;
+    if (ambientDisposed || ambientMode === 'off' || document.hidden) return;
+    const dt = Math.min(48, ts - (ambientLastTs || ts));
+    ambientLastTs = ts;
+    const t = getAmbientPalette();
+    if (t.key !== ambientLastPaletteKey) renderAmbientComposerDeco();
+
+    if (ambientBgCanvas && ambientBgCtx) {
+      resizeAmbientCanvases();
+      const zr = ambientZoneRect;
+      const w = zr.width || 0;
+      const h = zr.height || 0;
+      const hy = zr.horizonY || 101;
+      if (w > 0 && h > 0) {
+        ambientBgCtx.clearRect(0, 0, w, h);
+        const eff = ambientMode;
+        const maxFall = zr.fullscreen ? h + 14 : (hy + 23);
+        for (let i = 0; i < ambientParticles.length; i++) {
+          const p = ambientParticles[i];
+          p.phase += 0.018;
+          p.x += p.vx + Math.sin(p.phase) * 0.24;
+          p.y += p.vy;
+          p.rot += p.vrot;
+          if (eff === 'stardust' && p.y < -8) ambientParticles[i] = makeAmbientParticle(eff, w, hy, false);
+          else if (eff !== 'stardust' && (p.y > maxFall || p.x > w + 16 || p.x < -16)) ambientParticles[i] = makeAmbientParticle(eff, w, hy, false);
+
+          const edgeFade = zr.fullscreen
+            ? Math.min(1, Math.max(0, p.y / 22))
+            : (Math.min(1, Math.max(0, p.y / 22)) * (p.y > hy + 4 ? Math.max(0, 1 - (p.y - (hy + 4)) / 18) : 1));
+          if (edgeFade <= 0.01) continue;
+          ambientBgCtx.save();
+          if (eff === 'snow') {
+            ambientBgCtx.fillStyle = t.snowColor;
+            ambientBgCtx.globalAlpha = p.alpha * edgeFade;
+            ambientBgCtx.beginPath();
+            ambientBgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ambientBgCtx.fill();
+          } else if (eff === 'stardust') {
+            const pulse = 0.45 + 0.55 * Math.abs(Math.sin(p.phase * 1.3));
+            const col = p.hue > 0.45 ? t.gold : t.accent;
+            ambientBgCtx.fillStyle = col;
+            ambientBgCtx.globalAlpha = p.alpha * pulse * edgeFade;
+            ambientBgCtx.beginPath();
+            ambientBgCtx.arc(p.x, p.y, p.r * 0.65, 0, Math.PI * 2);
+            ambientBgCtx.fill();
+            ambientBgCtx.globalAlpha = p.alpha * pulse * edgeFade * 0.24;
+            ambientBgCtx.beginPath();
+            ambientBgCtx.arc(p.x, p.y, p.r * 1.85, 0, Math.PI * 2);
+            ambientBgCtx.fill();
+          } else if (eff === 'sakura') {
+            ambientBgCtx.translate(p.x, p.y);
+            ambientBgCtx.rotate(p.rot);
+            ambientBgCtx.fillStyle = p.hue > 0.5 ? '#f9a8d4' : '#fbcfe8';
+            ambientBgCtx.globalAlpha = p.alpha * edgeFade * 0.9;
+            const sz = p.r * 1.35;
+            ambientBgCtx.beginPath();
+            ambientBgCtx.moveTo(0, -sz * 0.55);
+            ambientBgCtx.quadraticCurveTo(sz, -sz * 0.65, sz, 0);
+            ambientBgCtx.quadraticCurveTo(sz, sz * 0.65, 0, sz * 0.55);
+            ambientBgCtx.quadraticCurveTo(-sz * 0.9, sz * 0.5, -sz * 0.7, 0);
+            ambientBgCtx.quadraticCurveTo(-sz * 0.9, -sz * 0.5, 0, -sz * 0.55);
+            ambientBgCtx.fill();
+          } else if (eff === 'autumn') {
+            ambientBgCtx.translate(p.x, p.y);
+            ambientBgCtx.rotate(p.rot);
+            ambientBgCtx.fillStyle = p.hue > 0.6 ? '#f59e0b' : (p.hue > 0.25 ? '#e06d44' : '#D97757');
+            ambientBgCtx.globalAlpha = p.alpha * edgeFade * 0.9;
+            const sz = p.r * 1.4;
+            ambientBgCtx.beginPath();
+            ambientBgCtx.moveTo(-sz, 0);
+            ambientBgCtx.quadraticCurveTo(0, -sz * 0.85, sz, 0);
+            ambientBgCtx.quadraticCurveTo(0, sz * 0.85, -sz, 0);
+            ambientBgCtx.fill();
+          }
+          ambientBgCtx.restore();
+        }
+      }
+    }
+
+    // Track real pixel pets (.ag-v2-mascot-actor & mini crabs) and stamp footprints on ambientTopHost
+    if (ambientTopHost && ambientTopHost.isConnected && ambientFpCanvas && ambientFpCtx) {
+      const cardRect = ambientTopHost.getBoundingClientRect();
+      const fw = Math.max(1, cardRect.width);
+      ambientFpCtx.clearRect(0, 0, fw, 26);
+      const actors = ambientTopHost.querySelectorAll('.ag-cs-dual-stage .ag-v2-mascot-actor, .ag-cs-dual-stage .ag-v2-mini-crab-canvas');
+      for (let i = 0; i < actors.length; i++) {
+        const act = actors[i];
+        const ar = act.getBoundingClientRect();
+        if (!ar || ar.width < 12 || Math.abs(ar.bottom - cardRect.top) > 30) continue;
+        const relX = ar.left + ar.width * 0.5 - cardRect.left;
+        if (relX < 6 || relX > fw - 6) continue;
+        let tr = petTrackMap.get(act);
+        if (!tr) {
+          tr = { lastX: relX, parity: 0 };
+          petTrackMap.set(act, tr);
+        } else if (Math.abs(relX - tr.lastX) >= 11) {
+          const dir = relX >= tr.lastX ? 1 : -1;
+          tr.lastX = relX;
+          tr.parity = 1 - tr.parity;
+          const fy = 15 + tr.parity * 2;
+          ambientFootprints.push({ x: relX, y: fy, dir, life: 1.0 });
+          if (Math.random() < 0.6) {
+            ambientSparks.push({
+              x: relX,
+              y: fy,
+              vx: -dir * (0.25 + Math.random() * 0.5),
+              vy: -(0.3 + Math.random() * 0.55),
+              life: 1.0,
+              color: ambientMode === 'snow' ? t.snowCap : (ambientMode === 'sakura' ? '#f9a8d4' : (ambientMode === 'stardust' ? t.gold : '#f59e0b'))
+            });
+          }
+        }
+      }
+
+      const eff = ambientMode;
+      for (let i = ambientFootprints.length - 1; i >= 0; i--) {
+        const fp = ambientFootprints[i];
+        fp.life -= dt / 3600;
+        if (fp.life <= 0) { ambientFootprints.splice(i, 1); continue; }
+        const a = Math.min(1, fp.life * 1.25);
+        ambientFpCtx.save();
+        if (eff === 'snow') {
+          ambientFpCtx.globalAlpha = a * 0.86;
+          ambientFpCtx.fillStyle = t.footprintMain;
+          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+          ambientFpCtx.fillRect(Math.round(fp.x + (fp.dir > 0 ? 3 : -2)), Math.round(fp.y - 1), 2, 1);
+          ambientFpCtx.fillStyle = '#ffffff';
+          ambientFpCtx.globalAlpha = a * 0.45;
+          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y + 2), 3, 1);
+        } else if (eff === 'stardust') {
+          ambientFpCtx.globalAlpha = a * 0.85;
+          ambientFpCtx.fillStyle = t.gold;
+          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+          ambientFpCtx.globalAlpha = a * 0.45;
+          ambientFpCtx.fillStyle = t.accent;
+          ambientFpCtx.fillRect(Math.round(fp.x - 1), Math.round(fp.y - 1), 5, 1);
+        } else if (eff === 'sakura') {
+          ambientFpCtx.globalAlpha = a * 0.82;
+          ambientFpCtx.fillStyle = '#f472b6';
+          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+          ambientFpCtx.fillStyle = '#fbcfe8';
+          ambientFpCtx.fillRect(Math.round(fp.x + 2), Math.round(fp.y - 1), 2, 1);
+        } else {
+          ambientFpCtx.globalAlpha = a * 0.85;
+          ambientFpCtx.fillStyle = '#f59e0b';
+          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+          ambientFpCtx.fillStyle = '#D97757';
+          ambientFpCtx.fillRect(Math.round(fp.x - 1), Math.round(fp.y + 1), 2, 1);
+        }
+        ambientFpCtx.restore();
+      }
+
+      for (let i = ambientSparks.length - 1; i >= 0; i--) {
+        const s = ambientSparks[i];
+        s.x += s.vx;
+        s.y += s.vy;
+        s.life -= 0.036;
+        if (s.life <= 0) { ambientSparks.splice(i, 1); continue; }
+        ambientFpCtx.globalAlpha = s.life * 0.85;
+        ambientFpCtx.fillStyle = s.color;
+        ambientFpCtx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+      }
+      ambientFpCtx.globalAlpha = 1;
+    }
+
+    ambientRafId = requestAnimationFrame(tickAmbient);
+  }
+
+  function syncAmbientEffect(forceReinit = false) {
+    if (ambientDisposed) return;
+    const eff = ambientMode;
+    if (eff === 'off') {
+      unmountAllAmbient();
+      return;
+    }
+    if (!ambientBgCanvas && document.body) {
+      ambientBgCanvas = document.createElement('canvas');
+      ambientBgCanvas.id = 'ag-ambient-bg-canvas';
+      ambientBgCanvas.setAttribute('aria-hidden', 'true');
+      ambientBgCanvas.setAttribute('data-ag-no-i18n', '1');
+      ambientBgCanvas.setAttribute('data-ag-no-ctx', '1');
+      ambientBgCanvas.setAttribute('data-ag-owned', '1');
+      document.body.appendChild(ambientBgCanvas);
+      ambientBgCtx = typeof ambientBgCanvas.getContext === 'function' ? ambientBgCanvas.getContext('2d') : null;
+      resizeAmbientCanvases();
+      forceReinit = true;
+    }
+    mountAmbientComposer();
+    renderAmbientComposerDeco();
+    resizeAmbientCanvases();
+    if (forceReinit || !ambientParticles.length) {
+      const cnt = AMBIENT_COUNTS[eff] || 28;
+      const w = ambientZoneRect.width || window.innerWidth || 900;
+      const hy = ambientZoneRect.horizonY || 101;
+      ambientParticles = Array.from({ length: cnt }, () => makeAmbientParticle(eff, w, hy, true));
+      ambientFootprints = [];
+      ambientSparks = [];
+    }
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced && !ambientRafId && !document.hidden) {
+      ambientLastTs = 0;
+      ambientRafId = requestAnimationFrame(tickAmbient);
+    }
+  }
+
+  function scheduleAmbientSync() {
+    if (ambientDisposed || ambientSyncTimer || ambientMode === 'off') return;
+    ambientSyncTimer = setTimeout(() => {
+      ambientSyncTimer = null;
+      mountAmbientComposer();
+    }, 120);
+  }
+
+  const onAmbientPrefsSync = (ev) => {
+    try {
+      const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      const cur = getPrefs();
+      const next = normalizeAmbient(p && typeof p.ambient === 'string' ? p.ambient : cur.ambient);
+      const nextScope = normalizeAmbientScope(p && typeof p.ambientScope === 'string' ? p.ambientScope : cur.ambientScope);
+      if (next !== ambientMode || nextScope !== ambientScope) {
+        ambientMode = next;
+        ambientScope = nextScope;
+        syncAmbientEffect(true);
+      }
+    } catch (_) {}
+  };
+  const onAmbientVisibility = () => {
+    if (!document.hidden && ambientMode !== 'off' && !ambientRafId && !ambientDisposed) {
+      ambientLastTs = 0;
+      ambientRafId = requestAnimationFrame(tickAmbient);
+    }
+  };
+  const onAmbientResize = () => {
+    if (ambientMode !== 'off') resizeAmbientCanvases();
+  };
+  document.addEventListener('__ag_v10_addon_prefs_sync', onAmbientPrefsSync);
+  document.addEventListener('visibilitychange', onAmbientVisibility);
+  window.addEventListener('resize', onAmbientResize);
+
+  if (typeof MutationObserver === 'function' && document.body) {
+    ambientObs = new MutationObserver((muts) => {
+      if (ambientMode === 'off') return;
+      for (let i = 0; i < muts.length; i++) {
+        const m = muts[i];
+        if (m.type === 'attributes') {
+          if (m.target === document.documentElement) { renderAmbientComposerDeco(); return; }
+        }
+        const t = m.target;
+        if (t && typeof t.closest === 'function' && t.closest('#ag-ambient-top-edge, #ag-ambient-corners, #ag-ambient-footprints-canvas, .ag-cs-crab, [data-testid="autoscroll-viewport"]')) continue;
+        scheduleAmbientSync();
+        return;
+      }
+    });
+    ambientObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset'] });
+    ambientObs.observe(document.body, { childList: true, subtree: true });
+  }
+  syncAmbientEffect(true);
+  cleanups.push(() => {
+    ambientDisposed = true;
+    if (ambientSyncTimer) { clearTimeout(ambientSyncTimer); ambientSyncTimer = null; }
+    if (ambientObs) { try { ambientObs.disconnect(); } catch (_) {} ambientObs = null; }
+    document.removeEventListener('__ag_v10_addon_prefs_sync', onAmbientPrefsSync);
+    document.removeEventListener('visibilitychange', onAmbientVisibility);
+    window.removeEventListener('resize', onAmbientResize);
+    unmountAllAmbient();
+  });
+
   window.__ag_native_mw_cleanup = () => {
     while (cleanups.length) {
       const fn = cleanups.pop();
@@ -8695,7 +9821,7 @@ def build_assets(v9_path: str = None) -> None:
         if pat not in seen_regex_pats:
             merged_regex_patterns.append([pat, repl])
             seen_regex_pats.add(pat)
-    compiled_v9_res = [re.compile(pat) for pat, _ in merged_regex_patterns]
+    compiled_v9_res = [re.compile(pat) for pat, _ in v9_regex_patterns]
 
     cb_i18n_path = os.path.join(UPSTREAM_DIR, "i18n.json")
     with open(cb_i18n_path, "r", encoding="utf-8") as f:

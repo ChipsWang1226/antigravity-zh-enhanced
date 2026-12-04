@@ -1750,5 +1750,193 @@
   [
     "^(.+?)\\s*—\\s*restore split view$",
     "$1 — 恢复分屏视图"
+  ],
+  [
+    "^Context window ([0-9]+)% full$",
+    "上下文窗口已使用 $1%"
+  ],
+  [
+    "^Context window about ([0-9]+)% full, compacted since the last response$",
+    "上下文窗口已使用约 $1%（自上次回复后已压缩）"
+  ],
+  [
+    "^([0-9]+)% of the context window used$",
+    "已使用 $1% 的上下文窗口"
+  ],
+  [
+    "^Show ([0-9,]+) more \\(([0-9,]+) remaining\\)$",
+    "再显示 $1 项（剩余 $2 项）"
+  ],
+  [
+    "^Show ([0-9,]+) more\\.\\.\\.$",
+    "再显示 $1 项…"
+  ],
+  [
+    "^Show ([0-9,]+) more$",
+    "再显示 $1 项"
+  ],
+  [
+    "^Show ([0-9,]+) More$",
+    "再显示 $1 项"
+  ],
+  [
+    "^([0-9]+)\\s+cookies?$",
+    "$1 个 Cookie"
+  ],
+  [
+    "^Deleted cookies for ([^\\n]+)$",
+    "已删除 $1 的 Cookie"
+  ],
+  [
+    "^Chrome:\\s*([^\\n]+)$",
+    "Chrome：$1"
+  ],
+  [
+    "^Update cookies for ([^\\n]+)$",
+    "更新 $1 的 Cookie"
+  ],
+  [
+    "^Import cookies for ([^\\n]+)$",
+    "导入 $1 的 Cookie"
+  ],
+  [
+    "^Couldn't import cookies for ([^\\n]+)\\. Try again\\.$",
+    "无法导入 $1 的 Cookie，请重试。"
+  ],
+  [
+    "^No cookies found for ([^\\n]+) in Chrome\\.$",
+    "在 Chrome 中未找到 $1 的 Cookie。"
+  ],
+  [
+    "^Imported ([0-9]+) cookies? for ([^\\n]+) from ([^\\n]+)\\.(.*)$",
+    "已从 $3 为 $2 导入 $1 个 Cookie。$4"
+  ],
+  [
+    "^Imported ([0-9]+) cookies? for ([^\\n]+); couldn't import ([^\\n]+)\\.$",
+    "已为 $2 导入 $1 个 Cookie；无法导入 $3。"
+  ],
+  [
+    "^Your connection expired\\. Enter your ([^\\n]+) to reconnect\\.$",
+    "您的连接已过期，请输入 $1 以重新连接。"
+  ],
+  [
+    "^Enter your ([^\\n]+) to connect an account\\.$",
+    "请输入 $1 以连接账号。"
+  ],
+  [
+    "^Couldn't load plugin configuration:\\s*(.+)$",
+    "无法加载插件配置：$1"
+  ],
+  [
+    "^Retry loading sign-in for ([^\\n]+)$",
+    "重试加载 $1 的登录"
+  ],
+  [
+    "^Retry loading ([^\\n]+) configuration$",
+    "重试加载 $1 配置"
+  ],
+  [
+    "^Sign-in failed:\\s*(.+)$",
+    "登录失败：$1"
+  ],
+  [
+    "^Applied ([^\\n]+)$",
+    "已应用 $1"
+  ],
+  [
+    "^Apply ([^\\n]+)$",
+    "应用 $1"
+  ],
+  [
+    "^Add & apply ([^\\n]+)$",
+    "添加并应用 $1"
+  ],
+  [
+    "^Enable & apply ([^\\n]+)$",
+    "启用并应用 $1"
+  ],
+  [
+    "^Adding ([^\\n]+)$",
+    "正在添加 $1"
+  ],
+  [
+    "^Enabling ([^\\n]+)$",
+    "正在启用 $1"
+  ],
+  [
+    "^Managed by ([^\\n]+)$",
+    "由 $1 托管"
+  ],
+  [
+    "^Location:\\s*([^\\n]+)$",
+    "区域：$1"
+  ],
+  [
+    "^Can't access \\\"([^\\n]+)\\\"\\. macOS privacy settings are blocking Antigravity from this location\\. Allow Antigravity in System Settings > Privacy & Security > Files and Folders \\(or Full Disk Access\\)\\.$",
+    "无法访问“$1”。macOS 隐私设置正在阻止 Antigravity 访问此位置。请在“系统设置 > 隐私与安全性 > 文件与文件夹”（或“完全磁盘访问权限”）中允许 Antigravity。"
+  ],
+  [
+    "^Configure global network secrets and environment variables for your ([^\\n]+) environments\\.$",
+    "为您的 $1 环境配置全局网络密钥和环境变量。"
+  ],
+  [
+    "^Configure global network secrets for your ([^\\n]+) environments\\.$",
+    "为您的 $1 环境配置全局网络密钥。"
+  ],
+  [
+    "^Replace environment variable:\\s*([^\\n]+)$",
+    "替换环境变量：$1"
+  ],
+  [
+    "^Replace secret:\\s*([^\\n]+)$",
+    "替换密钥：$1"
+  ],
+  [
+    "^Add environment variable:\\s*([^\\n]+)$",
+    "添加环境变量：$1"
+  ],
+  [
+    "^Add network secret:\\s*([^\\n]+)$",
+    "添加网络密钥：$1"
+  ],
+  [
+    "^Project:\\s*([^\\n]+)$",
+    "项目：$1"
+  ],
+  [
+    "^Plugin:\\s*([^\\n]+)$",
+    "插件：$1"
+  ],
+  [
+    "^Configure ([^\\n]+)$",
+    "配置 $1"
+  ],
+  [
+    "^Replace ([^\\n]+)$",
+    "替换 $1"
+  ],
+  [
+    "^Delete ([^\\n]+)$",
+    "删除 $1"
+  ],
+  [
+    "^Changes take effect after restarting ([^\\n]+)\\.$",
+    "更改将在重启 $1 后生效。"
+  ],
+  [
+    "^Use ([0-9]+) banked resets?\\?$",
+    "使用 $1 次备用重置？"
+  ],
+  [
+    "^([0-9]+) available$",
+    "$1 次可用"
+  ],
+  [
+    "^([0-9]+) left$",
+    "剩余 $1 次"
+  ],
+  [
+    "^·\\s*Expires\\s+(.+?)\\s*\\(([0-9]+)d left\\)$",
+    "· 有效期至 $1（剩余 $2 天）"
   ]
 ]

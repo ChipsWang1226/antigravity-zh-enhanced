@@ -246,6 +246,195 @@ def build_mascot_plugin_js(hop_src: str, rig_src: str) -> str:
     ).replace(
         "const HAB_THEME_ATTRS = ['data-ag-cs-theme', 'data-ag-cs-accent', 'data-ag-cs-palette', 'data-ag-cs-light-preset'];",
         "const HAB_THEME_ATTRS = ['data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset', 'data-ag-cs-theme'];",
+    ).replace(
+        "    let yieldMode = options.yieldMode || 'none';",
+        "    let yieldMode = options.yieldMode || 'none';\n    let freeDrag = !!options.freeDrag;",
+    ).replace(
+        "    const syncMascotDragRootAttr = () => {\n"
+        "      const anyDragging =\n"
+        "        !disposed &&\n"
+        "        (activeMainActors().some((a) => !!a.dragging) ||\n"
+        "          miniCrabs.some((mc) => !!mc.dragging));\n"
+        "      if (rootMascotDragAttr === anyDragging) return;\n"
+        "      rootMascotDragAttr = anyDragging;\n"
+        "      const htmlEl = doc?.documentElement;\n"
+        "      if (!htmlEl) return;\n"
+        "      try {\n"
+        "        if (anyDragging) htmlEl.setAttribute?.(MASCOT_DRAG_ATTR, '1');\n"
+        "        else htmlEl.removeAttribute?.(MASCOT_DRAG_ATTR);\n"
+        "      } catch {}\n"
+        "    };",
+        "    let rootFreeFlightAttr = false;\n"
+        "    const syncMascotDragRootAttr = () => {\n"
+        "      const mainsNow = activeMainActors();\n"
+        "      const anyDragging = !disposed && (mainsNow.some((a) => !!a.dragging) || miniCrabs.some((mc) => !!mc.dragging));\n"
+        "      const anyFlight = !disposed && freeDrag && (anyDragging || mainsNow.some((a) => !!a.ballisticActive) || miniCrabs.some((mc) => !!mc.ballisticActive));\n"
+        "      const htmlEl = doc?.documentElement;\n"
+        "      if (rootMascotDragAttr !== anyDragging && htmlEl) {\n"
+        "        rootMascotDragAttr = anyDragging;\n"
+        "        try { if (anyDragging) htmlEl.setAttribute?.(MASCOT_DRAG_ATTR, '1'); else htmlEl.removeAttribute?.(MASCOT_DRAG_ATTR); } catch {}\n"
+        "      }\n"
+        "      if (rootFreeFlightAttr !== anyFlight && hostEl && hostEl.style) {\n"
+        "        rootFreeFlightAttr = anyFlight;\n"
+        "        try {\n"
+        "          if (anyFlight) {\n"
+        "            const ap = hostEl.parentElement;\n"
+        "            const pr = ap?.getBoundingClientRect?.();\n"
+        "            if (pr && pr.width > 40) {\n"
+        "              const aKind = ap.getAttribute?.('data-ag-cs-crab-anchor');\n"
+        "              const off = aKind === 'composer' ? 9 : 6;\n"
+        "              hostEl.style.position = 'fixed';\n"
+        "              hostEl.style.left = Math.round(pr.left) + 'px';\n"
+        "              hostEl.style.width = Math.round(pr.width) + 'px';\n"
+        "              hostEl.style.top = Math.round(pr.top - 84 + off) + 'px';\n"
+        "              hostEl.style.bottom = 'auto';\n"
+        "              hostEl.style.zIndex = '2147483640';\n"
+        "              hostEl.setAttribute?.('data-ag-free-flight', '1');\n"
+        "            }\n"
+        "          } else {\n"
+        "            hostEl.style.position = ''; hostEl.style.left = ''; hostEl.style.width = ''; hostEl.style.top = ''; hostEl.style.bottom = ''; hostEl.style.zIndex = '';\n"
+        "            hostEl.removeAttribute?.('data-ag-free-flight');\n"
+        "          }\n"
+        "        } catch {}\n"
+        "      }\n"
+        "    };",
+    ).replace(
+        "        if (mini) {\n"
+        "          const { minX, maxX } = stageBoundsX(), hw = entHalfW(ent);\n"
+        "          let cx = entCx(ent) + vx * k;\n"
+        "          if (cx < minX + hw) { cx = minX + hw; vx = -0.45 * vx; }\n"
+        "          else if (cx > maxX - hw) { cx = maxX - hw; vx = -0.45 * vx; }\n"
+        "          setCx(ent, cx); ent.y = max(-180, (ent.y || 0) + vy * k);\n"
+        "        } else {\n"
+        "          ent.x += vx * k; ent.y += vy * k;\n"
+        "          if (hasReboundTarget) {\n"
+        "            const targetX = clamp(bopts.reboundTargetX, mainMinX, mainMaxX);\n"
+        "            if ((vx >= 0 && ent.x > targetX) || (vx < 0 && ent.x < targetX)) { ent.x = targetX; vx = 0; }\n"
+        "          }\n"
+        "          if (ent.x < mainMinX) { ent.x = mainMinX; vx = -0.45 * vx; }\n"
+        "          else if (ent.x > mainMaxX) { ent.x = mainMaxX; vx = -0.45 * vx; }\n"
+        "          if (ent.y < -180) { ent.y = -180; vy = -0.45 * vy; }\n"
+        "        }",
+        "        if (mini) {\n"
+        "          const { minX, maxX } = stageBoundsX(), hw = entHalfW(ent);\n"
+        "          let cx = entCx(ent) + vx * k;\n"
+        "          if (bopts.freeReturn) {\n"
+        "            const targetCx = clamp(cx, minX + hw, maxX - hw);\n"
+        "            if (cx < minX + hw || cx > maxX - hw) vx = (targetCx - cx) * 0.17 + vx * 0.58;\n"
+        "            if (ent.y < -28) vy += (0 - ent.y) * 0.014 * k;\n"
+        "            if (ent.y > 14) vy = Math.min(vy, -2.0) + (0 - ent.y) * 0.05 * k;\n"
+        "            setCx(ent, cx); ent.y = (ent.y || 0) + vy * k;\n"
+        "          } else {\n"
+        "            if (cx < minX + hw) { cx = minX + hw; vx = -0.45 * vx; }\n"
+        "            else if (cx > maxX - hw) { cx = maxX - hw; vx = -0.45 * vx; }\n"
+        "            setCx(ent, cx); ent.y = max(-180, (ent.y || 0) + vy * k);\n"
+        "          }\n"
+        "        } else {\n"
+        "          ent.x += vx * k; ent.y += vy * k;\n"
+        "          if (bopts.freeReturn) {\n"
+        "            const targetX = clamp(ent.x, mainMinX, mainMaxX);\n"
+        "            if (ent.x < mainMinX || ent.x > mainMaxX) vx = (targetX - ent.x) * 0.16 + vx * 0.6;\n"
+        "            if (ent.y < -30) vy += (0 - ent.y) * 0.014 * k;\n"
+        "            if (ent.y > 14) vy = Math.min(vy, -2.0) + (0 - ent.y) * 0.05 * k;\n"
+        "          } else {\n"
+        "            if (hasReboundTarget) {\n"
+        "              const targetX = clamp(bopts.reboundTargetX, mainMinX, mainMaxX);\n"
+        "              if ((vx >= 0 && ent.x > targetX) || (vx < 0 && ent.x < targetX)) { ent.x = targetX; vx = 0; }\n"
+        "            }\n"
+        "            if (ent.x < mainMinX) { ent.x = mainMinX; vx = -0.45 * vx; }\n"
+        "            else if (ent.x > mainMaxX) { ent.x = mainMaxX; vx = -0.45 * vx; }\n"
+        "            if (ent.y < -180) { ent.y = -180; vy = -0.45 * vy; }\n"
+        "          }\n"
+        "        }",
+    ).replace(
+        "        if (ent.y >= 0) {\n"
+        "          ent.y = 0;\n"
+        "          if (!mini && !scattered) { scattered = true; scatterCrabsNear(ent.x + 48); }\n"
+        "          if (abs(vy) > (mini ? 2.6 : 2.4) && bounces < (mini ? 1 : 2)) {",
+        "        if (ent.y >= 0 && (!bopts.freeReturn || vy >= -1.2)) {\n"
+        "          if (bopts.freeReturn) {\n"
+        "            const outHoriz = mini ? (entCx(ent) < stageBoundsX().minX + entHalfW(ent) - 2 || entCx(ent) > stageBoundsX().maxX - entHalfW(ent) + 2) : (ent.x < mainMinX - 2 || ent.x > mainMaxX + 2);\n"
+        "            if (outHoriz) {\n"
+        "              ent.y = 0;\n"
+        "              vy = -3.6;\n"
+        "              vx = ((mini ? clamp(entCx(ent), stageBoundsX().minX + entHalfW(ent), stageBoundsX().maxX - entHalfW(ent)) - entCx(ent) : clamp(ent.x, mainMinX, mainMaxX) - ent.x)) * 0.22;\n"
+        "              ent.vx = vx; ent.vy = vy;\n"
+        "              if (mini) syncTower(ent, now); else applyActorTransform(ent, now);\n"
+        "              rAF(step); return;\n"
+        "            }\n"
+        "          }\n"
+        "          ent.y = 0;\n"
+        "          if (!mini && !scattered) { scattered = true; scatterCrabsNear(ent.x + 48); }\n"
+        "          if (abs(vy) > (mini ? 2.6 : 2.4) && bounces < (mini ? 1 : 2)) {",
+    ).replace(
+        "            enforceGroundSeparation();\n"
+        "            if (!mini) applyActorTransform(ent, now); else syncTower(ent, now);\n"
+        "            renderAllFrames(now);\n"
+        "            return;",
+        "            enforceGroundSeparation();\n"
+        "            if (!mini) applyActorTransform(ent, now); else syncTower(ent, now);\n"
+        "            syncMascotDragRootAttr();\n"
+        "            renderAllFrames(now);\n"
+        "            return;",
+    ).replace(
+        "        const nextY = clamp(startY + dyTotal, -180, 0);\n"
+        "        if (mini) {\n"
+        "          const nextPx = clamp(startX + dxTotal, cachedA, cachedB) - 32;\n"
+        "          ent.px = nextPx; ent.lastX = round(nextPx); ent.y = nextY;\n"
+        "          applyMiniTransform(ent, snapCoord(nextPx, true), snapCoord(nextY, true), '39', ent.rot);\n"
+        "        } else {\n"
+        "          const { minAx, maxAx } = actorBoundsX(cachedA);\n"
+        "          ent.x = clamp(startX + dxTotal, minAx, maxAx); ent.y = nextY;\n"
+        "          applyActorTransform(ent, now);\n"
+        "        }",
+        "        let nextY = clamp(startY + dyTotal, -180, 0);\n"
+        "        if (freeDrag) {\n"
+        "          const hr = hostEl?.getBoundingClientRect?.() || { left: 0, top: 200, bottom: 284 };\n"
+        "          const vw = (typeof window !== 'undefined' && window.innerWidth) || 1200;\n"
+        "          const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;\n"
+        "          nextY = clamp(startY + dyTotal, min(-180, -hr.top - 8), max(0, vh - hr.bottom + 8));\n"
+        "          if (mini) {\n"
+        "            const nextPx = clamp(startX + dxTotal, min(cachedA, -hr.left + 12), max(cachedB, vw - hr.left - 12)) - 32;\n"
+        "            ent.px = nextPx; ent.lastX = round(nextPx); ent.y = nextY;\n"
+        "            applyMiniTransform(ent, snapCoord(nextPx, true), snapCoord(nextY, true), '39', ent.rot);\n"
+        "          } else {\n"
+        "            const { minAx, maxAx } = actorBoundsX(cachedA);\n"
+        "            ent.x = clamp(startX + dxTotal, min(minAx, -hr.left - 8), max(maxAx, vw - hr.left - 84));\n"
+        "            ent.y = nextY;\n"
+        "            applyActorTransform(ent, now);\n"
+        "          }\n"
+        "        } else if (mini) {\n"
+        "          const nextPx = clamp(startX + dxTotal, cachedA, cachedB) - 32;\n"
+        "          ent.px = nextPx; ent.lastX = round(nextPx); ent.y = nextY;\n"
+        "          applyMiniTransform(ent, snapCoord(nextPx, true), snapCoord(nextY, true), '39', ent.rot);\n"
+        "        } else {\n"
+        "          const { minAx, maxAx } = actorBoundsX(cachedA);\n"
+        "          ent.x = clamp(startX + dxTotal, minAx, maxAx); ent.y = nextY;\n"
+        "          applyActorTransform(ent, now);\n"
+        "        }",
+    ).replace(
+        "          const mul = mini ? 0.78 : 0.85;\n"
+        "          startEntityBallistic(ent, ent.vx * mul, ent.vy * mul); moved = false; return;",
+        "          const mul = mini ? 0.78 : 0.85;\n"
+        "          let isFreeOut = false;\n"
+        "          if (freeDrag) {\n"
+        "            if (mini) isFreeOut = entCx(ent) < cachedA || entCx(ent) > cachedB || ent.y < -18 || ent.y > 0;\n"
+        "            else { const { minAx, maxAx } = actorBoundsX(cachedA); isFreeOut = ent.x < minAx || ent.x > maxAx || ent.y < -18 || ent.y > 0; }\n"
+        "          }\n"
+        "          startEntityBallistic(ent, ent.vx * mul, ent.vy * mul, isFreeOut ? { freeReturn: true, noSnap: true } : {});\n"
+        "          syncMascotDragRootAttr(); moved = false; return;",
+    ).replace(
+        "    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth];\n"
+        "    return {\n"
+        "      setState(next = {}) {\n"
+        "        const prev = stVec();\n"
+        "        const { camp: c, streaming: st, streamTier: tr, hasError: er, yieldMode: ym, leapOffsetY: ly, popoverRightWidth: pw, leftReserveWidth: lw, rightReserveWidth: rw, orchestrator: or, reducedMotion: rm, mascot: ms, quadEnabled: qe, miniPileEnabled: mp } = next;",
+        "    const stVec = () => [popoverRightWidth, camp, streaming, streamTier, hasError, yieldMode, leapOffsetY, miniPileEnabled, quadEnabled, orchestrator, reducedMotion, mascotSpec, leftReserveWidth, rightReserveWidth, freeDrag];\n"
+        "    return {\n"
+        "      setState(next = {}) {\n"
+        "        const prev = stVec();\n"
+        "        const { camp: c, streaming: st, streamTier: tr, hasError: er, yieldMode: ym, leapOffsetY: ly, popoverRightWidth: pw, leftReserveWidth: lw, rightReserveWidth: rw, orchestrator: or, reducedMotion: rm, mascot: ms, quadEnabled: qe, miniPileEnabled: mp, freeDrag: fd } = next;\n"
+        "        if (fd !== undefined) freeDrag = !!fd;",
     )
     prefix = """((ctx) => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -266,8 +455,14 @@ def build_mascot_plugin_js(hop_src: str, rig_src: str) -> str:
 html[data-ag-cs-has-crab="1"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]>div.mx-auto.w-full{padding-bottom:76px !important;}
 [data-ag-cs-crab-anchor="composer"]{position:relative !important;overflow:visible !important;}
 [data-ag-cs-crab-anchor="queued"]{position:relative !important;overflow:visible !important;}
+[data-ag-cs-crab-host-wrap="1"]{overflow:visible !important;}
 .ag-cs-crab{position:absolute;right:6px;bottom:100%;z-index:8;width:104px;height:72px;pointer-events:none;user-select:none;transition:opacity .15s ease;}
 .ag-cs-crab.ag-cs-dual-stage,.ag-cs-dual-stage{position:absolute;inset-inline:0;width:auto;bottom:calc(100% - 9px);height:84px;z-index:22;visibility:visible;pointer-events:none;user-select:none;overflow:visible;}
+[data-ag-cs-crab-anchor="queued"] > .ag-cs-dual-stage,
+[data-ag-cs-crab-anchor="composer-outer"] > .ag-cs-dual-stage{bottom:calc(100% - 6px);}
+[data-ag-cs-crab-anchor="composer-outer"]{position:relative !important;overflow:visible !important;}
+.ag-cs-crab[data-ag-mascot-pass="1"],.ag-cs-crab[data-ag-mascot-pass="1"] :is(.ag-v2-mascot-actor,.ag-v2-mini-pile,.ag-v2-mini-crab-canvas,canvas){pointer-events:none !important;cursor:default !important;}
+.ag-cs-crab[data-ag-mascot-pass="1"]{opacity:.9 !important;}
 .ag-cs-dual-stage .ag-v2-mascot-actor{position:absolute;inset:auto auto 0 0;width:96px;height:84px;pointer-events:auto;cursor:grab;touch-action:none;transition:transform .22s cubic-bezier(.22,1,.36,1);outline:0;}
 .ag-cs-dual-stage .ag-v2-mascot-actor:focus,.ag-cs-dual-stage .ag-v2-mascot-actor:focus-visible{outline:none !important;box-shadow:none !important;}
 .ag-cs-dual-stage .ag-v2-mascot-actor::after{content:"";position:absolute;left:50%;bottom:5px;width:44px;height:8px;transform:translateX(-50%);border-radius:999px;background:radial-gradient(50% 50% at 50% 50%,#0000006B,#00000029 58%,#0000);pointer-events:none;z-index:0;}
@@ -304,14 +499,31 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
     } catch (_) {}
     return 'crab';
   }
+  function readMascotDragMode() {
+    try {
+      if (typeof ctx?.getAddonPrefs === 'function') {
+        const p = ctx.getAddonPrefs();
+        if (p && p.mascotDrag === 'window') return 'window';
+      }
+      if (typeof window.__ag_v10_get_addon_prefs === 'function') {
+        const p = window.__ag_v10_get_addon_prefs();
+        if (p && p.mascotDrag === 'window') return 'window';
+      }
+    } catch (_) {}
+    return 'default';
+  }
   function saveMascotMode(nextSpec) {
     if (typeof ctx?.setAddonPrefs === 'function') ctx.setAddonPrefs({ mascot: nextSpec });
     else if (typeof window.__ag_v10_set_addon_prefs === 'function') window.__ag_v10_set_addon_prefs({ mascot: nextSpec });
   }
 
   let currentMode = readMascotMode();
+  let currentDragMode = readMascotDragMode();
   let stageEl = null;
   let anchorCard = null;
+  let anchorKind = 'composer';
+  let anchorHoverEl = null;
+  let anchorWrap = null;
   let rig = null;
   let wasStreaming = false;
   let syncTimer = null;
@@ -341,6 +553,56 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
       if (r && r.width > 80 && r.height > 20) return c;
     }
     return null;
+  }
+
+  function findMascotHost(card) {
+    if (!card || !card.isConnected) return { host: card, kind: 'composer', hoverEl: null, wrapEl: null };
+    const cardRect = card.getBoundingClientRect();
+    if (!cardRect || cardRect.width < 80) return { host: card, kind: 'composer', hoverEl: null, wrapEl: null };
+    const composer = card.closest('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer') || card.parentElement;
+    const composerRect = (composer && composer.getBoundingClientRect) ? composer.getBoundingClientRect() : cardRect;
+    const isValidTray = (el, refTop) => {
+      if (!el || !el.isConnected || el === card || el.nodeType !== 1) return false;
+      if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return false;
+      if (el.classList && (el.classList.contains('surface-composer-card') || el.classList.contains('voice-glow-ring') || el.classList.contains('ag-cs-crab'))) return false;
+      if (el.matches?.('[data-testid="autoscroll-viewport"], [data-testid="conversation-view"]') || el.querySelector?.('[data-testid="autoscroll-viewport"]')) return false;
+      const r = el.getBoundingClientRect();
+      if (!r || r.width < Math.max(120, cardRect.width * 0.45) || r.height < 22 || r.height > 260) return false;
+      const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.01)) return false;
+      if (r.bottom > refTop + 10 || refTop - r.bottom > 22) return false;
+      if (Math.abs(r.left - cardRect.left) > 48) return false;
+      return true;
+    };
+    // 1. Separate queued-messages card placed right above composer wrapper
+    let cur = composer;
+    for (let depth = 0; cur && depth < 3; depth++) {
+      let prev = cur.previousElementSibling;
+      while (prev) {
+        const pr = prev.getBoundingClientRect ? prev.getBoundingClientRect() : null;
+        if (pr && pr.height >= 2) {
+          if (isValidTray(prev, composerRect.top)) {
+            const txt = String(prev.textContent || '');
+            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
+            if (looksLikeQueue) return { host: prev, kind: 'queued', hoverEl: prev, wrapEl: null };
+          }
+          break;
+        }
+        prev = prev.previousElementSibling;
+      }
+      cur = cur.parentElement;
+    }
+    // 2. Internal top tray inside .surface-composer (e.g. 本地电脑/项目/分支栏 or queued tray inside composer)
+    if (composer && composer.children) {
+      for (let i = 0; i < composer.children.length; i++) {
+        const ch = composer.children[i];
+        if (ch === card) break;
+        if (isValidTray(ch, cardRect.top)) {
+          return { host: composer, kind: 'composer-outer', hoverEl: ch, wrapEl: null };
+        }
+      }
+    }
+    return { host: card, kind: 'composer', hoverEl: null, wrapEl: null };
   }
 
   function detectModelState(card) {
@@ -375,6 +637,12 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
       try { anchorCard.removeAttribute('data-ag-cs-crab-anchor'); } catch (_) {}
       anchorCard = null;
     }
+    if (anchorWrap) {
+      try { anchorWrap.removeAttribute('data-ag-cs-crab-host-wrap'); } catch (_) {}
+      anchorWrap = null;
+    }
+    anchorKind = 'composer';
+    anchorHoverEl = null;
     try { document.documentElement.removeAttribute('data-ag-cs-has-crab'); } catch (_) {}
   }
 
@@ -383,6 +651,11 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
     if (currentMode === 'off') { unmountRig(); return; }
     const card = findPrimaryCard();
     if (!card) { unmountRig(); return; }
+    const resolved = findMascotHost(card);
+    const host = resolved.host || card;
+    const nextKind = resolved.kind || 'composer';
+    const nextWrap = resolved.wrapEl || null;
+    anchorHoverEl = resolved.hoverEl || null;
     const info = detectModelState(card);
     if (wasStreaming && !info.streaming && rig && typeof rig.notify === 'function') {
       try { rig.notify('streamDone', { error: false }); } catch (_) {}
@@ -398,13 +671,23 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
       stageEl.setAttribute('data-ag-no-ctx', '1');
       stageEl.setAttribute('data-ag-owned', '1');
     }
-    if (anchorCard !== card || stageEl.parentElement !== card) {
-      if (anchorCard && anchorCard !== card) {
+    if (anchorWrap && anchorWrap !== nextWrap) {
+      try { anchorWrap.removeAttribute('data-ag-cs-crab-host-wrap'); } catch (_) {}
+      anchorWrap = null;
+    }
+    if (nextWrap) {
+      nextWrap.setAttribute('data-ag-cs-crab-host-wrap', '1');
+      anchorWrap = nextWrap;
+    }
+    if (anchorCard !== host || anchorKind !== nextKind || stageEl.parentElement !== host) {
+      if (anchorCard && anchorCard !== host) {
         try { anchorCard.removeAttribute('data-ag-cs-crab-anchor'); } catch (_) {}
       }
-      card.setAttribute('data-ag-cs-crab-anchor', 'composer');
-      card.appendChild(stageEl);
-      anchorCard = card;
+      host.setAttribute('data-ag-cs-crab-anchor', nextKind);
+      host.appendChild(stageEl);
+      anchorCard = host;
+      anchorKind = nextKind;
+      if (!anchorHoverEl) stageEl.removeAttribute('data-ag-mascot-pass');
     }
     document.documentElement.setAttribute('data-ag-cs-has-crab', '1');
     stageEl.toggleAttribute('data-ag-mascot-peek', info.yieldMode === 'peek');
@@ -423,6 +706,7 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
       miniPileEnabled: /minis$|\+m$/.test(currentMode),
       orchestrator: info.isOrch,
       reducedMotion: false,
+      freeDrag: currentDragMode === 'window',
     };
     const rigApi = window.__agDualMascotRig;
     if (!rig && rigApi && typeof rigApi.mountDualMascotStage === 'function') {
@@ -440,10 +724,17 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
   const onPrefsSync = (ev) => {
     try {
       const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      let dirty = false;
       if (p && typeof p.mascot === 'string' && p.mascot !== currentMode) {
         currentMode = p.mascot;
-        syncMascot();
+        dirty = true;
       }
+      const nextDrag = p && p.mascotDrag === 'window' ? 'window' : 'default';
+      if (nextDrag !== currentDragMode) {
+        currentDragMode = nextDrag;
+        dirty = true;
+      }
+      if (dirty) syncMascot();
     } catch (_) {}
   };
   document.addEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
@@ -467,6 +758,19 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
     syncMascot();
   };
   document.addEventListener('contextmenu', onPetContext, true);
+
+  const onPointerMoveQueuedPass = (ev) => {
+    if (!stageEl) return;
+    const targetEl = anchorHoverEl;
+    if (!targetEl || !targetEl.isConnected) {
+      if (stageEl.hasAttribute('data-ag-mascot-pass')) stageEl.removeAttribute('data-ag-mascot-pass');
+      return;
+    }
+    const r = targetEl.getBoundingClientRect();
+    const insideBody = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top + 8 && ev.clientY <= r.bottom;
+    stageEl.toggleAttribute('data-ag-mascot-pass', insideBody);
+  };
+  document.addEventListener('pointermove', onPointerMoveQueuedPass, { passive: true });
 
   function startMascotBoot() {
     if (disposed) return;
@@ -495,6 +799,8 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
     if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
     document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
     document.removeEventListener('contextmenu', onPetContext, true);
+    document.removeEventListener('pointermove', onPointerMoveQueuedPass, true);
+    document.removeEventListener('pointermove', onPointerMoveQueuedPass);
     unmountRig();
     try { window.__agDualMascotRig?.dispose?.(document); } catch (_) {}
     try { document.getElementById(STYLE_ID)?.remove?.(); } catch (_) {}

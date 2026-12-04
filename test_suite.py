@@ -1525,15 +1525,131 @@ assertEq('v1.5.3 Scenario C: ZH toggle keeps Upgrade to AI Ultra EN', upgradeBtn
 assertEq('v1.5.3 Scenario C: ZH toggle keeps Google AI Pro EN', planNameSpanA.textContent, 'Google AI Pro');
 assertEq('v1.5.3 Scenario C: ZH toggle translates Higher limits on AI Ultra', planSubSpanA.textContent, '升级 AI Ultra 获取更高额度');
 
+// --- 4.10b Antigravity 2.38.0 UI Strings + Combined Context Window & Quota Popover ---
+const ctxTitleEl = makeEl('div', 'Context Window');
+const ctxPctNumNode = mkTextNode('42');
+const ctxPctUnitNode = mkTextNode('% used');
+const ctxPctSpan = makeEl('span', null, { children: [ctxPctNumNode, ctxPctUnitNode] });
+const ctxTokUsedNode = mkTextNode('42K');
+const ctxTokOfNode = mkTextNode(' of');
+const ctxTokSpNode = mkTextNode(' ');
+const ctxTokMaxNode = mkTextNode('100K');
+const ctxTokUnitNode = mkTextNode(' tokens');
+const ctxTokSpan = makeEl('span', null, {
+  children: [ctxTokUsedNode, ctxTokOfNode, ctxTokSpNode, ctxTokMaxNode, ctxTokUnitNode]
+});
+const ctxInstrEl = makeEl('span', 'Instructions and tools');
+const ctxConvEl = makeEl('span', 'Conversation');
+const ctxFreeEl = makeEl('span', 'Free');
+const ctxQuotaHdrEl = makeEl('span', 'Usage');
+const ctxQuotaWeeklyEl = makeEl('span', 'Weekly limit');
+const ctxQuotaResetEl = makeEl('span', 'Resets in 6d 6h');
+const ctxBtnInd = makeEl('button', null, { attrs: { 'data-testid': 'context-usage-indicator', 'aria-label': 'Context window 42% full' } });
+const ctxComboDialog = makeEl('div', null, {
+  attrs: { role: 'dialog' },
+  children: [
+    makeEl('div', null, {
+      attrs: { 'data-testid': 'context-usage-panel' },
+      children: [ctxTitleEl, ctxPctSpan, ctxTokSpan, ctxInstrEl, ctxConvEl, ctxFreeEl]
+    }),
+    makeEl('div', null, {
+      attrs: { 'data-testid': 'model-quota-panel' },
+      children: [ctxQuotaHdrEl, ctxQuotaWeeklyEl, ctxQuotaResetEl]
+    })
+  ]
+});
+const v238RunsIn = makeEl('span', 'Runs in');
+const v238SameConv = makeEl('span', 'Same conversation each run');
+const v238NewConv = makeEl('span', 'New conversation each run');
+const v238InSameConv = makeEl('span', 'in the same conversation');
+const v238HideName = makeEl('span', 'Hide name and email');
+const v238Hidden = makeEl('span', 'Hidden');
+const v238HideSnow = makeEl('span', 'Hide snow');
+const v238SendImmDesc = makeEl('span', 'Send after the current tool call.');
+const v238RateCall = makeEl('span', 'Rate call');
+const v238GoodVoice = makeEl('button', null, { attrs: { 'aria-label': 'Good voice call' } });
+const v238ShowMore = makeEl('button', 'Show 200 more (350 remaining)');
+const v238Cookies = makeEl('span', '5 cookies');
+const v238UseReset = makeEl('button', 'Use reset');
+const v238PermPreset = makeEl('span', 'Permission preset');
+const v238MktDisabled = makeEl('span', 'The plugin marketplace is disabled by your organization.');
+const v238EnvSubtitle = makeEl('div', 'Configure global network secrets and environment variables for your cloud environments.');
+const v238EnvNetSec = makeEl('h3', 'Network secrets');
+const v238EnvAddSec = makeEl('button', '+ Add secret');
+const v238EnvSecDesc = makeEl('div', 'Never exposed inside your environment. Injected by the proxy only on requests to allowed hosts.');
+const v238EnvSecEmpty = makeEl('div', 'No global network secrets saved yet.');
+const v238EnvVars = makeEl('h3', 'Environment variables');
+const v238EnvAddVar = makeEl('button', '+ Add variable');
+const v238EnvVarDesc = makeEl('div', 'Available directly inside your environment. Code running in your environment can read these values.');
+const v238EnvVarEmpty = makeEl('div', 'No global environment variables saved yet.');
+const v238EnvKeyLabel = makeEl('label', 'Key');
+const v238EnvModal = makeEl('div', null, { attrs: { 'data-testid': 'credential-modal' }, children: [v238EnvKeyLabel] });
+const v238ApiKeys = makeEl('h3', 'API Keys');
+const v238BankedResets = makeEl('h3', 'Banked Resets');
+const v238Container = makeEl('div', null, {
+  children: [
+    ctxBtnInd, ctxComboDialog, v238RunsIn, v238SameConv, v238NewConv, v238InSameConv,
+    v238HideName, v238Hidden, v238HideSnow, v238SendImmDesc, v238RateCall,
+    v238GoodVoice, v238ShowMore, v238Cookies, v238UseReset, v238PermPreset, v238MktDisabled,
+    v238EnvSubtitle, v238EnvNetSec, v238EnvAddSec, v238EnvSecDesc, v238EnvSecEmpty,
+    v238EnvVars, v238EnvAddVar, v238EnvVarDesc, v238EnvVarEmpty, v238EnvModal,
+    v238ApiKeys, v238BankedResets
+  ]
+});
+bodyEl.appendChild(v238Container);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [v238Container] }]);
+flushMockRafs();
+assertEq('2.38.0 Context indicator aria-label', ctxBtnInd.getAttribute('aria-label'), '上下文窗口已使用 42%');
+assertEq('2.38.0 Context Window title inside shared popover', ctxTitleEl.textContent, '上下文窗口');
+assertEq('2.38.0 Context % used split node', ctxPctSpan.childNodes.map(n => n.nodeValue).join(''), '42% 已用');
+assertEq('2.38.0 Context tokens split nodes', ctxTokSpan.childNodes.map(n => n.nodeValue).join(''), '42K / 100K Token');
+assertEq('2.38.0 Context Instructions and tools', ctxInstrEl.textContent, '指令与工具');
+assertEq('2.38.0 Context Conversation (not 会话与输入快捷键)', ctxConvEl.textContent, '对话内容');
+assertEq('2.38.0 Context Free (context-only)', ctxFreeEl.textContent, '剩余可用');
+assertEq('2.38.0 Shared popover Quota Usage stays EN', ctxQuotaHdrEl.textContent, 'Usage');
+assertEq('2.38.0 Shared popover Quota Weekly limit stays EN', ctxQuotaWeeklyEl.textContent, 'Weekly limit');
+assertEq('2.38.0 Shared popover Quota Resets stays EN', ctxQuotaResetEl.textContent, 'Resets in 6d 6h');
+assertEq('2.38.0 Automations Runs in', v238RunsIn.textContent, '运行于');
+assertEq('2.38.0 Automations Same conversation each run', v238SameConv.textContent, '每次在同一对话中运行');
+assertEq('2.38.0 Automations New conversation each run', v238NewConv.textContent, '每次新建对话运行');
+assertEq('2.38.0 Automations in the same conversation', v238InSameConv.textContent, '在同一对话中');
+assertEq('2.38.0 Settings Hide name and email', v238HideName.textContent, '隐藏姓名和邮箱');
+assertEq('2.38.0 Settings Hidden', v238Hidden.textContent, '已隐藏');
+assertEq('2.38.0 Snow Hide snow', v238HideSnow.textContent, '隐藏雪花');
+assertEq('2.38.0 Queued Send after current tool call', v238SendImmDesc.textContent, '在当前工具调用结束后发送。');
+assertEq('2.38.0 Live Voice Rate call', v238RateCall.textContent, '通话评分');
+assertEq('2.38.0 Live Voice Good voice call aria-label', v238GoodVoice.getAttribute('aria-label'), '通话体验良好');
+assertEq('2.38.0 Review Show 200 more (350 remaining)', v238ShowMore.textContent, '再显示 200 项（剩余 350 项）');
+assertEq('2.38.0 Browser 5 cookies', v238Cookies.textContent, '5 个 Cookie');
+assertEq('2.38.0 Quota Use reset', v238UseReset.textContent, '使用重置额度');
+assertEq('2.38.0 Permissions Permission preset', v238PermPreset.textContent, '权限预设');
+assertEq('2.38.0 Marketplace disabled by org', v238MktDisabled.textContent, '插件市场已被您的组织禁用。');
+assertEq('2.38.0 Environments subtitle', v238EnvSubtitle.textContent, '为您的云端环境配置全局网络密钥和环境变量。');
+assertEq('2.38.0 Environments Network secrets', v238EnvNetSec.textContent, '网络密钥');
+assertEq('2.38.0 Environments + Add secret', v238EnvAddSec.textContent, '+ 添加密钥');
+assertEq('2.38.0 Environments secret desc', v238EnvSecDesc.textContent, '绝不会暴露在您的环境中，仅在向允许的主机发起请求时由代理注入。');
+assertEq('2.38.0 Environments secret empty', v238EnvSecEmpty.textContent, '尚未保存任何全局网络密钥。');
+assertEq('2.38.0 Environments Environment variables', v238EnvVars.textContent, '环境变量');
+assertEq('2.38.0 Environments + Add variable', v238EnvAddVar.textContent, '+ 添加变量');
+assertEq('2.38.0 Environments var desc', v238EnvVarDesc.textContent, '在您的环境中直接可用，环境中运行的代码可以读取这些值。');
+assertEq('2.38.0 Environments var empty', v238EnvVarEmpty.textContent, '尚未保存任何全局环境变量。');
+assertEq('2.38.0 Environments modal Key', v238EnvKeyLabel.textContent, '变量名');
+assertEq('2.38.0 Models API Keys', v238ApiKeys.textContent, 'API 密钥');
+assertEq('2.38.0 Models Banked Resets', v238BankedResets.textContent, '备用重置次数');
+
 // --- 4.11 Native Integrated Addons (Mascot, Effort Slider, Inline Diff, Omni) Settings & Persistence ---
 assertTrue('Native addons APIs exposed', typeof window.__agReadAddonPrefs === 'function' && typeof window.__agSetAddonPrefs === 'function' && typeof window.__agReadInlineDiff === 'function' && typeof window.__agOmniRpc === 'function' && typeof window.__agOpenOmniFile === 'function');
 const defAddons = window.__agReadAddonPrefs();
 assertEq('Default mascot is crab (classic 2 pets)', defAddons.mascot, 'crab');
+assertEq('Default mascotDrag is default', defAddons.mascotDrag, 'default');
+assertEq('Default ambient is off in public build', defAddons.ambient, 'off');
+assertEq('Default ambientLastOn is snow', defAddons.ambientLastOn, 'snow');
+assertEq('Default ambientScope is column', defAddons.ambientScope, 'column');
 assertEq('Default effortSlider is true', defAddons.effortSlider, true);
 assertEq('Default inlineDiff is true', defAddons.inlineDiff, true);
 assertEq('Default omniViewer is true', defAddons.omniViewer, true);
 
-const addonMocks = ['mascot', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
+const addonMocks = ['mascot', 'ambient', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
   const ch = [
     makeEl('span', 'L', { attrs: { 'data-ag-addon-label': '1' } }),
     makeEl('span', 'S', { attrs: { 'data-ag-addon-sub': '1' } }),
@@ -1541,37 +1657,94 @@ const addonMocks = ['mascot', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k
     makeEl('button', 'Off', { attrs: { 'data-ag-addon-val': 'off' } })
   ];
   if (k === 'mascot') ch.push(makeEl('button', 'Custom', { attrs: { 'data-ag-mascot-custom-btn': '1' } }));
+  if (k === 'ambient') {
+    const sel = makeEl('select', null, {
+      attrs: { 'data-ag-ambient-select': '1' },
+      children: ['snow', 'stardust', 'sakura', 'autumn'].map((v) => makeEl('option', v, { value: v }))
+    });
+    sel.options = sel.children;
+    ch.push(sel);
+  }
   const row = makeEl('div', null, { attrs: { 'data-ag-addon-row': k, 'data-ag-enhance-ui': '1' }, children: ch });
   bodyEl.appendChild(row);
   return row;
 });
+const subrowMocks = [
+  makeEl('div', null, {
+    attrs: { 'data-ag-addon-subrow': 'mascotDrag', 'data-ag-enhance-ui': '1' },
+    children: [
+      makeEl('span', 'L', { attrs: { 'data-ag-addon-subrow-label': '1' } }),
+      makeEl('span', 'S', { attrs: { 'data-ag-addon-subrow-sub': '1' } }),
+      makeEl('button', 'D', { attrs: { 'data-ag-subrow-val': 'default' } }),
+      makeEl('button', 'W', { attrs: { 'data-ag-subrow-val': 'window' } })
+    ]
+  }),
+  makeEl('div', null, {
+    attrs: { 'data-ag-addon-subrow': 'ambientScope', 'data-ag-enhance-ui': '1' },
+    children: [
+      makeEl('span', 'L', { attrs: { 'data-ag-addon-subrow-label': '1' } }),
+      makeEl('span', 'S', { attrs: { 'data-ag-addon-subrow-sub': '1' } }),
+      makeEl('button', 'C', { attrs: { 'data-ag-subrow-val': 'column' } }),
+      makeEl('button', 'O', { attrs: { 'data-ag-subrow-val': 'official' } }),
+      makeEl('button', 'F', { attrs: { 'data-ag-subrow-val': 'fullscreen' } })
+    ]
+  })
+];
+subrowMocks.forEach((el) => bodyEl.appendChild(el));
 window.__ag_set_ui_lang_fn('target', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Mascot row label in ZH', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, '桌面像素宠物（Dual Mascot）');
-assertEq('Effort row label in ZH', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
-assertEq('InlineDiff row label in ZH', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
-assertEq('Omni row label in ZH', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
+assertEq('MascotDrag subrow label in ZH', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '宠物可拖动区域');
+assertEq('AmbientScope subrow label in ZH', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '特效飘落范围');
+assertEq('Ambient row label in ZH', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, '桌面氛围特效（Ambient Effects）');
+assertEq('Effort row label in ZH', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
+assertEq('InlineDiff row label in ZH', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
+assertEq('Omni row label in ZH', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
 window.__ag_set_ui_lang_fn('en', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Mascot row label in EN', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, 'Desktop Pixel Pets');
-assertEq('Effort row label in EN', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
-assertEq('InlineDiff row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
-assertEq('Omni row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
+assertEq('MascotDrag subrow label in EN', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Pet Drag Area');
+assertEq('AmbientScope subrow label in EN', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Ambient Effect Area');
+assertEq('Ambient row label in EN', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Ambient Seasonal Effects');
+assertEq('Effort row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
+assertEq('InlineDiff row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
+assertEq('Omni row label in EN', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
 window.__ag_set_ui_lang_fn('target', false);
 
-window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', effortSlider: false, inlineDiff: false, omniViewer: false });
+window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', mascotDrag: 'window', ambient: 'sakura', ambientScope: 'official', effortSlider: false, inlineDiff: false, omniViewer: false });
 const savedAddonRaw = __memDiskStorage['ag.patch.addons'];
-assertTrue('Addon prefs persisted to Electron IPC disk storage', !!savedAddonRaw && JSON.parse(savedAddonRaw).mascot === 'r:k1,c1+m' && JSON.parse(savedAddonRaw).effortSlider === false);
+assertTrue('Addon prefs persisted to Electron IPC disk storage', !!savedAddonRaw && JSON.parse(savedAddonRaw).mascot === 'r:k1,c1+m' && JSON.parse(savedAddonRaw).mascotDrag === 'window' && JSON.parse(savedAddonRaw).ambient === 'sakura' && JSON.parse(savedAddonRaw).ambientScope === 'official' && JSON.parse(savedAddonRaw).effortSlider === false);
 
 // Simulated restart wipes localStorage and verifies ag.patch.addons restores from Electron IPC disk storage
 for (const k of Object.keys(localStorage)) delete localStorage[k];
 __runV10BootAgain();
 const restoredAddons = window.__agReadAddonPrefs();
 assertEq('Simulated restart restored mascot custom roster', restoredAddons.mascot, 'r:k1,c1+m');
+assertEq('Simulated restart restored mascotDrag=window', restoredAddons.mascotDrag, 'window');
+assertEq('Simulated restart restored ambient=sakura', restoredAddons.ambient, 'sakura');
+assertEq('Simulated restart restored ambientScope=official', restoredAddons.ambientScope, 'official');
 assertEq('Simulated restart restored effortSlider=false', restoredAddons.effortSlider, false);
 assertEq('Simulated restart restored inlineDiff=false', restoredAddons.inlineDiff, false);
 assertEq('Simulated restart restored omniViewer=false', restoredAddons.omniViewer, false);
+
+// Simulate private config defaultAmbient=snow via userConfig hot-update when ambient has never been set
+for (const k of Object.keys(localStorage)) delete localStorage[k];
+delete __memDiskStorage['ag.patch.addons'];
+__runV10BootAgain();
+assertEq('Fresh public boot still has ambient=off', window.__agReadAddonPrefs().ambient, 'off');
+if (typeof __ipcListeners['v10:user-config:updated'] === 'function') {
+  __ipcListeners['v10:user-config:updated'](null, { defaultAmbient: 'snow' });
+} else if (typeof __ipcListeners['v10:user-config:updated']?.[0] === 'function') {
+  __ipcListeners['v10:user-config:updated'][0](null, { defaultAmbient: 'snow' });
+}
+assertEq('Private config defaultAmbient=snow activates snow when unset', window.__agReadAddonPrefs().ambient, 'snow');
+if (typeof __ipcListeners['v10:user-config:updated'] === 'function') {
+  __ipcListeners['v10:user-config:updated'](null, { defaultAmbient: 'off' });
+} else if (typeof __ipcListeners['v10:user-config:updated']?.[0] === 'function') {
+  __ipcListeners['v10:user-config:updated'][0](null, { defaultAmbient: 'off' });
+}
 addonMocks.forEach((el) => el.remove());
+subrowMocks.forEach((el) => el.remove());
 
 // --- 4.12 In-App Patch Update Window Preferences, UI Sync & IPC Restart Persistence ---
 assertTrue('Patch update prefs APIs exposed', typeof window.__agReadPatchUpdatePrefs === 'function' && typeof window.__agSetPatchUpdatePrefs === 'function');
@@ -2391,6 +2564,8 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
     rig_src = open(os.path.join(repo_root, "upstream_prism", "dual-mascot-rig.js"), "r", encoding="utf-8").read()
     mascot_js = antigravity_patcher.build_mascot_plugin_js(hop_src, rig_src)
     assert "data-ag-theme-mode" in mascot_js and "__ag_v10_addon_prefs_sync" in mascot_js, "build_mascot_plugin_js 缺少主题适配或设置同步"
+    for req_drag in ("let freeDrag = !!options.freeDrag;", "data-ag-free-flight", "bopts.freeReturn", "freeDrag: fd", "findMascotHost"):
+        assert req_drag in mascot_js, f"build_mascot_plugin_js 缺少全屏拖动/回弹锚点: {req_drag}"
 
     effort_src = open(os.path.join(repo_root, "upstream_effort_slider", "client.js"), "r", encoding="utf-8").read()
     effort_js = antigravity_patcher.build_effort_slider_plugin_js(effort_src)

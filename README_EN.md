@@ -2,72 +2,122 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.1)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.10)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0+ on macOS, now licensed under **GNU GPL-3.0**. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project integrates and adapts selected features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch), [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui), [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism), and [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider), along with cleanly rewritten native **Inline Diff Preview** and **Omni Side-Pane Preview** — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
-
----
-
-## 📸 Screenshots
-
-| Desktop Pixel Pets (Default 2 Pets: Cat + Clawd, Theme-Aware) | Smart Enhancements Toggles & Mascot Customizer (`v1.6`) |
-| :---: | :---: |
-| <img src="docs/images/desktop-pets.png" alt="Desktop Pixel Pets" width="440"/> | <img src="docs/images/smart-enhancements-v1.6.jpg" alt="Smart Enhancements Settings" width="400"/> |
-
-| Reasoning Effort Slider · Gemini / Codex Stardust | Reasoning Effort Slider · Claude Pixel Dither |
-| :---: | :---: |
-| <img src="docs/images/effort-slider-gemini.png" alt="Reasoning Effort Slider Gemini Stardust" width="380"/> | <img src="docs/images/effort-slider-claude-dither.png" alt="Reasoning Effort Slider Claude Dither" width="380"/> |
-
-| Appearance Settings & Independent Font Picker | Token Analytics & API Cost Estimator |
-| :---: | :---: |
-| <img src="docs/images/appearance-settings.jpg" alt="Appearance Settings & Font Picker" width="420"/> | <img src="docs/images/token-analytics.jpg" alt="Token Analytics & API Cost Estimator" width="420"/> |
-
-| Model Quota & Reset Countdown | Live Performance Metrics Card |
-| :---: | :---: |
-| <img src="docs/images/quota-popup.png" alt="Model Quota Popup" width="360"/> | <img src="docs/images/metrics-card.png" alt="Live Metrics Card" width="420"/> |
-
-| Next-Prompt Prediction Ghost Bar (Local Engine · Tab Fill Only) |
-| :---: |
-| <img src="docs/images/next-prompt-ghost.jpg" alt="Next-Prompt Prediction Ghost Bar" width="760"/> |
+An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0+ on macOS, licensed under **GNU GPL-3.0**. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project integrates and adapts selected features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch), [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui), [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism), and [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider), along with cleanly rewritten native **Inline Diff Preview**, **Omni Side-Pane Preview**, and **Ambient Seasonal Effects** — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
 
 ---
 
 ## 💻 Requirements
 
 - **OS**: **macOS Desktop only** (Apple Silicon & Intel supported; the installer patches `/Applications/Antigravity.app` and uses native macOS `codesign` and `JavaScriptCore`).
-- **Target App**: Official `/Applications/Antigravity.app` installed.
+- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.38.0`).
 - **Runtime**: Built-in or installed `python3` (pure Python standard library — **no `pip` packages** and no Node.js required).
 
 ---
 
-## ✨ Key Features (v1.6.1)
+## ✨ Key Features & Visual Walkthrough
 
-1. **Zero-CDP Native Main-Process Backend (using Electron's built-in `node:sqlite`)**:
-   - Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js`) with zero external daemon processes or CDP ports:
-     - **Live Metrics Pill (`metrics`)**: Displays `TPS · TTFT · Context Ring · Out` inline with the composer model selector, plus a hover detail card.
-     - **Token Analytics & API Cost Estimator (`tokenAnalytics`, `v1.5`)**: Built-in settings page showing daily usage heatmaps, breakdowns by model/quota pool/session, and cache hit rates; `v1.5` adds a top **API reference cost bar** (one-click USD `$` / CNY `¥` toggle, cache-savings badge, and per-model cost column) covering Gemini 4 (Argon / Carbon / Hydrogen / Neon), Gemini 3.8 Flash, Claude, and GPT public pricing.
-     - **Themed Chinese Context Menu (`contextMenu`)**: Theme-aware context menus for chats, images, links, and file pills, with quick-open actions in Cursor/editors/browser plus seamlessly unified **Omni Side-Pane Preview** and **`@Mention` Insert** actions.
-     - **Native Inline Diff Preview & Omni Side-Pane Preview**: Cleanly rewritten from scratch directly inside the main-process IPC (`v10:inline-diff:read` / `v10:omni:rpc`) and a token-authenticated `127.0.0.1` loopback gateway, adapting to all 5 dark/light themes and `[ EN | 中文 ]`: expand/collapse workspace `git diff` inline under file pills, or preview Markdown/images/code/paths in the native Browser Side Pane (with slide-over drawer fallback) via context menu or **`⌥ Option + Click`**, while strictly blocking `.env`, SSH keys, and sensitive system paths.
-2. **`~/.gemini/antigravity/patch_user/` Hot-Reload Customization, Persistent Quota Bar & Smart Enhancements**:
-   - Automatically initializes `config.json`, `custom.css`, `custom.js`, `i18n.override.json`, and `rehydrate_after_compact.py` with ~1s debounce hot-reload (no `app.asar` repackaging required; automatically migrates legacy `v10_user/` configs).
-   - Built-in **Persistent Model Quota Bar (`quota-bar` + `remote-metrics`)**: Titlebar pill (`#ag-titlebar-quota-pill`) and sidebar widget showing real-time remaining quota per pool, integrated with the **`[ EN | 中文 ]`** toggle and `#ag-ui-widgets` style guard. Since `v1.5.2`, quota is force-refreshed ~1s after each finished turn (reads local data only, zero tokens), and **Settings → Appearance** adds an **Idle Refresh** segmented control (`10s / 20s / 25s / 30s / 60s`, default `30s`, hot-applied and persisted).
-   - **Desktop Pixel Pets (Dual Mascot) + Customizer Modal**: Integrates `RMvdesi/obsidian-prism`'s pixel mascot engine (defaults to classic 2 pets: Cat + Clawd), adapts to all 5 dark/light themes, and lets you customize 0–4 main pets (Cat / Clawd / Codex / Deepy) plus mini crabs via **Settings → Appearance → Smart Enhancements → Customize…** or **`⌥ Option + Right-Click`** on any pet (**`Shift + Right-Click`** quick-cycles presets).
-   - **Original Reasoning Effort Slider (Codex / Claude)**: Integrates the original MIT `LLYSH-HANNARI` slider with dedicated rendering performance fixes (cached animation-frame Fiber snapshots, scoped DOM observation, and removal of expensive per-particle blur shadows).
-   - **Unobtrusive In-App Patch Update Badge & One-Click Self-Updater (`v1.6.1`)**: Silently checks GitHub for newer releases after launch (with rate-limit-resilient `releases.atom` and `version.json` fallbacks). Instead of interrupting with a startup popup, it shows a subtle badge matched to your active theme on the sidebar **Settings** button and pins a highlight row at the top of **Settings → Appearance → Smart Enhancements**; clicking **Update Now…** opens the full release-notes modal with verified download & post-quit reinstall.
-   - **Post-Compaction Context Rehydration Hook (`v1.5`)**: Auto-deploys `rehydrate_after_compact.py` and incrementally registers `ag-post-compact-rehydrate` as a `PreInvocation` hook in `~/.gemini/config/hooks.json`. After long-context compaction (`CHECKPOINT`), it automatically redacts and restores the requirement timeline, recent turns, read/edited files, and `task.md`; toggleable under **Settings → Appearance → Smart Enhancements**.
-   - **Next-Prompt Prediction Ghost Bar (`v1.5`)**: Displays a subtle dashed suggestion bar above an empty composer using a zero-cost local rule engine by default (focused on `task.md` TODOs, single-step offers, and unresolved tool errors, so casual Q&A triggers sparingly); for smart semantic predictions, configure `nextPrompt.geminiApiKey` in `~/.gemini/antigravity/patch_user/config.json` (or `GEMINI_API_KEY`) to enable the official Gemini API. Protected by 8 safety gates (**`Tab`** / **Tab Fill** fills without auto-sending; `Esc` / `×` dismisses). All smart enhancement modules (Desktop Pixel Pets, Reasoning Effort Slider, Inline Diff Preview, Omni Side-Pane Preview, Context Rehydration Hook, Next-Prompt Prediction) have independent live toggles under **Settings → Appearance → Smart Enhancements** persisted across restarts (enabled by default on fresh install; existing user choices preserved on upgrade).
-3. **Independent Font Picker & Native Apple PingFang SC Support**:
-   - Under **Settings → Appearance → Independent Font Pairing**, configure 4 independent font slots (**UI Font** / **Chat Body** / **Input Font** / **Code & Terminal**), 6 **Body Font Sizes** (`Default / 14 / 15 / 16 / 17 / 18`), and a one-click **Reset**.
-   - Supports Apple **PingFang SC** out of the box and automatically scans custom `.ttf/.otf/.ttc` fonts in `~/Library/Fonts/` and `/Library/Fonts/`.
-4. **3,908 Hybrid Static Entries + 438 Bucketed Dynamic Regex Rules**:
-   - High-precision hybrid localization with upstream Swarm workspace, Voice, `/btw`, Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`), built-in skill menus, plus Antigravity `2.36 / 2.37` model selector redesign, upgrade buttons (`Upgrade`, `Upgrade to AI Pro / Ultra / Plus`), Floating Composer live status bar, and voice call summary states.
-5. **Lossless `WeakMap` Bilingual Toggle & 5 Built-in Themes**:
-   - Instant zero-restart **`[ EN | 中文 ]`** switching under **Settings → Appearance**, plus 5 themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) and **Follow System** toggle (defaults to **Native** on fresh install).
-6. **Native Client Fixes & Auto-Update Resilience**:
-   - Includes TanStack Router settings modal deadlock healer, double-zoom shortcut guard, smart ellipsis/apostrophe/punctuation normalization, and 14 native macOS tray/menu localizations.
-   - Built-in macOS "Restart to Update" official-signature bridge with post-update auto-repatch (`v1.5.1` adds a `~/.gemini/antigravity/patch_runtime/` local mirror, rollback on failure, and `autoRepatchOnUpdate` config toggle; `v1.5.3` fixes ASAR 4-byte alignment for Antigravity `2.37.0+`, Floating Composer expanded top-corner UI clipping, and `i18n.override.json` exemption propagation — see [`CHANGELOG.md`](CHANGELOG.md)). If auto-repatch is disabled or you reinstall manually, re-running `install` refreshes `app.asar.bak` and reapplies the patch.
+### 1. Hybrid Localization & Full Antigravity 2.38.0 Coverage
+
+- **4,113 Hybrid Static Entries + 485 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills.
+- **Full Antigravity `2.38.0` (& `2.37.0` gap) Adaptation**: Covers Scheduled Automations run modes (`Same conversation each run` / `New conversation each run`), Account privacy masking (`Hide name and email`) & org names, Browser per-site Cookie management & Chrome import, Enterprise Permissions V2, Environments (`Network secrets` & `Environment variables`), Models (`API Keys`), App permissions, Frost/Snow `Hide snow`, Queued Messages copy updates, Review 200-item `Show more` pagination, Live Voice rating feedback, and Model Selector / quota upgrade prompts.
+- **Native Client Fixes & Auto-Repatch**: Includes TanStack Router settings deadlock healing, double-zoom shortcut guard, 14 native macOS tray/menu localizations, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
+
+---
+
+### 2. Lossless Bilingual Toggle, 5 Built-in Themes & Independent Font Picker
+
+- Under **Settings → Appearance**, switch **`[ EN | 中文 ]`** instantly with zero restart, or choose from 5 built-in themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**) plus **Follow System** (defaults to **Native** on fresh install).
+- **Independent Font Pairing**: Configure 4 independent font slots (**UI Font** / **Chat Body** / **Input Font** / **Code & Terminal**), 6 **Body Font Sizes** (`Default / 14 / 15 / 16 / 17 / 18`), and one-click **Reset**. Supports Apple **PingFang SC** out of the box and auto-scans custom fonts in `~/Library/Fonts/` and `/Library/Fonts/`.
+
+<p align="center">
+  <img src="docs/images/appearance-settings.jpg" alt="Appearance Settings & Independent Font Picker" width="680"/>
+</p>
+
+---
+
+### 3. Smart Enhancements Hub & Unobtrusive In-App Self-Updater
+
+- **Live Module Controls**: Every enhancement module can be toggled independently under **Settings → Appearance → Smart Enhancements** (all enabled on fresh install; existing user choices preserved on upgrade).
+- **Unobtrusive Patch Update Badge (`v1.6.1+`)**: Silently checks GitHub for newer releases after launch (with rate-limit-resilient `releases.atom` and `version.json` fallbacks). Instead of interrupting with a startup popup, it lights up a subtle, 5-theme-adaptive badge on the sidebar **Settings** button and pins a highlight card at the top of **Smart Enhancements**; click **Update Now…** for verified download & post-quit reinstall (or set `modules.patchUpdateCheck: false` in `patch_user/config.json` to hide).
+
+<p align="center">
+  <img src="docs/images/smart-enhancements.jpg" alt="Smart Enhancements Settings & Controls" width="680"/>
+</p>
+
+---
+
+### 4. Desktop Pixel Pets (`Dual Mascot`) + Free Screen Drag & Spring-Back
+
+- Integrates `RMvdesi/obsidian-prism`'s pixel mascot rig (defaults to classic 2 pets: **Cat + Clawd**), adapted to all 5 dark/light themes. Customize `0–4` main pets (**Cat / Clawd / Codex / Deepy**) plus mini crabs via **Settings → Appearance → Smart Enhancements → Customize…** or **`⌥ Option + Right-Click`** (**`Shift + Right-Click`** quick-cycles presets).
+- **Pet Drag Area (`v1.6.10`)**: Toggle between **Default Area** (stays on composer bar) and **Full Screen (Spring Back)** — drag pets anywhere across the window and watch them smoothly bounce back to the composer on release.
+
+| Desktop Pixel Pets (Theme & Composer-Aware) | 3-Pet Close-Up Interaction (Cat / Clawd / Codex) |
+| :---: | :---: |
+| <img src="docs/images/desktop-pets.png" alt="Desktop Pixel Pets" width="430"/> | <img src="docs/images/desktop-pets-closeup.png" alt="Desktop Pixel Pets Close-Up" width="430"/> |
+
+---
+
+### 5. Ambient Seasonal Effects (`ambient`) + 3-Way Effect Area (`v1.6.10`)
+
+- Choose from 4 theme-aware seasonal ambient overlays under **Settings → Appearance → Smart Enhancements → Ambient Seasonal Effects**, complete with interactive pixel-pet footprints and trails:
+  - **❄️ Snow & Frost**: Falling snow, frosted corners, and pixel-pet snow footprints;
+  - **✨ Stardust**: Soft glowing fireflies, aurora top glow, and starlight trails;
+  - **🌸 Sakura**: Drifting cherry blossoms and petal trails;
+  - **🍁 Autumn**: Warm autumn leaves and ember trails.
+- **3-Way Ambient Effect Area (`ambientScope`)**: Switch live between **Chat Bottom (101px)**, **Official Area (tight input bar)**, or **Full Screen**.
+
+<p align="center">
+  <img src="docs/images/ambient-sakura-pets.png" alt="Full-Screen Sakura Ambient Effect with Resting Pixel Pets" width="760"/>
+</p>
+
+---
+
+### 6. Performance-Tuned Reasoning Effort Slider (`Codex` / `Claude`)
+
+- Integrates the original MIT `LLYSH-HANNARI` slider with dedicated Electron rendering optimizations (`requestAnimationFrame` Fiber snapshot caching, scoped DOM observation, removal of expensive per-particle blur shadows, and `contain: layout style`). Right-click the slider to customize animation and ticks.
+
+| Gemini / Codex Stardust | Claude Pixel Dither |
+| :---: | :---: |
+| <img src="docs/images/effort-slider-gemini.png" alt="Reasoning Effort Slider Gemini Stardust" width="400"/> | <img src="docs/images/effort-slider-claude-dither.png" alt="Reasoning Effort Slider Claude Dither" width="400"/> |
+
+---
+
+### 7. Zero-CDP Main-Process Backend (Live Metrics, Quota Bar, Token Analytics & Previews)
+
+Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js` using Electron's built-in `node:sqlite`) with zero external Node.js daemons or CDP ports:
+
+- **Live Metrics Pill & Hover Card (`metrics`)**: Displays `TPS · TTFT · Context Ring · Out` inline with the composer model selector plus a detailed hover card.
+- **Persistent Model Quota Bar (`quota-bar` + `remote-metrics`)**: Titlebar pill (`#ag-titlebar-quota-pill`) and sidebar widget with remaining quota and reset countdown, auto-refreshing ~1s after each completed turn (`0` tokens) and configurable **Idle Refresh** (`10s / 20s / 25s / 30s / 60s`).
+
+| Model Quota & Reset Countdown | Live Performance Metrics Card |
+| :---: | :---: |
+| <img src="docs/images/quota-popup.png" alt="Model Quota Popup" width="380"/> | <img src="docs/images/metrics-card.png" alt="Live Metrics Card" width="440"/> |
+
+- **Token Analytics & API Reference Cost Estimator (`tokenAnalytics`)**: Built-in settings page showing daily heatmaps, per-model / pool / session breakdowns, cache hit rates, and a top **API reference cost bar** (one-click USD `$` / CNY `¥` toggle and cache-savings badge).
+
+<p align="center">
+  <img src="docs/images/token-analytics.jpg" alt="Token Analytics & API Cost Estimator" width="700"/>
+</p>
+
+- **Themed Context Menu, Inline Diff Preview & Omni Side-Pane Preview**:
+  - Theme-aware Chinese context menus for chats, images, links, and file pills (**Preview in Side Pane**, **Insert as `@Mention`**, quick-open in Cursor/editor/browser);
+  - **Inline Diff Preview (`v10:inline-diff:read`)**: Click file change badges (`+N -M`) in chat to expand/collapse workspace `git diff` inline;
+  - **Omni Side-Pane Preview (`v10:omni:rpc`)**: Context menu or **`⌥ Option + Click`** previews Markdown/images/code/paths in the native right side pane (with slide-over drawer fallback) while blocking `.env`, SSH keys, and sensitive system paths.
+
+---
+
+### 8. Post-Compaction Rehydration Hook & Next-Prompt Prediction Ghost Bar
+
+- **Post-Compaction Context Rehydration Hook (`rehydrate_after_compact.py`)**: Automatically registers `ag-post-compact-rehydrate` in `~/.gemini/config/hooks.json` (`PreInvocation`) to redact and restore requirement timelines, recent turns, read/edited files, and `task.md` after long-context compaction (`CHECKPOINT`).
+- **Next-Prompt Prediction Ghost Bar (`nextPrompt`)**: Subtle dashed suggestion bar above an empty composer using a zero-cost local engine by default (or official Gemini API when `nextPrompt.geminiApiKey` / `GEMINI_API_KEY` is configured). Protected by 8 safety gates (**`Tab`** / **Tab Fill** fills without auto-sending; `Esc` / `×` dismisses).
+
+<p align="center">
+  <img src="docs/images/next-prompt-ghost.jpg" alt="Next-Prompt Prediction Ghost Bar" width="760"/>
+</p>
 
 ---
 
@@ -101,11 +151,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.6.1 (future updates can also be applied directly inside the app)
+# Install or upgrade to v1.6.10 (`v1.6.1+` can also be updated directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
-> **Upgrading from an earlier version (e.g. `v1.6` / `v1.5.x` / `v1.4`)**:
+> **Upgrading from an earlier version (e.g. `v1.6.x` / `v1.5.x` / `v1.4`)**:
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -168,8 +218,9 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.6.1)
+├── version.json                  # Version metadata (current v1.6.10)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
+├── docs/images/                  # Sectioned feature screenshots
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
 │   ├── base_dictionary.json      # 3,149 base hybrid entries
 │   └── base_regex.json           # 434 base dynamic regex templates
@@ -179,8 +230,8 @@ python3 test_suite.py
 ├── upstream_effort_slider/       # Upstream original Codex/Claude effort slider (MIT)
 ├── patch_user/                   # Preset theme & quota bar config (optional standalone use)
 ├── assets/                       # Built patch assets
-│   ├── dictionary.json           # 3,908 merged static entries
-│   ├── dynamic_regex.json        # 438 bucketed dynamic regex templates
+│   ├── dictionary.json           # 4,113 merged static entries
+│   ├── dynamic_regex.json        # 485 bucketed dynamic regex templates
 │   ├── theme.css                 # Three-stage theme & component stylesheet
 │   ├── patch_backend.js          # Zero-CDP Electron main-process backend (SQLite, Inline Diff, Omni gateway)
 │   ├── runtime_template.js       # Renderer runtime template
