@@ -1,7 +1,7 @@
 {
-  "version": "1.6",
-  "display": "v1.6",
-  "buildId": "20261204-v1.6",
+  "version": "1.6.1",
+  "display": "v1.6.1",
+  "buildId": "20261204-v1.6.1",
   "step": "0.0.1 / 0.1",
   "rule": "分级递增规则：修复小 bug、局部体验优化或单个小功能增强递增 +0.0.1（如 1.5 -> 1.5.1）；修复重大/批量 bug 或更新大部分新功能时递增 +0.1（第三位归零，如 1.5.x -> 1.6）（原 V1–V9 对应 v0.1–v0.9，V10–V10.5 对应 v1.0–v1.5）",
   "history": [
@@ -58,7 +58,12 @@
     {
       "version": "v1.6",
       "legacy": "V10.6",
-      "summary": "开源协议升级为 GNU GPL-3.0-only（补齐 NOTICE 与 THIRD_PARTY_NOTICES.md 合规署名），并原生集成 4 项智能增强特性：桌面像素宠物（Dual Mascot 默认经典双宠 + 0–4 只自由自定义面板）、性能优化版原版推理等级滑块（Codex 星尘 / Claude 像素抖动）、全新原生重写的对话内联 Diff 预览，以及与中文右键菜单无缝融合的原生 Omni 侧边栏预览（回环鉴权网关 + 敏感路径防护 + Option+Click），全部开关接入外观设置并跨重启持久化保存"
+      "summary": "开源协议升级为 GNU GPL-3.0-only（补齐 NOTICE 与 THIRD_PARTY_NOTICES.md 合规署名），并原生集成 4 项智能增强特性：桌面像素宠物（Dual Mascot 默认经典双宠 + 0–4 只自由自定义面板）、性能优化版原版推理等级滑块（Codex 星尘 / Claude 像素抖动）、全新原生重写的对话内联 Diff 预览，以及与中文右键菜单无缝融合的原生 Omni 侧边栏预览（回环鉴权网关 + 敏感路径防护 + ⌥ Option+Click），全部开关接入外观设置并跨重启持久化保存"
+    },
+    {
+      "version": "v1.6.1",
+      "legacy": "V10.6.1",
+      "summary": "新增公开版客户端内「补丁版本更新检查与一键更新窗口」（启动静默检查 + GitHub Releases API / releases.atom / raw version.json 三重抗限流降级 + 主题自适应弹窗 + 下载/解压/py_compile 校验 + 退出后无感自更新并自动重开），并将 macOS 界面快捷键提示由 Alt+ 统一修正为 ⌥ Option+"
     }
   ]
 }

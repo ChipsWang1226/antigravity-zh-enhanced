@@ -6,6 +6,55 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.1] - 2026-12-04 (`20261204-v1.6.1`)
+
+### ✨ 新增功能与体验优化（Added & Polished）
+
+- **公开版客户端内「补丁版本检测与一键更新窗口」（`v10:patch-update:*` + `#ag-patch-update-modal`）**：
+  - **自动弹窗提醒**：客户端启动约 5–6 秒后后台静默检查新版本（按 6 小时缓存节流，不拖慢启动）；检测到新版本时自动弹出自适应 5 套明暗主题与 `[ EN | 中文 ]` 双语的更新窗口，支持展示更新日志、**「一键下载并更新」**、**「查看 GitHub」**、**「稍后提醒」** 与 **「忽略此版本」**。
+  - **三重抗限流检查链路**：优先请求 GitHub Releases API → 遇到 REST 限流（`403`）时自动降级读取 `releases.atom`（免限流、保留完整版本标签与更新日志）→ 再兜底读取 `raw.githubusercontent.com/.../version.json`；精确比较语义化版本（避免 `v1.6` 与 `v1.6.0` 误报）。
+  - **安全下载与无感重启安装**：仅允许通过 HTTPS 从 `ChipsWang1226/antigravity-zh-enhanced` 官方域下载 ZIP，自动完成文件头/体积上限与 `python3 -m py_compile` 完整性校验；就绪后点击 **「立即重启并完成更新」** 即安全退出并自动重新安装、刷新本地自愈镜像、重签并重新打开 Antigravity（全程保留 `patch_user/` 与 `i18n.override.json`）。
+  - **设置页统一入口**：在「**系统设置 → 外观设置 → 智能增强工具**」新增 **「汉化增强补丁更新」** 一行，可随时手动点击 **「检查更新 / 立即更新…」**，并支持开启/关闭自动检查开关（持久化写入 Electron `ag.patch.updatePrefs`）。
+- **macOS 快捷键提示文案修正**：
+  - 将 Omni 侧边栏预览与桌面宠物自定义弹窗的提示文案由 Windows 风格的 `Alt+` 统一修正为 macOS 原生 **`⌥ Option+`**（`⌥ Option+点击` / `⌥ Option+右键`）。
+
+### ✅ 测试增强（Tests）
+
+- `test_suite.py` 新增 `PATCH_SELF_UPDATER_BACKEND_OK`（语义版本比对、HTTPS 官方域白名单、`releases.atom` XML 解析、`version.json` 兜底）、`PATCH_SELF_UPDATE_SCRIPT_OK`（`/bin/sh -n` 语法校验）及前端 `4.12` 更新开关/弹窗状态同步与模拟跨重启 IPC 持久化回归测试。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.6` / `v1.5.x` 升级至 `v1.6.1`；升级至 `v1.6.1+` 后后续版本可直接在客户端更新窗口一键升级）**：
+  ```bash
+  git pull
+  python3 antigravity_patcher.py install
+  ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效。
+
+### English Summary
+
+- **Added — In-App Patch Update Window & One-Click Self-Updater (`v10:patch-update:*` + `#ag-patch-update-modal`)**:
+  - **Background Check & Auto-Popup**: Silently checks for new GitHub releases ~5–6s after launch (6-hour cache TTL) with a 3-tier rate-limit-resilient pipeline (`api.github.com/releases/latest` → `releases.atom` feed → `raw.githubusercontent.com/.../version.json`) and strict semver comparison (correctly treating `v1.6` and `v1.6.0` as equal).
+  - **Theme-Aware Update Modal**: Displays release notes with **Download & Update**, **GitHub Release**, **Skip Version**, and **Later** controls, adapts cleanly to all 5 dark/light themes and `[ EN | 中文 ]`, and persists preferences (`autoCheck`, `ignoredVersion`) in Electron storage (`ag.patch.updatePrefs`).
+  - **Verified Staging & Post-Quit Install**: Restricts downloads to HTTPS on official `ChipsWang1226/antigravity-zh-enhanced` hosts, verifies ZIP magic bytes, size limit, and `py_compile` integrity before prompting **Restart & Install Now**, then cleanly exits, runs `antigravity_patcher.py install` (preserving `patch_user/`), and reopens Antigravity automatically.
+  - **Settings Entry**: Added **Patch Updates** row under **Settings → Appearance → Smart Enhancements** for manual checking and toggling auto-notifications.
+- **Fixed — macOS Shortcut Labels (`Alt+` → `⌥ Option+`)**: Updated UI shortcut hints across Omni Side-Pane preview and the Desktop Pets customizer to match macOS keyboards (`⌥ Option+Click`, `⌥ Option+Right-Click`).
+- **Tests**: Added `PATCH_SELF_UPDATER_BACKEND_OK`, `PATCH_SELF_UPDATE_SCRIPT_OK`, and Section `4.12` Settings UI + restart persistence tests in `test_suite.py`.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it (starting from `v1.6.1`, future releases can be updated directly from inside the app).
+
+**Full Changelog**: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.0...v1.6.1
+
+---
+
 ## [v1.6] - 2026-12-04 (`20261204-v1.6`)
 
 ### 📜 开源协议升级与合规署名（License Upgrade to GPL-3.0）

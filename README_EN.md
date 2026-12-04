@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.1)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -42,19 +42,20 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ---
 
-## ✨ Key Features (v1.6)
+## ✨ Key Features (v1.6.1)
 
 1. **Zero-CDP Native Main-Process Backend (using Electron's built-in `node:sqlite`)**:
    - Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js`) with zero external daemon processes or CDP ports:
      - **Live Metrics Pill (`metrics`)**: Displays `TPS · TTFT · Context Ring · Out` inline with the composer model selector, plus a hover detail card.
      - **Token Analytics & API Cost Estimator (`tokenAnalytics`, `v1.5`)**: Built-in settings page showing daily usage heatmaps, breakdowns by model/quota pool/session, and cache hit rates; `v1.5` adds a top **API reference cost bar** (one-click USD `$` / CNY `¥` toggle, cache-savings badge, and per-model cost column) covering Gemini 4 (Argon / Carbon / Hydrogen / Neon), Gemini 3.8 Flash, Claude, and GPT public pricing.
      - **Themed Chinese Context Menu (`contextMenu`)**: Theme-aware context menus for chats, images, links, and file pills, with quick-open actions in Cursor/editors/browser plus seamlessly unified **Omni Side-Pane Preview** and **`@Mention` Insert** actions.
-     - **Native Inline Diff Preview & Omni Side-Pane Preview**: Cleanly rewritten from scratch directly inside the main-process IPC (`v10:inline-diff:read` / `v10:omni:rpc`) and a token-authenticated `127.0.0.1` loopback gateway, adapting to all 5 dark/light themes and `[ EN | 中文 ]`: expand/collapse workspace `git diff` inline under file pills, or preview Markdown/images/code/paths in the native Browser Side Pane (with slide-over drawer fallback) via context menu or **`Option + Click`**, while strictly blocking `.env`, SSH keys, and sensitive system paths.
+     - **Native Inline Diff Preview & Omni Side-Pane Preview**: Cleanly rewritten from scratch directly inside the main-process IPC (`v10:inline-diff:read` / `v10:omni:rpc`) and a token-authenticated `127.0.0.1` loopback gateway, adapting to all 5 dark/light themes and `[ EN | 中文 ]`: expand/collapse workspace `git diff` inline under file pills, or preview Markdown/images/code/paths in the native Browser Side Pane (with slide-over drawer fallback) via context menu or **`⌥ Option + Click`**, while strictly blocking `.env`, SSH keys, and sensitive system paths.
 2. **`~/.gemini/antigravity/patch_user/` Hot-Reload Customization, Persistent Quota Bar & Smart Enhancements**:
    - Automatically initializes `config.json`, `custom.css`, `custom.js`, `i18n.override.json`, and `rehydrate_after_compact.py` with ~1s debounce hot-reload (no `app.asar` repackaging required; automatically migrates legacy `v10_user/` configs).
    - Built-in **Persistent Model Quota Bar (`quota-bar` + `remote-metrics`)**: Titlebar pill (`#ag-titlebar-quota-pill`) and sidebar widget showing real-time remaining quota per pool, integrated with the **`[ EN | 中文 ]`** toggle and `#ag-ui-widgets` style guard. Since `v1.5.2`, quota is force-refreshed ~1s after each finished turn (reads local data only, zero tokens), and **Settings → Appearance** adds an **Idle Refresh** segmented control (`10s / 20s / 25s / 30s / 60s`, default `30s`, hot-applied and persisted).
-   - **Desktop Pixel Pets (Dual Mascot) + Customizer Modal**: Integrates `RMvdesi/obsidian-prism`'s pixel mascot engine (defaults to classic 2 pets: Cat + Clawd), adapts to all 5 dark/light themes, and lets you customize 0–4 main pets (Cat / Clawd / Codex / Deepy) plus mini crabs via **Settings → Appearance → Smart Enhancements → Customize…** or **`Option + Right-Click`** on any pet (**`Shift + Right-Click`** quick-cycles presets).
+   - **Desktop Pixel Pets (Dual Mascot) + Customizer Modal**: Integrates `RMvdesi/obsidian-prism`'s pixel mascot engine (defaults to classic 2 pets: Cat + Clawd), adapts to all 5 dark/light themes, and lets you customize 0–4 main pets (Cat / Clawd / Codex / Deepy) plus mini crabs via **Settings → Appearance → Smart Enhancements → Customize…** or **`⌥ Option + Right-Click`** on any pet (**`Shift + Right-Click`** quick-cycles presets).
    - **Original Reasoning Effort Slider (Codex / Claude)**: Integrates the original MIT `LLYSH-HANNARI` slider with dedicated rendering performance fixes (cached animation-frame Fiber snapshots, scoped DOM observation, and removal of expensive per-particle blur shadows).
+   - **In-App Patch Update Window & One-Click Self-Updater (`v1.6.1`)**: Silently checks GitHub for newer patch releases after launch (with rate-limit-resilient `releases.atom` and `version.json` fallbacks), pops up a theme-aware update modal (`Download & Update`, `GitHub Release`, `Skip Version`, `Later`), verifies archive & Python patcher integrity, and safely reinstalls & reopens Antigravity on restart; also controllable anytime under **Settings → Appearance → Smart Enhancements → Patch Updates**.
    - **Post-Compaction Context Rehydration Hook (`v1.5`)**: Auto-deploys `rehydrate_after_compact.py` and incrementally registers `ag-post-compact-rehydrate` as a `PreInvocation` hook in `~/.gemini/config/hooks.json`. After long-context compaction (`CHECKPOINT`), it automatically redacts and restores the requirement timeline, recent turns, read/edited files, and `task.md`; toggleable under **Settings → Appearance → Smart Enhancements**.
    - **Next-Prompt Prediction Ghost Bar (`v1.5`)**: Displays a subtle dashed suggestion bar above an empty composer using a zero-cost local rule engine by default (focused on `task.md` TODOs, single-step offers, and unresolved tool errors, so casual Q&A triggers sparingly); for smart semantic predictions, configure `nextPrompt.geminiApiKey` in `~/.gemini/antigravity/patch_user/config.json` (or `GEMINI_API_KEY`) to enable the official Gemini API. Protected by 8 safety gates (**`Tab`** / **Tab Fill** fills without auto-sending; `Esc` / `×` dismisses). All smart enhancement modules (Desktop Pixel Pets, Reasoning Effort Slider, Inline Diff Preview, Omni Side-Pane Preview, Context Rehydration Hook, Next-Prompt Prediction) have independent live toggles under **Settings → Appearance → Smart Enhancements** persisted across restarts (enabled by default on fresh install; existing user choices preserved on upgrade).
 3. **Independent Font Picker & Native Apple PingFang SC Support**:
@@ -100,11 +101,11 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.6 (in-app updates can also auto-repatch)
+# Install or upgrade to v1.6.1 (future updates can also be applied directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
-> **Upgrading from an earlier version (e.g. `v1.5.3` / `v1.5.2` / `v1.4`)**:
+> **Upgrading from an earlier version (e.g. `v1.6` / `v1.5.x` / `v1.4`)**:
 > ```bash
 > git pull && python3 antigravity_patcher.py install
 > ```
@@ -167,7 +168,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.6)
+├── version.json                  # Version metadata (current v1.6.1)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
 │   ├── base_dictionary.json      # 3,149 base hybrid entries

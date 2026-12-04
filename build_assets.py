@@ -2027,13 +2027,295 @@ function initPatchBackend() {
     }
   });
 
+  let stagedPatchUpdate = null;
+  let restartingForPatchUpdate = false;
   if (app && typeof app.once === 'function') {
     app.once('will-quit', () => {
       if (agOmniServer) {
         try { void agOmniServer.stop(); } catch {}
         agOmniServer = null;
       }
+      if (stagedPatchUpdate && !restartingForPatchUpdate && stagedPatchUpdate.stageDir) {
+        try { fs.rmSync(stagedPatchUpdate.stageDir, { recursive: true, force: true }); } catch {}
+        stagedPatchUpdate = null;
+      }
     });
+  }
+
+  // 公开版应用内补丁更新检查与一键升级 IPC (v10:patch-update:*)
+  let lastStagedUpdate = null;
+  let lastPatchCheckResult = null;
+  let inFlightPatchCheckPromise = null;
+  let inFlightPatchStagePromise = null;
+
+  async function runPatchUpdateCheck(opts = {}) {
+    const force = Boolean(opts && opts.force);
+    if (!force && inFlightPatchCheckPromise) return inFlightPatchCheckPromise;
+    const task = (async () => {
+      const now = Date.now();
+      const curVer = resolveCurrentPatchVersion();
+      if (!force && lastPatchCheckResult && lastPatchCheckResult.checkedAt && now - lastPatchCheckResult.checkedAt < PATCH_UPDATE_CHECK_TTL_MS && lastPatchCheckResult.currentBuildId === BASE_VERSION) {
+        return Object.assign({}, lastPatchCheckResult, { cached: true });
+      }
+      if (!force) {
+        const diskCached = readJsonSafe(PATCH_UPDATE_CHECK_CACHE, null);
+        if (diskCached && diskCached.result && diskCached.result.currentBuildId === BASE_VERSION && now - Number(diskCached.checkedAt || 0) < PATCH_UPDATE_CHECK_TTL_MS) {
+          lastPatchCheckResult = Object.assign({}, diskCached.result, { checkedAt: Number(diskCached.checkedAt) });
+          return Object.assign({}, lastPatchCheckResult, { cached: true });
+        }
+      }
+
+      let relObj = null;
+      let verObj = null;
+      let fetchErr = '';
+      try {
+        relObj = await fetchJsonWithTimeout(PATCH_RELEASES_API, 6000);
+      } catch (e) {
+        fetchErr = String((e && e.message) || e || 'github_api_error');
+      }
+      if (!relObj || !relObj.tag_name) {
+        try {
+          const atomXml = await fetchTextWithTimeout(PATCH_RELEASES_ATOM, 7000);
+          const parsedAtom = parseGithubReleaseAtom(atomXml);
+          if (parsedAtom && parsedAtom.tag_name) relObj = parsedAtom;
+        } catch (eAtom) {
+          if (!fetchErr) fetchErr = String((eAtom && eAtom.message) || eAtom || 'github_atom_error');
+        }
+      }
+      if (!relObj || !relObj.tag_name) {
+        try {
+          verObj = await fetchJsonWithTimeout(PATCH_RAW_VERSION_URL, 7000);
+        } catch (e2) {
+          if (!fetchErr) fetchErr = String((e2 && e2.message) || e2 || 'raw_version_error');
+        }
+      }
+      if ((!relObj || !relObj.tag_name) && (!verObj || !verObj.version)) {
+        return {
+          ok: false,
+          hasUpdate: false,
+          currentVersion: curVer,
+          currentDisplay: '__PATCH_DISPLAY__',
+          currentBuildId: BASE_VERSION,
+          releasePageUrl: PATCH_RELEASES_PAGE,
+          error: fetchErr || 'network_error',
+        };
+      }
+
+      const normalized = normalizePatchReleaseInfo(relObj, verObj, curVer, BASE_VERSION);
+      const out = Object.assign({ ok: true, checkedAt: now, cached: false }, normalized);
+      lastPatchCheckResult = out;
+      try {
+        fs.mkdirSync(CACHE_DIR, { recursive: true });
+        fs.writeFileSync(PATCH_UPDATE_CHECK_CACHE, JSON.stringify({ checkedAt: now, result: out }, null, 2), 'utf8');
+      } catch {}
+      return out;
+    })().finally(() => {
+      if (!force) inFlightPatchCheckPromise = null;
+    });
+    if (!force) inFlightPatchCheckPromise = task;
+    return task;
+  }
+
+  function emitPatchStageProgress(wc, payload) {
+    try {
+      if (wc && !wc.isDestroyed()) {
+        wc.send('v10:patch-update:progress', payload);
+      }
+    } catch {}
+  }
+
+  async function stagePatchUpdateFromGitHub(req, senderWc) {
+    if (inFlightPatchStagePromise) return inFlightPatchStagePromise;
+    inFlightPatchStagePromise = (async () => {
+      if (process.platform !== 'darwin') {
+        return { ok: false, error: 'macOS only' };
+      }
+      const targetAppPath = resolveRunningMacAppPath(process.execPath);
+      if (!targetAppPath) {
+        return { ok: false, error: '无法定位 Antigravity.app 安装路径' };
+      }
+      if (!fs.existsSync(path.join(targetAppPath, 'Contents', 'Resources', 'app.asar.bak'))) {
+        return { ok: false, error: '未检测到官方原版备份 app.asar.bak，请先在终端重新执行一次 install' };
+      }
+      try {
+        fs.accessSync(path.join(targetAppPath, 'Contents', 'Resources'), fs.constants.W_OK);
+      } catch (permErr) {
+        return { ok: false, error: `缺少应用目录写入权限: ${permErr?.message || permErr}` };
+      }
+
+      const checkInfo = req && req.latestTag ? req : await runPatchUpdateCheck({ force: true });
+      const tag = normalizePatchTag(req?.latestTag || checkInfo?.latestTag || req?.latestVersion || checkInfo?.latestVersion);
+      if (!tag) {
+        return { ok: false, error: '未获取到有效的更新版本标签' };
+      }
+
+      const candidates = extractTagArchiveCandidates(tag, req?.downloadUrl || checkInfo?.downloadUrl || '');
+      if (!candidates.length) {
+        return { ok: false, error: '更新包下载地址不在安全白名单内' };
+      }
+
+      fs.mkdirSync(CACHE_DIR, { recursive: true });
+      if (stagedPatchUpdate && stagedPatchUpdate.stageDir && fs.existsSync(stagedPatchUpdate.stageDir)) {
+        try { fs.rmSync(stagedPatchUpdate.stageDir, { recursive: true, force: true }); } catch {}
+      }
+      const stageDir = fs.mkdtempSync(path.join(CACHE_DIR, 'patch-update-stage-'));
+      try { fs.chmodSync(stageDir, 0o700); } catch {}
+      const zipPath = path.join(stageDir, 'patch_update.zip');
+      const extractDir = path.join(stageDir, 'extracted');
+      fs.mkdirSync(extractDir, { recursive: true });
+
+      try {
+        emitPatchStageProgress(senderWc, { phase: 'downloading', pct: 20, tag });
+        let zipBuf = null;
+        let lastDlErr = '';
+        for (const candUrl of candidates) {
+          try {
+            zipBuf = await downloadVerifiedZipBuffer(candUrl, 45000);
+            if (zipBuf) break;
+          } catch (dlErr) {
+            lastDlErr = String((dlErr && dlErr.message) || dlErr || 'download_failed');
+          }
+        }
+        if (!zipBuf) {
+          throw new Error(lastDlErr || '更新包下载失败，请检查网络连接或前往 GitHub 手动下载');
+        }
+        fs.writeFileSync(zipPath, zipBuf);
+
+        emitPatchStageProgress(senderWc, { phase: 'extracting', pct: 60, tag });
+        await execFileAsync('/usr/bin/ditto', ['-x', '-k', zipPath, extractDir], { timeout: 60000 });
+
+        emitPatchStageProgress(senderWc, { phase: 'verifying', pct: 85, tag });
+        const repoRoot = findExtractedPatchRepoRoot(extractDir);
+        if (!repoRoot) {
+          throw new Error('更新包结构不完整（缺少 antigravity_patcher.py 或核心 assets）');
+        }
+        const verData = readJsonSafe(path.join(repoRoot, 'version.json'), {});
+        const pythonBin = resolvePatchPython3Binary();
+        await execFileAsync(pythonBin, ['-B', '-m', 'py_compile', path.join(repoRoot, 'antigravity_patcher.py')], {
+          timeout: 15000,
+          env: { PATH: '/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUTF8: '1' }
+        });
+
+        const scriptPath = path.join(stageDir, 'self_update.sh');
+        fs.writeFileSync(scriptPath, buildPatchSelfUpdateShellScript(), { encoding: 'utf8', mode: 0o700 });
+        stagedPatchUpdate = {
+          stageDir,
+          repoRoot,
+          targetAppPath,
+          scriptPath,
+          pythonBin,
+          latestTag: tag,
+          latestVersion: String(verData.version || req?.latestVersion || tag).replace(/^v/i, ''),
+          createdAt: Date.now()
+        };
+        lastStagedUpdate = stagedPatchUpdate;
+        emitPatchStageProgress(senderWc, { phase: 'ready', pct: 100, tag });
+        return {
+          ok: true,
+          ready: true,
+          latestTag: stagedPatchUpdate.latestTag,
+          latestVersion: stagedPatchUpdate.latestVersion,
+          targetAppPath
+        };
+      } catch (err) {
+        try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch {}
+        stagedPatchUpdate = null;
+        return {
+          ok: false,
+          error: String((err && err.message) || err || '更新准备失败')
+        };
+      }
+    })().finally(() => {
+      inFlightPatchStagePromise = null;
+    });
+    return inFlightPatchStagePromise;
+  }
+
+  ipcMain.handle('v10:patch-update:check', async (_event, rawPayload) => {
+    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      return await runPatchUpdateCheck(req && typeof req === 'object' ? req : {});
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'check_error') };
+    }
+  });
+
+  ipcMain.handle('v10:patch-update:stage', async (event, rawPayload) => {
+    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      return await stagePatchUpdateFromGitHub(req && typeof req === 'object' ? req : {}, event?.sender);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'stage_error') };
+    }
+  });
+
+  ipcMain.handle('v10:patch-update:apply-restart', async () => {
+    if (!stagedPatchUpdate || !fs.existsSync(stagedPatchUpdate.scriptPath) || !fs.existsSync(stagedPatchUpdate.repoRoot)) {
+      return { ok: false, error: 'not_staged' };
+    }
+    try {
+      const s = stagedPatchUpdate;
+      const child = spawn(
+        '/bin/sh',
+        [s.scriptPath, String(process.pid), s.targetAppPath, s.repoRoot, s.stageDir, PATCH_SELF_UPDATE_LOG, s.pythonBin],
+        {
+          detached: true,
+          stdio: 'ignore',
+          env: {
+            PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
+            HOME: os.homedir(),
+            LANG: 'en_US.UTF-8',
+            LC_ALL: 'en_US.UTF-8',
+            PYTHONUTF8: '1'
+          }
+        }
+      );
+      child.unref();
+      restartingForPatchUpdate = true;
+      setTimeout(() => {
+        try { app.quit(); } catch {}
+      }, 150);
+      return { ok: true, restarting: true };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'apply_error') };
+    }
+  });
+
+  ipcMain.handle('v10:patch-update:open-url', async (_event, rawPayload) => {
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      const urlStr = String(req?.url || PATCH_RELEASES_PAGE).trim();
+      if (!isAllowedPatchDownloadUrl(urlStr)) {
+        return { ok: false, error: 'blocked_url' };
+      }
+      if (shell && typeof shell.openExternal === 'function') {
+        await shell.openExternal(urlStr);
+      } else if (process.platform === 'darwin') {
+        const c = spawn('open', [urlStr], { detached: true, stdio: 'ignore' });
+        c.unref();
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'open_url_error') };
+    }
+  });
+
+  // 应用启动 5 秒后后台静默检查一次新版本（遵循 6 小时节流与 autoCheckPatchUpdates 配置）
+  if (activeConfig.enabled && activeConfig.autoCheckPatchUpdates !== false && activeConfig.modules?.patchUpdateCheck !== false) {
+    const startupTimer = setTimeout(() => {
+      void runPatchUpdateCheck({ force: false }).then((res) => {
+        if (res && res.ok && res.hasUpdate && webContents && typeof webContents.getAllWebContents === 'function') {
+          for (const wc of webContents.getAllWebContents()) {
+            try {
+              if (!wc.isDestroyed()) wc.send('v10:patch-update:available', res);
+            } catch {}
+          }
+        }
+      }).catch(() => {});
+    }, 5000);
+    if (startupTimer && typeof startupTimer.unref === 'function') startupTimer.unref();
   }
 
   // 加载可选私人扩展后端 (patch_user/backend_addons.cjs)，公开版无此文件时零开销跳过
@@ -2685,6 +2967,14 @@ module.exports = {
     resolveAgLocalPath,
     parseAgUnifiedDiff,
     AgOmniPreviewServer,
+    parsePatchSemver,
+    comparePatchSemver,
+    normalizePatchTag,
+    isAllowedPatchDownloadUrl,
+    extractTagArchiveCandidates,
+    normalizePatchReleaseInfo,
+    parseGithubReleaseAtom,
+    buildPatchSelfUpdateShellScript,
     LOCAL_ENDPOINT,
     USER_DIR,
     CACHE_DIR,
@@ -2696,6 +2986,345 @@ module.exports = {
 };
 """
 
+    patch_updater_slice = r"""
+const PATCH_REPO_OWNER = 'ChipsWang1226';
+const PATCH_REPO_NAME = 'antigravity-zh-enhanced';
+const PATCH_RELEASES_API = `https://api.github.com/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases/latest`;
+const PATCH_RELEASES_ATOM = `https://github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases.atom`;
+const PATCH_RAW_VERSION_URL = `https://raw.githubusercontent.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/main/version.json`;
+const PATCH_RELEASES_PAGE = `https://github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases`;
+const PATCH_UPDATE_CHECK_CACHE = path.join(CACHE_DIR, 'patch-update-check.json');
+const PATCH_SELF_UPDATE_LOG = path.join(CACHE_DIR, 'patch-self-update.log');
+const PATCH_UPDATE_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
+const PATCH_MAX_ARCHIVE_BYTES = 80 * 1024 * 1024;
+
+function parsePatchSemver(raw) {
+  const s = String(raw || '').trim().replace(/^\d{8}-/, '');
+  if (!s) return null;
+  const m = s.match(/v?(\d+)\.(\d+)(?:\.(\d+))?/i);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3] || 0)];
+}
+
+function comparePatchSemver(a, b) {
+  const pa = Array.isArray(a) ? a : parsePatchSemver(a);
+  const pb = Array.isArray(b) ? b : parsePatchSemver(b);
+  if (!pa || !pb) return 0;
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) {
+      return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
+function resolveCurrentPatchVersion() {
+  const disp = '__PATCH_DISPLAY__';
+  if (disp && !disp.startsWith('__PATCH_')) {
+    return disp.replace(/^v/i, '');
+  }
+  const rtVer = readJsonSafe(path.join(RUNTIME_DIR, 'version.json'), null);
+  if (rtVer && typeof rtVer.version === 'string' && rtVer.version) {
+    return rtVer.version.replace(/^v/i, '');
+  }
+  const parsed = parsePatchSemver(BASE_VERSION);
+  return parsed ? `${parsed[0]}.${parsed[1]}.${parsed[2]}` : '1.6';
+}
+
+function normalizePatchTag(rawTag) {
+  const s = String(rawTag || '').trim();
+  if (!s || s.length > 32) return '';
+  if (!/^(?:v)?\d+\.\d+(?:\.\d+)?$/.test(s)) return '';
+  return s.startsWith('v') ? s : `v${s}`;
+}
+
+function isAllowedPatchDownloadUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s || /[\x00-\x1f\x7f\s]/.test(s)) return false;
+  try {
+    let host = '';
+    let pathname = '';
+    if (typeof URL === 'function') {
+      const u = new URL(s);
+      if (u.protocol !== 'https:' || u.username || u.password) return false;
+      host = String(u.hostname || '').toLowerCase();
+      pathname = String(u.pathname || '');
+    } else {
+      const m = s.match(/^https:\/\/([a-z0-9.-]+)(\/[^?#]*)?(?:[?#].*)?$/i);
+      if (!m || s.includes('@')) return false;
+      host = String(m[1] || '').toLowerCase();
+      pathname = String(m[2] || '/');
+    }
+    if (pathname.includes('..')) return false;
+    if (host === 'codeload.github.com') {
+      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/`);
+    }
+    if (host === 'github.com') {
+      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`) || pathname === `/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}`;
+    }
+    if (host === 'api.github.com') {
+      return pathname.startsWith(`/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`);
+    }
+    if (host === 'objects.githubusercontent.com' || host === 'release-assets.githubusercontent.com') {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function extractTagArchiveCandidates(rawTag, explicitDownloadUrl = '') {
+  const out = [];
+  const pushIfAllowed = (u) => {
+    if (u && isAllowedPatchDownloadUrl(u) && !out.includes(u)) out.push(u);
+  };
+  const norm = normalizePatchTag(rawTag);
+  if (norm) {
+    pushIfAllowed(`https://codeload.github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/refs/tags/${encodeURIComponent(norm)}`);
+    const ver = norm.replace(/^v/i, '');
+    if (ver.split('.').length === 2) {
+      pushIfAllowed(`https://codeload.github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/refs/tags/${encodeURIComponent(`v${ver}.0`)}`);
+    }
+  }
+  if (explicitDownloadUrl) pushIfAllowed(explicitDownloadUrl);
+  return out;
+}
+
+function normalizePatchReleaseInfo(releaseObj, versionJsonObj, currentVerStr, currentBuildStr) {
+  const curVer = String(currentVerStr || '1.6').replace(/^v/i, '');
+  let latestTag = '';
+  let latestDisplay = '';
+  let latestVersion = '';
+  let notes = '';
+  let publishedAt = '';
+  let releaseUrl = PATCH_RELEASES_PAGE;
+  let downloadUrl = '';
+  let source = '';
+
+  if (releaseObj && typeof releaseObj === 'object' && releaseObj.tag_name) {
+    latestTag = String(releaseObj.tag_name || '').trim();
+    latestVersion = latestTag.replace(/^v/i, '');
+    latestDisplay = latestTag.startsWith('v') ? latestTag : `v${latestTag}`;
+    notes = String(releaseObj.body || '').trim().slice(0, 6000);
+    publishedAt = String(releaseObj.published_at || releaseObj.created_at || '');
+    if (isAllowedPatchDownloadUrl(releaseObj.html_url)) releaseUrl = String(releaseObj.html_url);
+    const cands = extractTagArchiveCandidates(latestTag, releaseObj.zipball_url || '');
+    downloadUrl = cands[0] || '';
+    source = 'github-release';
+  } else if (versionJsonObj && typeof versionJsonObj === 'object' && versionJsonObj.version) {
+    const rawVer = String(versionJsonObj.version || '').trim().replace(/^v/i, '');
+    const parts = rawVer.split('.');
+    latestVersion = rawVer;
+    latestTag = parts.length === 2 ? `v${rawVer}.0` : `v${rawVer}`;
+    latestDisplay = String(versionJsonObj.display || latestTag);
+    const hist = Array.isArray(versionJsonObj.history) ? versionJsonObj.history : [];
+    const lastHist = hist.length ? hist[hist.length - 1] : null;
+    notes = String((lastHist && lastHist.summary) || '').trim();
+    releaseUrl = `${PATCH_RELEASES_PAGE}/tag/${encodeURIComponent(latestTag)}`;
+    const cands = extractTagArchiveCandidates(latestTag, '');
+    downloadUrl = cands[0] || '';
+    source = 'raw-version-json';
+  }
+
+  const hasUpdate = Boolean(latestVersion && comparePatchSemver(latestVersion, curVer) > 0);
+  return {
+    hasUpdate,
+    currentVersion: curVer,
+    currentDisplay: curVer.startsWith('v') ? curVer : `v${curVer}`,
+    currentBuildId: String(currentBuildStr || BASE_VERSION),
+    latestTag,
+    latestVersion,
+    latestDisplay,
+    publishedAt,
+    notes,
+    releasePageUrl: releaseUrl,
+    downloadUrl,
+    source
+  };
+}
+
+function resolvePatchPython3Binary() {
+  const candidates = ['/usr/bin/python3', '/opt/homebrew/bin/python3', '/usr/local/bin/python3'];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {}
+  }
+  return '/usr/bin/python3';
+}
+
+function buildPatchSelfUpdateShellScript() {
+  return (
+    [
+      '#!/bin/sh',
+      'PID="$1"',
+      'TARGET="$2"',
+      'REPO_DIR="$3"',
+      'STAGE_DIR="$4"',
+      'LOG_FILE="$5"',
+      'PYTHON_BIN="$6"',
+      'if [ -z "$LOG_FILE" ]; then LOG_FILE="/dev/null"; fi',
+      'if [ -z "$PYTHON_BIN" ]; then PYTHON_BIN="/usr/bin/python3"; fi',
+      '',
+      'i=0',
+      'while [ "$i" -lt 60 ]; do',
+      '  if ! kill -0 "$PID" 2>/dev/null; then',
+      '    break',
+      '  fi',
+      '  sleep 0.5',
+      '  i=$((i + 1))',
+      'done',
+      '',
+      '{',
+      '  echo "[$(date \'+%Y-%m-%d %H:%M:%S\')] Patch self-update starting..."',
+      '  echo "TARGET=$TARGET REPO_DIR=$REPO_DIR"',
+      '  if [ -d "$TARGET" ] && [ -f "$REPO_DIR/antigravity_patcher.py" ]; then',
+      '    PYTHONUTF8=1 "$PYTHON_BIN" -B "$REPO_DIR/antigravity_patcher.py" install --app-path "$TARGET"',
+      '    echo "Install exit=$?"',
+      '  else',
+      '    echo "Missing TARGET or antigravity_patcher.py"',
+      '  fi',
+      '} >"$LOG_FILE" 2>&1 || true',
+      '',
+      'rm -rf "$STAGE_DIR" 2>/dev/null || true',
+      'open -n "$TARGET" || open "$TARGET"',
+      'exit 0'
+    ].join('\n') + '\n'
+  );
+}
+
+async function fetchJsonWithTimeout(urlStr, timeoutMs = 8000) {
+  const resp = await fetch(urlStr, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/vnd.github+json, application/json',
+      'User-Agent': `${PATCH_REPO_NAME}/__PATCH_DISPLAY__`
+    },
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  return await resp.json();
+}
+
+async function fetchTextWithTimeout(urlStr, timeoutMs = 8000) {
+  const resp = await fetch(urlStr, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/atom+xml, application/xml, text/plain, */*',
+      'User-Agent': `${PATCH_REPO_NAME}/__PATCH_DISPLAY__`
+    },
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  return await resp.text();
+}
+
+function decodeBasicXmlEntities(s) {
+  return String(s || '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function parseGithubReleaseAtom(xmlText) {
+  const src = String(xmlText || '');
+  const entryMatch = src.match(/<entry>([\s\S]*?)<\/entry>/i);
+  if (!entryMatch) return null;
+  const entry = entryMatch[1];
+  const linkMatch = entry.match(/<link[^>]*href="([^"]*\/releases\/tag\/([^"/]+))"[^>]*>/i);
+  const idMatch = entry.match(/<id>[^<]*\/([^/<]+)<\/id>/i);
+  const tagName = decodeBasicXmlEntities((linkMatch && linkMatch[2]) || (idMatch && idMatch[1]) || '').trim();
+  if (!tagName) return null;
+  const updatedMatch = entry.match(/<updated>([^<]+)<\/updated>/i);
+  const titleMatch = entry.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const contentMatch = entry.match(/<content[^>]*>([\s\S]*?)<\/content>/i);
+  let body = '';
+  if (contentMatch) {
+    body = decodeBasicXmlEntities(contentMatch[1])
+      .replace(/<\/(?:h[1-6]|p|div|li|tr)>/gi, '\n')
+      .replace(/<li[^>]*>/gi, '• ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+  const titleText = titleMatch ? decodeBasicXmlEntities(titleMatch[1]).replace(/<[^>]+>/g, '').trim() : '';
+  return {
+    tag_name: tagName,
+    name: titleText,
+    published_at: updatedMatch ? String(updatedMatch[1]).trim() : '',
+    html_url: linkMatch && linkMatch[1] ? linkMatch[1] : `${PATCH_RELEASES_PAGE}/tag/${encodeURIComponent(tagName)}`,
+    body: body || titleText,
+    source: 'github-atom'
+  };
+}
+
+async function downloadVerifiedZipBuffer(urlStr, timeoutMs = 45000) {
+  if (!isAllowedPatchDownloadUrl(urlStr)) {
+    throw new Error('blocked_download_host');
+  }
+  const resp = await fetch(urlStr, {
+    method: 'GET',
+    redirect: 'follow',
+    headers: {
+      'User-Agent': `${PATCH_REPO_NAME}/__PATCH_DISPLAY__`
+    },
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  if (resp.url && !isAllowedPatchDownloadUrl(resp.url)) {
+    throw new Error('blocked_redirect_host');
+  }
+  const lenHdr = Number(resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('content-length') || 0 : 0);
+  if (lenHdr > PATCH_MAX_ARCHIVE_BYTES) {
+    throw new Error('archive_too_large');
+  }
+  const ab = await resp.arrayBuffer();
+  const buf = Buffer.from(ab);
+  if (buf.length < 1024 || buf.length > PATCH_MAX_ARCHIVE_BYTES) {
+    throw new Error('invalid_archive_size');
+  }
+  if (buf[0] !== 0x50 || buf[1] !== 0x4b) {
+    throw new Error('invalid_zip_magic');
+  }
+  return buf;
+}
+
+function findExtractedPatchRepoRoot(extractDir) {
+  const isValidRoot = (dir) => {
+    try {
+      return (
+        fs.existsSync(path.join(dir, 'antigravity_patcher.py')) &&
+        fs.existsSync(path.join(dir, 'version.json')) &&
+        fs.existsSync(path.join(dir, 'assets', 'patch_backend.js')) &&
+        fs.existsSync(path.join(dir, 'assets', 'runtime_template.js'))
+      );
+    } catch {
+      return false;
+    }
+  };
+  if (isValidRoot(extractDir)) return extractDir;
+  try {
+    const entries = fs.readdirSync(extractDir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isDirectory()) continue;
+      const cand = path.join(extractDir, ent.name);
+      if (isValidRoot(cand)) return cand;
+    }
+  } catch {}
+  return '';
+}
+"""
+
     backend_js = "\n".join([
         backend_header,
         helpers_slice,
@@ -2704,6 +3333,7 @@ module.exports = {
         metrics_and_ta_slice,
         cm_helpers_slice,
         backend_footer,
+        patch_updater_slice,
         native_addons_slice,
     ])
     backend_js = backend_js.replace("__PATCH_DISPLAY__", PATCH_DISPLAY).replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
@@ -3027,7 +3657,8 @@ def build_runtime_template() -> int:
     uiLang: { ls: 'ag-patch-ui-lang', ipc: 'ag.patch.uiLang', legacyIpc: 'ag.v10.uiLang', legacyLs: 'ag-v10-ui-lang' },
     fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' },
     nextPrompt: { ls: 'ag-patch-next-prompt', ipc: 'ag.patch.nextPromptEnabled' },
-    addons: { ls: 'ag-patch-addons-v1', ipc: 'ag.patch.addons' }
+    addons: { ls: 'ag-patch-addons-v1', ipc: 'ag.patch.addons' },
+    patchUpdate: { ls: 'ag-patch-update-prefs-v1', ipc: 'ag.patch.updatePrefs' }
   };
   function v10ReadStorage(lsKey) {
     try {
@@ -3150,6 +3781,43 @@ def build_runtime_template() -> int:
       }
     }
     v10DispatchCustomEvent('__ag_v10_addon_prefs_sync', serialized);
+    if (typeof window.__ag_sync_font_rows_fn === 'function') {
+      try { window.__ag_sync_font_rows_fn(); } catch (e) {}
+    }
+    return next;
+  };
+  const V10_PATCH_UPDATE_PREFS_DEFAULT = Object.freeze({
+    autoCheck: true,
+    ignoredVersion: ''
+  });
+  function v10NormalizePatchUpdatePrefs(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    return {
+      autoCheck: src.autoCheck !== false,
+      ignoredVersion: typeof src.ignoredVersion === 'string' ? src.ignoredVersion.trim().slice(0, 48) : ''
+    };
+  }
+  window.__agReadPatchUpdatePrefs = () => {
+    try {
+      const raw = v10ReadStorage(V10_STORAGE_KEYS.patchUpdate.ls);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return v10NormalizePatchUpdatePrefs(parsed);
+      }
+    } catch (e) {}
+    return v10NormalizePatchUpdatePrefs(null);
+  };
+  window.__agSetPatchUpdatePrefs = (patch, persist = true) => {
+    const cur = window.__agReadPatchUpdatePrefs();
+    const next = v10NormalizePatchUpdatePrefs(Object.assign({}, cur, patch || {}));
+    const serialized = JSON.stringify(next);
+    if (persist) {
+      v10WriteStorage(V10_STORAGE_KEYS.patchUpdate.ls, serialized);
+      if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+        Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.patchUpdate.ipc]: serialized })).catch(() => {});
+      }
+    }
+    v10DispatchCustomEvent('__ag_v10_patch_update_prefs_sync', serialized);
     if (typeof window.__ag_sync_font_rows_fn === 'function') {
       try { window.__ag_sync_font_rows_fn(); } catch (e) {}
     }
@@ -3998,7 +4666,12 @@ def build_runtime_template() -> int:
             diffLabel: 'Inline Diff Preview',
             diffSub: 'Click file change badges (+N -M) in chat to expand unified diff inline',
             omniLabel: 'Omni Side-Pane & Path Preview',
-            omniSub: 'Preview local files & links in right side pane via context menu or Alt+Click',
+            omniSub: 'Preview local files & links in right side pane via context menu or ⌥ Option+Click',
+            updateLabel: 'Patch Updates',
+            updateSubOk: `Installed __PATCH_DISPLAY__ · Auto-notify on GitHub releases`,
+            updateSubFound: (ver) => `New version ${ver} available (installed __PATCH_DISPLAY__)`,
+            updateCheckBtn: 'Check Updates',
+            updateOpenBtn: 'Update Now…',
             onText: 'On',
             offText: 'Off'
           }
@@ -4016,7 +4689,12 @@ def build_runtime_template() -> int:
             diffLabel: '对话内联 Diff 预览',
             diffSub: '点击对话里的文件变更徽章（+N -M）原地展开红绿代码对比',
             omniLabel: 'Omni 侧边栏与路径预览',
-            omniSub: '右键文件/链接或 Alt+点击文件胶囊在右侧边栏直接预览',
+            omniSub: '右键文件/链接或 ⌥ Option+点击文件胶囊在右侧边栏直接预览',
+            updateLabel: '汉化增强补丁更新',
+            updateSubOk: `当前已安装 __PATCH_DISPLAY__ · 自动接收 GitHub 新版本提醒`,
+            updateSubFound: (ver) => `发现新版本 ${ver}（当前 __PATCH_DISPLAY__）`,
+            updateCheckBtn: '检查更新',
+            updateOpenBtn: '立即更新…',
             onText: '开启',
             offText: '关闭'
           };
@@ -4024,7 +4702,7 @@ def build_runtime_template() -> int:
 
     function summarizeMascotSpec(spec, en) {
       const s = String(spec || 'crab').trim();
-      if (s === 'off') return en ? 'Hidden (Alt+RightClick pet to customize)' : '已关闭（可点击右侧按钮自定义）';
+      if (s === 'off') return en ? 'Hidden (⌥ Option+Right-Click pet to customize)' : '已关闭（可点击右侧按钮自定义）';
       const names = [];
       let minis = /minis$|\+m$/.test(s);
       if (s === 'crab' || s === 'dual' || s === 'minis') {
@@ -4183,6 +4861,34 @@ def build_runtime_template() -> int:
           const b = btns[j];
           const bv = b.getAttribute('data-ag-addon-val') === 'on';
           const act = info.on === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const wantTxt = bv ? enhStr.onText : enhStr.offText;
+          if (b.textContent !== wantTxt) b.textContent = wantTxt;
+        }
+      }
+      const updPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
+      const lastUpdInfo = window.__ag_v10_last_patch_update || null;
+      const updHasNew = Boolean(lastUpdInfo && lastUpdInfo.ok && lastUpdInfo.hasUpdate && lastUpdInfo.latestDisplay);
+      const updRows = document.querySelectorAll('[data-ag-patch-update-row="1"]');
+      for (let i = 0; i < updRows.length; i++) {
+        const ur = updRows[i];
+        const ul = ur.querySelector('[data-ag-patch-update-label="1"]');
+        if (ul && ul.textContent !== enhStr.updateLabel) ul.textContent = enhStr.updateLabel;
+        const us = ur.querySelector('[data-ag-patch-update-sub="1"]');
+        const wantSub = updHasNew ? enhStr.updateSubFound(lastUpdInfo.latestDisplay) : enhStr.updateSubOk;
+        if (us && us.textContent !== wantSub) us.textContent = wantSub;
+        const uBtn = ur.querySelector('[data-ag-patch-update-btn="1"]');
+        const wantBtn = updHasNew ? enhStr.updateOpenBtn : enhStr.updateCheckBtn;
+        if (uBtn) {
+          if (uBtn.textContent !== wantBtn) uBtn.textContent = wantBtn;
+          uBtn.setAttribute('data-active', updHasNew ? 'true' : 'false');
+        }
+        const btns = ur.querySelectorAll('button[data-ag-patch-update-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-patch-update-val') === 'on';
+          const act = (updPrefs.autoCheck !== false) === bv;
           b.setAttribute('data-active', act ? 'true' : 'false');
           b.setAttribute('aria-pressed', act ? 'true' : 'false');
           const wantTxt = bv ? enhStr.onText : enhStr.offText;
@@ -4557,6 +5263,61 @@ def build_runtime_template() -> int:
           aRow.appendChild(aRight);
           appendFontRow(aRow);
         }
+
+        // v1.6.1 Patch Update Check & Auto-Notify Row
+        const uRow = document.createElement('div');
+        uRow.setAttribute('data-ag-patch-update-row', '1');
+        uRow.setAttribute('data-ag-enhance-ui', '1');
+        uRow.setAttribute('data-ag-no-i18n', '1');
+        uRow.className = rowCls;
+        const uLeft = document.createElement('div');
+        uLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const uLbl = document.createElement('span');
+        uLbl.className = 'ag-font-row-label';
+        uLbl.setAttribute('data-ag-patch-update-label', '1');
+        const uSub = document.createElement('span');
+        uSub.className = 'ag-font-section-sub';
+        uSub.setAttribute('data-ag-patch-update-sub', '1');
+        uLeft.appendChild(uLbl);
+        uLeft.appendChild(uSub);
+        const uRight = document.createElement('div');
+        uRight.className = 'shrink-0 flex items-center gap-1.5';
+        const uCheckBtn = document.createElement('button');
+        uCheckBtn.type = 'button';
+        uCheckBtn.className = 'ag-font-reset-btn';
+        uCheckBtn.setAttribute('data-ag-patch-update-btn', '1');
+        uCheckBtn.textContent = enhStr.updateCheckBtn;
+        uCheckBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          v10DispatchCustomEvent('__ag_v10_open_patch_update_modal', JSON.stringify({ manual: true }));
+        });
+        uRight.appendChild(uCheckBtn);
+        const uGroup = document.createElement('div');
+        uGroup.className = 'ag-font-size-group';
+        uGroup.setAttribute('role', 'group');
+        for (const opt of [
+          { val: 'on', bool: true, text: enhStr.onText },
+          { val: 'off', bool: false, text: enhStr.offText }
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-patch-update-val', opt.val);
+          b.textContent = opt.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.__agSetPatchUpdatePrefs === 'function') {
+              window.__agSetPatchUpdatePrefs({ autoCheck: opt.bool }, true);
+            }
+          });
+          uGroup.appendChild(b);
+        }
+        uRight.appendChild(uGroup);
+        uRow.appendChild(uLeft);
+        uRow.appendChild(uRight);
+        appendFontRow(uRow);
 
         syncAppearanceFontRows();
       }
@@ -6345,7 +7106,7 @@ def build_runtime_template() -> int:
         if (!req || typeof req !== 'object') return;
         const ch = String(req.channel || '');
         const reqId = req.id;
-        if (ch !== 'v10:inline-diff:read' && ch !== 'v10:omni:rpc' && !ch.startsWith('v10:addon:')) {
+        if (ch !== 'v10:inline-diff:read' && ch !== 'v10:omni:rpc' && !ch.startsWith('v10:addon:') && !ch.startsWith('v10:patch-update:')) {
           v10DispatchCustomEvent('__ag_v10_addon_res', JSON.stringify({ id: reqId, ok: false, error: 'forbidden-channel' }));
           return;
         }
@@ -6371,16 +7132,39 @@ def build_runtime_template() -> int:
         }
       } catch (e) {}
     };
+    const onPatchUpdatePrefsSetBridge = (ev) => {
+      try {
+        const patch = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+        if (patch && typeof patch === 'object' && typeof window.__agSetPatchUpdatePrefs === 'function') {
+          window.__agSetPatchUpdatePrefs(patch, true);
+        }
+      } catch (e) {}
+    };
+    const onPatchUpdateStatusSyncBridge = (ev) => {
+      try {
+        const info = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+        if (info && typeof info === 'object') {
+          window.__ag_v10_last_patch_update = info;
+          if (typeof window.__ag_sync_font_rows_fn === 'function') {
+            window.__ag_sync_font_rows_fn();
+          }
+        }
+      } catch (e) {}
+    };
     document.addEventListener('__ag_v10_open_token_analytics', onOpenTaBridge);
     document.addEventListener('__ag_v10_remote_metrics_push', onRemoteMetricsBridge);
     document.addEventListener('__ag_v10_addon_req', onAddonReqBridge);
     document.addEventListener('__ag_v10_addon_prefs_set', onAddonPrefsSetBridge);
+    document.addEventListener('__ag_v10_patch_update_prefs_set', onPatchUpdatePrefsSetBridge);
+    document.addEventListener('__ag_v10_patch_update_status', onPatchUpdateStatusSyncBridge);
     window.__ag_cleanup_fns.push(() => {
       try {
         document.removeEventListener('__ag_v10_open_token_analytics', onOpenTaBridge);
         document.removeEventListener('__ag_v10_remote_metrics_push', onRemoteMetricsBridge);
         document.removeEventListener('__ag_v10_addon_req', onAddonReqBridge);
         document.removeEventListener('__ag_v10_addon_prefs_set', onAddonPrefsSetBridge);
+        document.removeEventListener('__ag_v10_patch_update_prefs_set', onPatchUpdatePrefsSetBridge);
+        document.removeEventListener('__ag_v10_patch_update_status', onPatchUpdateStatusSyncBridge);
       } catch (e) {}
     });
   }
@@ -6462,13 +7246,31 @@ def build_runtime_template() -> int:
         }
       } catch (e) {}
     };
+    const onPatchUpdateAvailIpc = (_ev, payload) => {
+      if (payload && typeof payload === 'object') {
+        window.__ag_v10_last_patch_update = payload;
+        if (typeof window.__ag_sync_font_rows_fn === 'function') {
+          try { window.__ag_sync_font_rows_fn(); } catch (e) {}
+        }
+        v10DispatchCustomEvent('__ag_v10_patch_update_available', JSON.stringify(payload));
+      }
+    };
+    const onPatchUpdateProgressIpc = (_ev, payload) => {
+      if (payload && typeof payload === 'object') {
+        v10DispatchCustomEvent('__ag_v10_patch_update_progress', JSON.stringify(payload));
+      }
+    };
     V10_IPC.on('v10:metrics:update', onMetricsUpdateIpc);
     V10_IPC.on('v10:user-config:updated', onUserConfigUpdatedIpc);
+    V10_IPC.on('v10:patch-update:available', onPatchUpdateAvailIpc);
+    V10_IPC.on('v10:patch-update:progress', onPatchUpdateProgressIpc);
     window.__ag_cleanup_fns.push(() => {
       try {
         if (typeof V10_IPC.removeListener === 'function') {
           V10_IPC.removeListener('v10:metrics:update', onMetricsUpdateIpc);
           V10_IPC.removeListener('v10:user-config:updated', onUserConfigUpdatedIpc);
+          V10_IPC.removeListener('v10:patch-update:available', onPatchUpdateAvailIpc);
+          V10_IPC.removeListener('v10:patch-update:progress', onPatchUpdateProgressIpc);
         }
       } catch (e) {}
     });
@@ -6478,7 +7280,8 @@ def build_runtime_template() -> int:
     const runNativeMw = () => {
       const nativeCode = __AG_NATIVE_MW_ENHANCEMENTS__;
       const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
-      const wrappedNative = `(function(initPrefs, codeStr) {
+      const initUpdPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
+      const wrappedNative = `(function(initPrefs, initUpdPrefs, codeStr) {
         try {
           if (typeof window.__ag_native_mw_cleanup === 'function') {
             try { window.__ag_native_mw_cleanup(); } catch (e) {}
@@ -6534,11 +7337,25 @@ def build_runtime_template() -> int:
               document.dispatchEvent(new CustomEvent('__ag_v10_addon_prefs_set', { detail: JSON.stringify(patch || {}) }));
             } catch (e) {}
           };
+          window.__ag_v10_patch_update_prefs_cache = Object.assign({ autoCheck: true, ignoredVersion: '' }, initUpdPrefs || {});
+          window.__ag_v10_get_patch_update_prefs = function () {
+            try {
+              var raw = localStorage.getItem('ag-patch-update-prefs-v1');
+              if (raw) return Object.assign({}, window.__ag_v10_patch_update_prefs_cache, JSON.parse(raw));
+            } catch (e) {}
+            return Object.assign({}, window.__ag_v10_patch_update_prefs_cache);
+          };
+          window.__ag_v10_set_patch_update_prefs = function (patch) {
+            window.__ag_v10_patch_update_prefs_cache = Object.assign({}, window.__ag_v10_get_patch_update_prefs(), patch || {});
+            try {
+              document.dispatchEvent(new CustomEvent('__ag_v10_patch_update_prefs_set', { detail: JSON.stringify(patch || {}) }));
+            } catch (e) {}
+          };
           new Function(codeStr)();
         } catch (err) {
           if (typeof console !== 'undefined' && console.error) console.error('[Antigravity Patch Native MW]', err);
         }
-      }).apply(null, ${JSON.stringify([initPrefs, nativeCode])});`;
+      }).apply(null, ${JSON.stringify([initPrefs, initUpdPrefs, nativeCode])});`;
       if (V10_WEBFRAME && typeof V10_WEBFRAME.executeJavaScript === 'function') {
         try { Promise.resolve(V10_WEBFRAME.executeJavaScript(wrappedNative)).catch(() => {}); return; } catch (e) {}
       }
@@ -6626,6 +7443,23 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
 .ag-mascot-item-name{font-size:12.5px;font-weight:500;}
 .ag-mascot-item-sub{font-size:11px;color:var(--muted-foreground,#94a3b8);}
 .ag-mascot-footer{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
+.ag-update-modal{width:468px;max-width:calc(100vw - 24px);}
+.ag-update-ver-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--foreground,#fff) 3%,transparent);font-size:12px;}
+.ag-update-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:color-mix(in srgb,var(--primary,#2563eb) 16%,transparent);color:var(--foreground,#f8fafc);}
+.ag-update-notes{max-height:210px;overflow:auto;padding:10px 12px;margin-bottom:12px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--background,#0f1115) 65%,transparent);font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--foreground,#e2e8f0);}
+.ag-update-prog-wrap{margin-bottom:12px;}
+.ag-update-prog-bar{height:6px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--foreground,#fff) 10%,transparent);margin-bottom:6px;}
+.ag-update-prog-fill{height:100%;width:0%;border-radius:999px;background:var(--primary,#2563eb);transition:width .24s ease;}
+.ag-update-prog-text{font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
+.ag-update-err{margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(248,81,73,.38);background:rgba(248,81,73,.12);color:#fca5a5;font-size:11.5px;}
+html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-update-err{color:#b91c1c;}
+.ag-update-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.ag-update-actions-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.ag-update-btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,.28));background:transparent;color:inherit;font-size:12px;font-weight:500;cursor:pointer;}
+.ag-update-btn:hover:not(:disabled){background:color-mix(in srgb,var(--foreground,#fff) 8%,transparent);}
+.ag-update-btn:disabled{opacity:.5;cursor:not-allowed;}
+.ag-update-btn-primary{background:var(--primary,#2563eb);border-color:transparent;color:#fff;}
+.ag-update-btn-primary:hover:not(:disabled){filter:brightness(1.08);background:var(--primary,#2563eb);}
 `;
 
   let styleEl = document.getElementById(STYLE_ID);
@@ -7053,7 +7887,7 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
     footer.className = 'ag-mascot-footer';
     const sumEl = document.createElement('span');
     const tipEl = document.createElement('span');
-    tipEl.textContent = en ? 'Tip: Alt+RightClick pet to open' : '提示：Alt+右键宠物也可快速打开';
+    tipEl.textContent = en ? 'Tip: ⌥ Option+Right-Click pet to open' : '提示：⌥ Option+右键宠物也可快速打开';
     footer.appendChild(sumEl); footer.appendChild(tipEl);
     modal.appendChild(footer);
 
@@ -7080,6 +7914,365 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
     closeMascotModal();
   });
   window.__agOpenMascotModal = openMascotModal;
+
+  // ── 4. Native Patch Update Window ─────────────────────────────────────────
+  const UPDATE_MODAL_ID = 'ag-patch-update-modal';
+  function getPatchUpdPrefs() {
+    return typeof window.__ag_v10_get_patch_update_prefs === 'function'
+      ? window.__ag_v10_get_patch_update_prefs()
+      : { autoCheck: true, ignoredVersion: '' };
+  }
+  function setPatchUpdPrefs(p) {
+    if (typeof window.__ag_v10_set_patch_update_prefs === 'function') {
+      window.__ag_v10_set_patch_update_prefs(p);
+    }
+  }
+  function invokePatchUpd(ch, payload, timeoutMs) {
+    return typeof window.__ag_v10_invoke_native === 'function'
+      ? window.__ag_v10_invoke_native(ch, payload, timeoutMs || 15000)
+      : Promise.resolve({ ok: false, error: 'bridge-unavailable' });
+  }
+  function closePatchUpdateModal() { document.getElementById(UPDATE_MODAL_ID)?.remove?.(); }
+  function cleanReleaseNotesText(rawNotes) {
+    const s = String(rawNotes || '').trim();
+    if (!s) return '';
+    return s
+      .replace(/\r\n/g, '\n')
+      .replace(/```[\s\S]*?```/g, (m) => m.replace(/```\w*\n?/g, '').trim())
+      .replace(/^#{1,6}\s*/gm, '')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/`([^`]+)`/g, '$1')
+      .slice(0, 2200);
+  }
+  function formatPubDate(raw) {
+    if (!raw) return '';
+    try {
+      const d = new Date(raw);
+      return Number.isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+    } catch { return ''; }
+  }
+
+  let activeUpdateModalControls = null;
+  function openPatchUpdateModal(initialInfo, opts = {}) {
+    closePatchUpdateModal();
+    const en = isEn();
+    const backdrop = document.createElement('div');
+    backdrop.id = UPDATE_MODAL_ID;
+    backdrop.className = 'ag-mascot-modal-backdrop';
+    backdrop.setAttribute('data-ag-no-i18n', '1');
+    backdrop.setAttribute('data-ag-no-ctx', '1');
+
+    const modal = document.createElement('div');
+    modal.className = 'ag-mascot-modal ag-update-modal';
+    modal.setAttribute('role', 'dialog');
+
+    const hd = document.createElement('div');
+    hd.className = 'ag-mascot-modal-hd';
+    const title = document.createElement('span');
+    title.className = 'ag-mascot-modal-title';
+    title.textContent = en ? 'Antigravity Patch Update' : 'Antigravity 汉化增强补丁更新';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button'; closeBtn.className = 'ag-mascot-modal-close'; closeBtn.textContent = '✕';
+    hd.appendChild(title); hd.appendChild(closeBtn);
+    modal.appendChild(hd);
+
+    const verRow = document.createElement('div');
+    verRow.className = 'ag-update-ver-row';
+    const verLeft = document.createElement('span');
+    const verPill = document.createElement('span');
+    verPill.className = 'ag-update-pill';
+    verRow.appendChild(verLeft); verRow.appendChild(verPill);
+    modal.appendChild(verRow);
+
+    const notesEl = document.createElement('div');
+    notesEl.className = 'ag-update-notes';
+    modal.appendChild(notesEl);
+
+    const progWrap = document.createElement('div');
+    progWrap.className = 'ag-update-prog-wrap';
+    progWrap.style.display = 'none';
+    const progBar = document.createElement('div');
+    progBar.className = 'ag-update-prog-bar';
+    const progFill = document.createElement('div');
+    progFill.className = 'ag-update-prog-fill';
+    progBar.appendChild(progFill);
+    const progText = document.createElement('div');
+    progText.className = 'ag-update-prog-text';
+    progWrap.appendChild(progBar); progWrap.appendChild(progText);
+    modal.appendChild(progWrap);
+
+    const errEl = document.createElement('div');
+    errEl.className = 'ag-update-err';
+    errEl.style.display = 'none';
+    modal.appendChild(errEl);
+
+    const actionsEl = document.createElement('div');
+    actionsEl.className = 'ag-update-actions';
+    const leftActs = document.createElement('div');
+    leftActs.className = 'ag-update-actions-group';
+    const rightActs = document.createElement('div');
+    rightActs.className = 'ag-update-actions-group';
+
+    const skipBtn = document.createElement('button');
+    skipBtn.type = 'button'; skipBtn.className = 'ag-update-btn';
+    skipBtn.textContent = en ? 'Skip Version' : '忽略此版本';
+    const ghBtn = document.createElement('button');
+    ghBtn.type = 'button'; ghBtn.className = 'ag-update-btn';
+    ghBtn.textContent = en ? 'GitHub Release' : '查看 GitHub';
+    leftActs.appendChild(skipBtn); leftActs.appendChild(ghBtn);
+
+    const laterBtn = document.createElement('button');
+    laterBtn.type = 'button'; laterBtn.className = 'ag-update-btn';
+    laterBtn.textContent = en ? 'Close' : '稍后提醒';
+    const mainBtn = document.createElement('button');
+    mainBtn.type = 'button'; mainBtn.className = 'ag-update-btn ag-update-btn-primary';
+    rightActs.appendChild(laterBtn); rightActs.appendChild(mainBtn);
+    actionsEl.appendChild(leftActs); actionsEl.appendChild(rightActs);
+    modal.appendChild(actionsEl);
+
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+
+    let state = {
+      phase: initialInfo ? 'loaded' : 'checking',
+      info: initialInfo || null,
+      pct: 0,
+      error: ''
+    };
+
+    const canDismiss = () => state.phase !== 'downloading' && state.phase !== 'extracting' && state.phase !== 'verifying';
+    const doClose = () => {
+      if (!canDismiss()) return;
+      activeUpdateModalControls = null;
+      closePatchUpdateModal();
+    };
+    closeBtn.onclick = doClose;
+    laterBtn.onclick = doClose;
+    backdrop.onclick = (ev) => { if (ev.target === backdrop) doClose(); };
+
+    ghBtn.onclick = () => {
+      const targetUrl = state.info?.releasePageUrl || 'https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases';
+      void invokePatchUpd('v10:patch-update:open-url', { url: targetUrl }, 5000);
+    };
+
+    skipBtn.onclick = () => {
+      const verToSkip = String(state.info?.latestVersion || state.info?.latestTag || '').trim();
+      if (verToSkip) setPatchUpdPrefs({ ignoredVersion: verToSkip });
+      doClose();
+    };
+
+    function render() {
+      const info = state.info;
+      const busy = !canDismiss();
+      closeBtn.disabled = busy;
+      laterBtn.disabled = busy;
+      laterBtn.textContent = state.phase === 'ready'
+        ? (en ? 'Later' : '稍后手动重启')
+        : (info && !info.hasUpdate ? (en ? 'Close' : '关闭') : (en ? 'Later' : '稍后提醒'));
+
+      if (state.error) {
+        errEl.style.display = 'block';
+        errEl.textContent = state.error;
+      } else {
+        errEl.style.display = 'none';
+      }
+
+      if (state.phase === 'checking') {
+        verLeft.textContent = en ? 'Checking GitHub Releases…' : '正在检查 GitHub 最新版本…';
+        verPill.textContent = '__PATCH_DISPLAY__';
+        notesEl.textContent = en ? 'Fetching latest release notes…' : '正在获取版本信息与更新说明，请稍候…';
+        progWrap.style.display = 'none';
+        skipBtn.style.display = 'none';
+        mainBtn.disabled = true;
+        mainBtn.textContent = en ? 'Checking…' : '检查中…';
+        return;
+      }
+
+      if (!info || !info.ok) {
+        verLeft.textContent = en ? 'Could not reach GitHub Releases' : '检查更新失败（网络或访问受限）';
+        verPill.textContent = '__PATCH_DISPLAY__';
+        notesEl.textContent = en
+          ? 'Please check your internet connection or open the GitHub Releases page directly.'
+          : '无法连接到 GitHub 检查更新，请检查网络或点击左侧「查看 GitHub」手动查看最新版。';
+        progWrap.style.display = 'none';
+        skipBtn.style.display = 'none';
+        mainBtn.disabled = false;
+        mainBtn.textContent = en ? 'Retry' : '重新检查';
+        return;
+      }
+
+      const curDisp = info.currentDisplay || '__PATCH_DISPLAY__';
+      const newDisp = info.latestDisplay || '';
+      const pubDate = formatPubDate(info.publishedAt);
+      if (info.hasUpdate) {
+        verLeft.textContent = (en ? 'New version available' : '发现新版本') + (pubDate ? ` (${pubDate})` : '');
+        verPill.textContent = `${curDisp} → ${newDisp}`;
+        notesEl.textContent = cleanReleaseNotesText(info.notes) || (en ? 'Visit GitHub Release for details.' : '请点击「查看 GitHub」浏览完整更新日志。');
+        skipBtn.style.display = state.phase === 'loaded' ? '' : 'none';
+      } else {
+        verLeft.textContent = en ? 'You are up to date' : '当前已是最新版本';
+        verPill.textContent = curDisp;
+        notesEl.textContent = (newDisp ? (en ? `Latest release on GitHub: ${newDisp}\n\n` : `GitHub 最新发布版本：${newDisp}\n\n`) : '') + (cleanReleaseNotesText(info.notes) || '');
+        skipBtn.style.display = 'none';
+      }
+
+      if (state.phase === 'downloading' || state.phase === 'extracting' || state.phase === 'verifying' || state.phase === 'ready' || state.phase === 'restarting') {
+        progWrap.style.display = 'block';
+        progFill.style.width = `${Math.max(8, Math.min(100, Number(state.pct) || 15))}%`;
+        const phaseLabels = {
+          downloading: en ? 'Downloading release archive from GitHub…' : '正在从 GitHub 下载更新压缩包…',
+          extracting: en ? 'Extracting archive & checking files…' : '正在解压更新包并检查文件结构…',
+          verifying: en ? 'Verifying Python patcher integrity…' : '正在校验更新脚本完整性…',
+          ready: en ? 'Ready! Click Restart & Install to apply the new patch and reopen Antigravity.' : '更新包已就绪！点击「立即重启并完成更新」将自动安装并重新打开客户端。',
+          restarting: en ? 'Closing Antigravity and applying patch…' : '正在退出并自动应用新版本补丁…'
+        };
+        progText.textContent = phaseLabels[state.phase] || '';
+      } else {
+        progWrap.style.display = 'none';
+      }
+
+      if (state.phase === 'ready') {
+        mainBtn.disabled = false;
+        mainBtn.textContent = en ? 'Restart & Install Now' : '立即重启并完成更新';
+      } else if (state.phase === 'restarting') {
+        mainBtn.disabled = true;
+        mainBtn.textContent = en ? 'Restarting…' : '正在重启…';
+      } else if (busy) {
+        mainBtn.disabled = true;
+        mainBtn.textContent = en ? 'Updating…' : '正在更新…';
+      } else if (info.hasUpdate) {
+        mainBtn.disabled = false;
+        mainBtn.textContent = en ? 'Download & Update' : '一键下载并更新';
+      } else {
+        mainBtn.disabled = false;
+        mainBtn.textContent = en ? 'Check Again' : '重新检查';
+      }
+    }
+
+    async function doCheck(forceCheck) {
+      state.phase = 'checking';
+      state.error = '';
+      render();
+      const res = await invokePatchUpd('v10:patch-update:check', { force: Boolean(forceCheck) }, 15000);
+      state.info = res;
+      state.phase = 'loaded';
+      if (res && res.ok) {
+        window.__ag_v10_last_patch_update = res;
+        document.dispatchEvent(new CustomEvent('__ag_v10_patch_update_status', { detail: JSON.stringify(res) }));
+      } else {
+        state.error = String((res && res.error) || 'network_error');
+      }
+      render();
+    }
+
+    mainBtn.onclick = async () => {
+      if (state.phase === 'ready') {
+        state.phase = 'restarting';
+        state.error = '';
+        render();
+        const r = await invokePatchUpd('v10:patch-update:apply-restart', {}, 8000);
+        if (!r || !r.ok) {
+          state.phase = 'ready';
+          state.error = String((r && r.error) || 'Failed to restart');
+          render();
+        }
+        return;
+      }
+      if (!state.info || !state.info.ok || !state.info.hasUpdate) {
+        void doCheck(true);
+        return;
+      }
+      state.phase = 'downloading';
+      state.pct = 15;
+      state.error = '';
+      render();
+      const stRes = await invokePatchUpd('v10:patch-update:stage', {
+        latestTag: state.info.latestTag,
+        latestVersion: state.info.latestVersion,
+        downloadUrl: state.info.downloadUrl
+      }, 65000);
+      if (stRes && stRes.ok && stRes.ready) {
+        state.phase = 'ready';
+        state.pct = 100;
+        render();
+      } else {
+        state.phase = 'loaded';
+        state.pct = 0;
+        state.error = String((stRes && stRes.error) || (en ? 'Download failed' : '下载或校验失败'));
+        render();
+      }
+    };
+
+    activeUpdateModalControls = {
+      onProgress(p) {
+        if (!p || typeof p !== 'object') return;
+        if (p.phase && ['downloading', 'extracting', 'verifying', 'ready'].includes(p.phase)) {
+          state.phase = p.phase;
+        }
+        if (typeof p.pct === 'number') state.pct = p.pct;
+        render();
+      }
+    };
+
+    if (!initialInfo || opts.manual) {
+      void doCheck(Boolean(opts.manual));
+    } else {
+      render();
+    }
+  }
+
+  function handleIncomingPatchUpdate(info, allowAutoOpen) {
+    if (!info || !info.ok) return;
+    window.__ag_v10_last_patch_update = info;
+    document.dispatchEvent(new CustomEvent('__ag_v10_patch_update_status', { detail: JSON.stringify(info) }));
+    if (!allowAutoOpen || !info.hasUpdate) return;
+    const prefs = getPatchUpdPrefs();
+    if (prefs.autoCheck === false) return;
+    if (prefs.ignoredVersion && (prefs.ignoredVersion === info.latestVersion || prefs.ignoredVersion === info.latestTag)) return;
+    if (window.__ag_v10_update_modal_shown_once) return;
+    window.__ag_v10_update_modal_shown_once = true;
+    openPatchUpdateModal(info, { manual: false });
+  }
+
+  const onOpenPatchUpdateModal = (ev) => {
+    let manual = false;
+    try {
+      const d = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      manual = Boolean(d && d.manual);
+    } catch (_) {}
+    openPatchUpdateModal(manual ? null : (window.__ag_v10_last_patch_update || null), { manual });
+  };
+  const onPatchUpdateAvailableEv = (ev) => {
+    try {
+      const d = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      handleIncomingPatchUpdate(d, true);
+    } catch (_) {}
+  };
+  const onPatchUpdateProgressEv = (ev) => {
+    try {
+      const d = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      if (activeUpdateModalControls) activeUpdateModalControls.onProgress(d);
+    } catch (_) {}
+  };
+  document.addEventListener('__ag_v10_open_patch_update_modal', onOpenPatchUpdateModal);
+  document.addEventListener('__ag_v10_patch_update_available', onPatchUpdateAvailableEv);
+  document.addEventListener('__ag_v10_patch_update_progress', onPatchUpdateProgressEv);
+  const patchCheckBootTimer = setTimeout(() => {
+    if (window.__ag_v10_update_modal_shown_once) return;
+    const prefs = getPatchUpdPrefs();
+    if (prefs.autoCheck === false) return;
+    void invokePatchUpd('v10:patch-update:check', { force: false }, 15000).then((res) => {
+      handleIncomingPatchUpdate(res, true);
+    });
+  }, 6000);
+  cleanups.push(() => {
+    clearTimeout(patchCheckBootTimer);
+    document.removeEventListener('__ag_v10_open_patch_update_modal', onOpenPatchUpdateModal);
+    document.removeEventListener('__ag_v10_patch_update_available', onPatchUpdateAvailableEv);
+    document.removeEventListener('__ag_v10_patch_update_progress', onPatchUpdateProgressEv);
+    closePatchUpdateModal();
+  });
+  window.__agOpenPatchUpdateModal = openPatchUpdateModal;
 
   window.__ag_native_mw_cleanup = () => {
     while (cleanups.length) {
@@ -7231,7 +8424,7 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
   }"""
     js = must_replace(js, old_metrics_init, new_metrics_init, "composer-tray-listeners")
 
-    js = js.replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
+    js = js.replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID).replace("__PATCH_DISPLAY__", PATCH_DISPLAY)
 
     with open(dst_path, "w", encoding="utf-8") as f:
         f.write(js)

@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.6 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.6.1 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -30,7 +30,7 @@ const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
 const RUNTIME_DIR = path.join(GEMINI_DIR, 'patch_runtime');
 const RUNTIME_PATCHER_PATH = path.join(RUNTIME_DIR, 'antigravity_patcher.py');
 const AUTO_REPATCH_LOG_PATH = path.join(CACHE_DIR, 'auto-repatch.log');
-const BASE_VERSION = '20261204-v1.6';
+const BASE_VERSION = '20261204-v1.6.1';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -5649,13 +5649,295 @@ function initPatchBackend() {
     }
   });
 
+  let stagedPatchUpdate = null;
+  let restartingForPatchUpdate = false;
   if (app && typeof app.once === 'function') {
     app.once('will-quit', () => {
       if (agOmniServer) {
         try { void agOmniServer.stop(); } catch {}
         agOmniServer = null;
       }
+      if (stagedPatchUpdate && !restartingForPatchUpdate && stagedPatchUpdate.stageDir) {
+        try { fs.rmSync(stagedPatchUpdate.stageDir, { recursive: true, force: true }); } catch {}
+        stagedPatchUpdate = null;
+      }
     });
+  }
+
+  // 公开版应用内补丁更新检查与一键升级 IPC (v10:patch-update:*)
+  let lastStagedUpdate = null;
+  let lastPatchCheckResult = null;
+  let inFlightPatchCheckPromise = null;
+  let inFlightPatchStagePromise = null;
+
+  async function runPatchUpdateCheck(opts = {}) {
+    const force = Boolean(opts && opts.force);
+    if (!force && inFlightPatchCheckPromise) return inFlightPatchCheckPromise;
+    const task = (async () => {
+      const now = Date.now();
+      const curVer = resolveCurrentPatchVersion();
+      if (!force && lastPatchCheckResult && lastPatchCheckResult.checkedAt && now - lastPatchCheckResult.checkedAt < PATCH_UPDATE_CHECK_TTL_MS && lastPatchCheckResult.currentBuildId === BASE_VERSION) {
+        return Object.assign({}, lastPatchCheckResult, { cached: true });
+      }
+      if (!force) {
+        const diskCached = readJsonSafe(PATCH_UPDATE_CHECK_CACHE, null);
+        if (diskCached && diskCached.result && diskCached.result.currentBuildId === BASE_VERSION && now - Number(diskCached.checkedAt || 0) < PATCH_UPDATE_CHECK_TTL_MS) {
+          lastPatchCheckResult = Object.assign({}, diskCached.result, { checkedAt: Number(diskCached.checkedAt) });
+          return Object.assign({}, lastPatchCheckResult, { cached: true });
+        }
+      }
+
+      let relObj = null;
+      let verObj = null;
+      let fetchErr = '';
+      try {
+        relObj = await fetchJsonWithTimeout(PATCH_RELEASES_API, 6000);
+      } catch (e) {
+        fetchErr = String((e && e.message) || e || 'github_api_error');
+      }
+      if (!relObj || !relObj.tag_name) {
+        try {
+          const atomXml = await fetchTextWithTimeout(PATCH_RELEASES_ATOM, 7000);
+          const parsedAtom = parseGithubReleaseAtom(atomXml);
+          if (parsedAtom && parsedAtom.tag_name) relObj = parsedAtom;
+        } catch (eAtom) {
+          if (!fetchErr) fetchErr = String((eAtom && eAtom.message) || eAtom || 'github_atom_error');
+        }
+      }
+      if (!relObj || !relObj.tag_name) {
+        try {
+          verObj = await fetchJsonWithTimeout(PATCH_RAW_VERSION_URL, 7000);
+        } catch (e2) {
+          if (!fetchErr) fetchErr = String((e2 && e2.message) || e2 || 'raw_version_error');
+        }
+      }
+      if ((!relObj || !relObj.tag_name) && (!verObj || !verObj.version)) {
+        return {
+          ok: false,
+          hasUpdate: false,
+          currentVersion: curVer,
+          currentDisplay: 'v1.6.1',
+          currentBuildId: BASE_VERSION,
+          releasePageUrl: PATCH_RELEASES_PAGE,
+          error: fetchErr || 'network_error',
+        };
+      }
+
+      const normalized = normalizePatchReleaseInfo(relObj, verObj, curVer, BASE_VERSION);
+      const out = Object.assign({ ok: true, checkedAt: now, cached: false }, normalized);
+      lastPatchCheckResult = out;
+      try {
+        fs.mkdirSync(CACHE_DIR, { recursive: true });
+        fs.writeFileSync(PATCH_UPDATE_CHECK_CACHE, JSON.stringify({ checkedAt: now, result: out }, null, 2), 'utf8');
+      } catch {}
+      return out;
+    })().finally(() => {
+      if (!force) inFlightPatchCheckPromise = null;
+    });
+    if (!force) inFlightPatchCheckPromise = task;
+    return task;
+  }
+
+  function emitPatchStageProgress(wc, payload) {
+    try {
+      if (wc && !wc.isDestroyed()) {
+        wc.send('v10:patch-update:progress', payload);
+      }
+    } catch {}
+  }
+
+  async function stagePatchUpdateFromGitHub(req, senderWc) {
+    if (inFlightPatchStagePromise) return inFlightPatchStagePromise;
+    inFlightPatchStagePromise = (async () => {
+      if (process.platform !== 'darwin') {
+        return { ok: false, error: 'macOS only' };
+      }
+      const targetAppPath = resolveRunningMacAppPath(process.execPath);
+      if (!targetAppPath) {
+        return { ok: false, error: '无法定位 Antigravity.app 安装路径' };
+      }
+      if (!fs.existsSync(path.join(targetAppPath, 'Contents', 'Resources', 'app.asar.bak'))) {
+        return { ok: false, error: '未检测到官方原版备份 app.asar.bak，请先在终端重新执行一次 install' };
+      }
+      try {
+        fs.accessSync(path.join(targetAppPath, 'Contents', 'Resources'), fs.constants.W_OK);
+      } catch (permErr) {
+        return { ok: false, error: `缺少应用目录写入权限: ${permErr?.message || permErr}` };
+      }
+
+      const checkInfo = req && req.latestTag ? req : await runPatchUpdateCheck({ force: true });
+      const tag = normalizePatchTag(req?.latestTag || checkInfo?.latestTag || req?.latestVersion || checkInfo?.latestVersion);
+      if (!tag) {
+        return { ok: false, error: '未获取到有效的更新版本标签' };
+      }
+
+      const candidates = extractTagArchiveCandidates(tag, req?.downloadUrl || checkInfo?.downloadUrl || '');
+      if (!candidates.length) {
+        return { ok: false, error: '更新包下载地址不在安全白名单内' };
+      }
+
+      fs.mkdirSync(CACHE_DIR, { recursive: true });
+      if (stagedPatchUpdate && stagedPatchUpdate.stageDir && fs.existsSync(stagedPatchUpdate.stageDir)) {
+        try { fs.rmSync(stagedPatchUpdate.stageDir, { recursive: true, force: true }); } catch {}
+      }
+      const stageDir = fs.mkdtempSync(path.join(CACHE_DIR, 'patch-update-stage-'));
+      try { fs.chmodSync(stageDir, 0o700); } catch {}
+      const zipPath = path.join(stageDir, 'patch_update.zip');
+      const extractDir = path.join(stageDir, 'extracted');
+      fs.mkdirSync(extractDir, { recursive: true });
+
+      try {
+        emitPatchStageProgress(senderWc, { phase: 'downloading', pct: 20, tag });
+        let zipBuf = null;
+        let lastDlErr = '';
+        for (const candUrl of candidates) {
+          try {
+            zipBuf = await downloadVerifiedZipBuffer(candUrl, 45000);
+            if (zipBuf) break;
+          } catch (dlErr) {
+            lastDlErr = String((dlErr && dlErr.message) || dlErr || 'download_failed');
+          }
+        }
+        if (!zipBuf) {
+          throw new Error(lastDlErr || '更新包下载失败，请检查网络连接或前往 GitHub 手动下载');
+        }
+        fs.writeFileSync(zipPath, zipBuf);
+
+        emitPatchStageProgress(senderWc, { phase: 'extracting', pct: 60, tag });
+        await execFileAsync('/usr/bin/ditto', ['-x', '-k', zipPath, extractDir], { timeout: 60000 });
+
+        emitPatchStageProgress(senderWc, { phase: 'verifying', pct: 85, tag });
+        const repoRoot = findExtractedPatchRepoRoot(extractDir);
+        if (!repoRoot) {
+          throw new Error('更新包结构不完整（缺少 antigravity_patcher.py 或核心 assets）');
+        }
+        const verData = readJsonSafe(path.join(repoRoot, 'version.json'), {});
+        const pythonBin = resolvePatchPython3Binary();
+        await execFileAsync(pythonBin, ['-B', '-m', 'py_compile', path.join(repoRoot, 'antigravity_patcher.py')], {
+          timeout: 15000,
+          env: { PATH: '/usr/bin:/bin:/usr/sbin:/sbin', PYTHONUTF8: '1' }
+        });
+
+        const scriptPath = path.join(stageDir, 'self_update.sh');
+        fs.writeFileSync(scriptPath, buildPatchSelfUpdateShellScript(), { encoding: 'utf8', mode: 0o700 });
+        stagedPatchUpdate = {
+          stageDir,
+          repoRoot,
+          targetAppPath,
+          scriptPath,
+          pythonBin,
+          latestTag: tag,
+          latestVersion: String(verData.version || req?.latestVersion || tag).replace(/^v/i, ''),
+          createdAt: Date.now()
+        };
+        lastStagedUpdate = stagedPatchUpdate;
+        emitPatchStageProgress(senderWc, { phase: 'ready', pct: 100, tag });
+        return {
+          ok: true,
+          ready: true,
+          latestTag: stagedPatchUpdate.latestTag,
+          latestVersion: stagedPatchUpdate.latestVersion,
+          targetAppPath
+        };
+      } catch (err) {
+        try { fs.rmSync(stageDir, { recursive: true, force: true }); } catch {}
+        stagedPatchUpdate = null;
+        return {
+          ok: false,
+          error: String((err && err.message) || err || '更新准备失败')
+        };
+      }
+    })().finally(() => {
+      inFlightPatchStagePromise = null;
+    });
+    return inFlightPatchStagePromise;
+  }
+
+  ipcMain.handle('v10:patch-update:check', async (_event, rawPayload) => {
+    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      return await runPatchUpdateCheck(req && typeof req === 'object' ? req : {});
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'check_error') };
+    }
+  });
+
+  ipcMain.handle('v10:patch-update:stage', async (event, rawPayload) => {
+    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      return await stagePatchUpdateFromGitHub(req && typeof req === 'object' ? req : {}, event?.sender);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'stage_error') };
+    }
+  });
+
+  ipcMain.handle('v10:patch-update:apply-restart', async () => {
+    if (!stagedPatchUpdate || !fs.existsSync(stagedPatchUpdate.scriptPath) || !fs.existsSync(stagedPatchUpdate.repoRoot)) {
+      return { ok: false, error: 'not_staged' };
+    }
+    try {
+      const s = stagedPatchUpdate;
+      const child = spawn(
+        '/bin/sh',
+        [s.scriptPath, String(process.pid), s.targetAppPath, s.repoRoot, s.stageDir, PATCH_SELF_UPDATE_LOG, s.pythonBin],
+        {
+          detached: true,
+          stdio: 'ignore',
+          env: {
+            PATH: '/usr/bin:/bin:/usr/sbin:/sbin',
+            HOME: os.homedir(),
+            LANG: 'en_US.UTF-8',
+            LC_ALL: 'en_US.UTF-8',
+            PYTHONUTF8: '1'
+          }
+        }
+      );
+      child.unref();
+      restartingForPatchUpdate = true;
+      setTimeout(() => {
+        try { app.quit(); } catch {}
+      }, 150);
+      return { ok: true, restarting: true };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'apply_error') };
+    }
+  });
+
+  ipcMain.handle('v10:patch-update:open-url', async (_event, rawPayload) => {
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      const urlStr = String(req?.url || PATCH_RELEASES_PAGE).trim();
+      if (!isAllowedPatchDownloadUrl(urlStr)) {
+        return { ok: false, error: 'blocked_url' };
+      }
+      if (shell && typeof shell.openExternal === 'function') {
+        await shell.openExternal(urlStr);
+      } else if (process.platform === 'darwin') {
+        const c = spawn('open', [urlStr], { detached: true, stdio: 'ignore' });
+        c.unref();
+      }
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'open_url_error') };
+    }
+  });
+
+  // 应用启动 5 秒后后台静默检查一次新版本（遵循 6 小时节流与 autoCheckPatchUpdates 配置）
+  if (activeConfig.enabled && activeConfig.autoCheckPatchUpdates !== false && activeConfig.modules?.patchUpdateCheck !== false) {
+    const startupTimer = setTimeout(() => {
+      void runPatchUpdateCheck({ force: false }).then((res) => {
+        if (res && res.ok && res.hasUpdate && webContents && typeof webContents.getAllWebContents === 'function') {
+          for (const wc of webContents.getAllWebContents()) {
+            try {
+              if (!wc.isDestroyed()) wc.send('v10:patch-update:available', res);
+            } catch {}
+          }
+        }
+      }).catch(() => {});
+    }, 5000);
+    if (startupTimer && typeof startupTimer.unref === 'function') startupTimer.unref();
   }
 
   // 加载可选私人扩展后端 (patch_user/backend_addons.cjs)，公开版无此文件时零开销跳过
@@ -5711,6 +5993,344 @@ function initPatchBackend() {
     });
     if (watcher && typeof watcher.unref === 'function') watcher.unref();
   } catch {}
+}
+
+
+const PATCH_REPO_OWNER = 'ChipsWang1226';
+const PATCH_REPO_NAME = 'antigravity-zh-enhanced';
+const PATCH_RELEASES_API = `https://api.github.com/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases/latest`;
+const PATCH_RELEASES_ATOM = `https://github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases.atom`;
+const PATCH_RAW_VERSION_URL = `https://raw.githubusercontent.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/main/version.json`;
+const PATCH_RELEASES_PAGE = `https://github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases`;
+const PATCH_UPDATE_CHECK_CACHE = path.join(CACHE_DIR, 'patch-update-check.json');
+const PATCH_SELF_UPDATE_LOG = path.join(CACHE_DIR, 'patch-self-update.log');
+const PATCH_UPDATE_CHECK_TTL_MS = 6 * 60 * 60 * 1000;
+const PATCH_MAX_ARCHIVE_BYTES = 80 * 1024 * 1024;
+
+function parsePatchSemver(raw) {
+  const s = String(raw || '').trim().replace(/^\d{8}-/, '');
+  if (!s) return null;
+  const m = s.match(/v?(\d+)\.(\d+)(?:\.(\d+))?/i);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3] || 0)];
+}
+
+function comparePatchSemver(a, b) {
+  const pa = Array.isArray(a) ? a : parsePatchSemver(a);
+  const pb = Array.isArray(b) ? b : parsePatchSemver(b);
+  if (!pa || !pb) return 0;
+  for (let i = 0; i < 3; i++) {
+    if ((pa[i] || 0) !== (pb[i] || 0)) {
+      return (pa[i] || 0) > (pb[i] || 0) ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
+function resolveCurrentPatchVersion() {
+  const disp = 'v1.6.1';
+  if (disp && !disp.startsWith('__PATCH_')) {
+    return disp.replace(/^v/i, '');
+  }
+  const rtVer = readJsonSafe(path.join(RUNTIME_DIR, 'version.json'), null);
+  if (rtVer && typeof rtVer.version === 'string' && rtVer.version) {
+    return rtVer.version.replace(/^v/i, '');
+  }
+  const parsed = parsePatchSemver(BASE_VERSION);
+  return parsed ? `${parsed[0]}.${parsed[1]}.${parsed[2]}` : '1.6';
+}
+
+function normalizePatchTag(rawTag) {
+  const s = String(rawTag || '').trim();
+  if (!s || s.length > 32) return '';
+  if (!/^(?:v)?\d+\.\d+(?:\.\d+)?$/.test(s)) return '';
+  return s.startsWith('v') ? s : `v${s}`;
+}
+
+function isAllowedPatchDownloadUrl(rawUrl) {
+  const s = String(rawUrl || '').trim();
+  if (!s || /[\x00-\x1f\x7f\s]/.test(s)) return false;
+  try {
+    let host = '';
+    let pathname = '';
+    if (typeof URL === 'function') {
+      const u = new URL(s);
+      if (u.protocol !== 'https:' || u.username || u.password) return false;
+      host = String(u.hostname || '').toLowerCase();
+      pathname = String(u.pathname || '');
+    } else {
+      const m = s.match(/^https:\/\/([a-z0-9.-]+)(\/[^?#]*)?(?:[?#].*)?$/i);
+      if (!m || s.includes('@')) return false;
+      host = String(m[1] || '').toLowerCase();
+      pathname = String(m[2] || '/');
+    }
+    if (pathname.includes('..')) return false;
+    if (host === 'codeload.github.com') {
+      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/`);
+    }
+    if (host === 'github.com') {
+      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`) || pathname === `/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}`;
+    }
+    if (host === 'api.github.com') {
+      return pathname.startsWith(`/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`);
+    }
+    if (host === 'objects.githubusercontent.com' || host === 'release-assets.githubusercontent.com') {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function extractTagArchiveCandidates(rawTag, explicitDownloadUrl = '') {
+  const out = [];
+  const pushIfAllowed = (u) => {
+    if (u && isAllowedPatchDownloadUrl(u) && !out.includes(u)) out.push(u);
+  };
+  const norm = normalizePatchTag(rawTag);
+  if (norm) {
+    pushIfAllowed(`https://codeload.github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/refs/tags/${encodeURIComponent(norm)}`);
+    const ver = norm.replace(/^v/i, '');
+    if (ver.split('.').length === 2) {
+      pushIfAllowed(`https://codeload.github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/refs/tags/${encodeURIComponent(`v${ver}.0`)}`);
+    }
+  }
+  if (explicitDownloadUrl) pushIfAllowed(explicitDownloadUrl);
+  return out;
+}
+
+function normalizePatchReleaseInfo(releaseObj, versionJsonObj, currentVerStr, currentBuildStr) {
+  const curVer = String(currentVerStr || '1.6').replace(/^v/i, '');
+  let latestTag = '';
+  let latestDisplay = '';
+  let latestVersion = '';
+  let notes = '';
+  let publishedAt = '';
+  let releaseUrl = PATCH_RELEASES_PAGE;
+  let downloadUrl = '';
+  let source = '';
+
+  if (releaseObj && typeof releaseObj === 'object' && releaseObj.tag_name) {
+    latestTag = String(releaseObj.tag_name || '').trim();
+    latestVersion = latestTag.replace(/^v/i, '');
+    latestDisplay = latestTag.startsWith('v') ? latestTag : `v${latestTag}`;
+    notes = String(releaseObj.body || '').trim().slice(0, 6000);
+    publishedAt = String(releaseObj.published_at || releaseObj.created_at || '');
+    if (isAllowedPatchDownloadUrl(releaseObj.html_url)) releaseUrl = String(releaseObj.html_url);
+    const cands = extractTagArchiveCandidates(latestTag, releaseObj.zipball_url || '');
+    downloadUrl = cands[0] || '';
+    source = 'github-release';
+  } else if (versionJsonObj && typeof versionJsonObj === 'object' && versionJsonObj.version) {
+    const rawVer = String(versionJsonObj.version || '').trim().replace(/^v/i, '');
+    const parts = rawVer.split('.');
+    latestVersion = rawVer;
+    latestTag = parts.length === 2 ? `v${rawVer}.0` : `v${rawVer}`;
+    latestDisplay = String(versionJsonObj.display || latestTag);
+    const hist = Array.isArray(versionJsonObj.history) ? versionJsonObj.history : [];
+    const lastHist = hist.length ? hist[hist.length - 1] : null;
+    notes = String((lastHist && lastHist.summary) || '').trim();
+    releaseUrl = `${PATCH_RELEASES_PAGE}/tag/${encodeURIComponent(latestTag)}`;
+    const cands = extractTagArchiveCandidates(latestTag, '');
+    downloadUrl = cands[0] || '';
+    source = 'raw-version-json';
+  }
+
+  const hasUpdate = Boolean(latestVersion && comparePatchSemver(latestVersion, curVer) > 0);
+  return {
+    hasUpdate,
+    currentVersion: curVer,
+    currentDisplay: curVer.startsWith('v') ? curVer : `v${curVer}`,
+    currentBuildId: String(currentBuildStr || BASE_VERSION),
+    latestTag,
+    latestVersion,
+    latestDisplay,
+    publishedAt,
+    notes,
+    releasePageUrl: releaseUrl,
+    downloadUrl,
+    source
+  };
+}
+
+function resolvePatchPython3Binary() {
+  const candidates = ['/usr/bin/python3', '/opt/homebrew/bin/python3', '/usr/local/bin/python3'];
+  for (const p of candidates) {
+    try {
+      if (fs.existsSync(p)) return p;
+    } catch {}
+  }
+  return '/usr/bin/python3';
+}
+
+function buildPatchSelfUpdateShellScript() {
+  return (
+    [
+      '#!/bin/sh',
+      'PID="$1"',
+      'TARGET="$2"',
+      'REPO_DIR="$3"',
+      'STAGE_DIR="$4"',
+      'LOG_FILE="$5"',
+      'PYTHON_BIN="$6"',
+      'if [ -z "$LOG_FILE" ]; then LOG_FILE="/dev/null"; fi',
+      'if [ -z "$PYTHON_BIN" ]; then PYTHON_BIN="/usr/bin/python3"; fi',
+      '',
+      'i=0',
+      'while [ "$i" -lt 60 ]; do',
+      '  if ! kill -0 "$PID" 2>/dev/null; then',
+      '    break',
+      '  fi',
+      '  sleep 0.5',
+      '  i=$((i + 1))',
+      'done',
+      '',
+      '{',
+      '  echo "[$(date \'+%Y-%m-%d %H:%M:%S\')] Patch self-update starting..."',
+      '  echo "TARGET=$TARGET REPO_DIR=$REPO_DIR"',
+      '  if [ -d "$TARGET" ] && [ -f "$REPO_DIR/antigravity_patcher.py" ]; then',
+      '    PYTHONUTF8=1 "$PYTHON_BIN" -B "$REPO_DIR/antigravity_patcher.py" install --app-path "$TARGET"',
+      '    echo "Install exit=$?"',
+      '  else',
+      '    echo "Missing TARGET or antigravity_patcher.py"',
+      '  fi',
+      '} >"$LOG_FILE" 2>&1 || true',
+      '',
+      'rm -rf "$STAGE_DIR" 2>/dev/null || true',
+      'open -n "$TARGET" || open "$TARGET"',
+      'exit 0'
+    ].join('\n') + '\n'
+  );
+}
+
+async function fetchJsonWithTimeout(urlStr, timeoutMs = 8000) {
+  const resp = await fetch(urlStr, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/vnd.github+json, application/json',
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.1`
+    },
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  return await resp.json();
+}
+
+async function fetchTextWithTimeout(urlStr, timeoutMs = 8000) {
+  const resp = await fetch(urlStr, {
+    method: 'GET',
+    headers: {
+      Accept: 'application/atom+xml, application/xml, text/plain, */*',
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.1`
+    },
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  return await resp.text();
+}
+
+function decodeBasicXmlEntities(s) {
+  return String(s || '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+function parseGithubReleaseAtom(xmlText) {
+  const src = String(xmlText || '');
+  const entryMatch = src.match(/<entry>([\s\S]*?)<\/entry>/i);
+  if (!entryMatch) return null;
+  const entry = entryMatch[1];
+  const linkMatch = entry.match(/<link[^>]*href="([^"]*\/releases\/tag\/([^"/]+))"[^>]*>/i);
+  const idMatch = entry.match(/<id>[^<]*\/([^/<]+)<\/id>/i);
+  const tagName = decodeBasicXmlEntities((linkMatch && linkMatch[2]) || (idMatch && idMatch[1]) || '').trim();
+  if (!tagName) return null;
+  const updatedMatch = entry.match(/<updated>([^<]+)<\/updated>/i);
+  const titleMatch = entry.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const contentMatch = entry.match(/<content[^>]*>([\s\S]*?)<\/content>/i);
+  let body = '';
+  if (contentMatch) {
+    body = decodeBasicXmlEntities(contentMatch[1])
+      .replace(/<\/(?:h[1-6]|p|div|li|tr)>/gi, '\n')
+      .replace(/<li[^>]*>/gi, '• ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+  const titleText = titleMatch ? decodeBasicXmlEntities(titleMatch[1]).replace(/<[^>]+>/g, '').trim() : '';
+  return {
+    tag_name: tagName,
+    name: titleText,
+    published_at: updatedMatch ? String(updatedMatch[1]).trim() : '',
+    html_url: linkMatch && linkMatch[1] ? linkMatch[1] : `${PATCH_RELEASES_PAGE}/tag/${encodeURIComponent(tagName)}`,
+    body: body || titleText,
+    source: 'github-atom'
+  };
+}
+
+async function downloadVerifiedZipBuffer(urlStr, timeoutMs = 45000) {
+  if (!isAllowedPatchDownloadUrl(urlStr)) {
+    throw new Error('blocked_download_host');
+  }
+  const resp = await fetch(urlStr, {
+    method: 'GET',
+    redirect: 'follow',
+    headers: {
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.1`
+    },
+    signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  if (resp.url && !isAllowedPatchDownloadUrl(resp.url)) {
+    throw new Error('blocked_redirect_host');
+  }
+  const lenHdr = Number(resp.headers && typeof resp.headers.get === 'function' ? resp.headers.get('content-length') || 0 : 0);
+  if (lenHdr > PATCH_MAX_ARCHIVE_BYTES) {
+    throw new Error('archive_too_large');
+  }
+  const ab = await resp.arrayBuffer();
+  const buf = Buffer.from(ab);
+  if (buf.length < 1024 || buf.length > PATCH_MAX_ARCHIVE_BYTES) {
+    throw new Error('invalid_archive_size');
+  }
+  if (buf[0] !== 0x50 || buf[1] !== 0x4b) {
+    throw new Error('invalid_zip_magic');
+  }
+  return buf;
+}
+
+function findExtractedPatchRepoRoot(extractDir) {
+  const isValidRoot = (dir) => {
+    try {
+      return (
+        fs.existsSync(path.join(dir, 'antigravity_patcher.py')) &&
+        fs.existsSync(path.join(dir, 'version.json')) &&
+        fs.existsSync(path.join(dir, 'assets', 'patch_backend.js')) &&
+        fs.existsSync(path.join(dir, 'assets', 'runtime_template.js'))
+      );
+    } catch {
+      return false;
+    }
+  };
+  if (isValidRoot(extractDir)) return extractDir;
+  try {
+    const entries = fs.readdirSync(extractDir, { withFileTypes: true });
+    for (const ent of entries) {
+      if (!ent.isDirectory()) continue;
+      const cand = path.join(extractDir, ent.name);
+      if (isValidRoot(cand)) return cand;
+    }
+  } catch {}
+  return '';
 }
 
 
@@ -6306,6 +6926,14 @@ module.exports = {
     resolveAgLocalPath,
     parseAgUnifiedDiff,
     AgOmniPreviewServer,
+    parsePatchSemver,
+    comparePatchSemver,
+    normalizePatchTag,
+    isAllowedPatchDownloadUrl,
+    extractTagArchiveCandidates,
+    normalizePatchReleaseInfo,
+    parseGithubReleaseAtom,
+    buildPatchSelfUpdateShellScript,
     LOCAL_ENDPOINT,
     USER_DIR,
     CACHE_DIR,

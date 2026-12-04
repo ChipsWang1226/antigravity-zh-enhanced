@@ -1573,6 +1573,53 @@ assertEq('Simulated restart restored inlineDiff=false', restoredAddons.inlineDif
 assertEq('Simulated restart restored omniViewer=false', restoredAddons.omniViewer, false);
 addonMocks.forEach((el) => el.remove());
 
+// --- 4.12 In-App Patch Update Window Preferences, UI Sync & IPC Restart Persistence ---
+assertTrue('Patch update prefs APIs exposed', typeof window.__agReadPatchUpdatePrefs === 'function' && typeof window.__agSetPatchUpdatePrefs === 'function');
+const defUpd = window.__agReadPatchUpdatePrefs();
+assertEq('Default patch update autoCheck is true', defUpd.autoCheck, true);
+assertEq('Default patch update ignoredVersion is empty', defUpd.ignoredVersion, '');
+
+const updRowMock = makeEl('div', null, {
+  attrs: { 'data-ag-patch-update-row': '1', 'data-ag-enhance-ui': '1' },
+  children: [
+    makeEl('span', 'U', { attrs: { 'data-ag-patch-update-label': '1' } }),
+    makeEl('span', 'US', { attrs: { 'data-ag-patch-update-sub': '1' } }),
+    makeEl('button', 'Check', { attrs: { 'data-ag-patch-update-btn': '1' } }),
+    makeEl('button', 'On', { attrs: { 'data-ag-patch-update-val': 'on' } }),
+    makeEl('button', 'Off', { attrs: { 'data-ag-patch-update-val': 'off' } })
+  ]
+});
+bodyEl.appendChild(updRowMock);
+window.__ag_v10_last_patch_update = null;
+window.__ag_set_ui_lang_fn('target', false);
+window.__ag_sync_font_rows_fn();
+assertEq('Patch update row label in ZH', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, '汉化增强补丁更新');
+assertEq('Patch update check btn when idle (ZH)', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, '检查更新');
+
+document.dispatchEvent({
+  type: '__ag_v10_patch_update_status',
+  detail: JSON.stringify({ ok: true, hasUpdate: true, latestVersion: '1.7.0', latestDisplay: 'v1.7.0' })
+});
+assertTrue('Patch update sub reflects v1.7.0 in ZH', updRowMock.querySelector('[data-ag-patch-update-sub="1"]').textContent.includes('发现新版本 v1.7.0'));
+assertEq('Patch update button switches to 立即更新…', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, '立即更新…');
+
+window.__ag_set_ui_lang_fn('en', false);
+window.__ag_sync_font_rows_fn();
+assertEq('Patch update row label in EN', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, 'Patch Updates');
+assertEq('Patch update button switches to Update Now… in EN', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, 'Update Now…');
+window.__ag_set_ui_lang_fn('target', false);
+
+window.__agSetPatchUpdatePrefs({ autoCheck: false, ignoredVersion: '1.6.1' });
+const savedUpdRaw = __memDiskStorage['ag.patch.updatePrefs'];
+assertTrue('Patch update prefs persisted to IPC disk storage', !!savedUpdRaw && JSON.parse(savedUpdRaw).autoCheck === false && JSON.parse(savedUpdRaw).ignoredVersion === '1.6.1');
+for (const k of Object.keys(localStorage)) delete localStorage[k];
+__runV10BootAgain();
+const restoredUpd = window.__agReadPatchUpdatePrefs();
+assertEq('Simulated restart restored autoCheck=false', restoredUpd.autoCheck, false);
+assertEq('Simulated restart restored ignoredVersion=1.6.1', restoredUpd.ignoredVersion, '1.6.1');
+window.__ag_v10_last_patch_update = null;
+updRowMock.remove();
+
 if (failures > 0) {
   console.log('TOTAL FAILURES:', failures);
   throw new Error('Patch Test suite failed with ' + failures + ' failures');
@@ -1911,6 +1958,52 @@ if (typeof _pbTest.AgOmniPreviewServer !== 'function' || typeof _pbTest.readAgIn
 }
 print('NATIVE_ADDONS_BACKEND_OK');
 
+// In-App GitHub Patch Self-Updater Backend Tests
+if (_pbTest.comparePatchSemver('v1.6.0', '1.6') !== 0) {
+  throw new Error('v1.6.0 vs 1.6 must compare equal (no false update prompt)');
+}
+if (_pbTest.comparePatchSemver('v1.6.1', '1.6') !== 1 || _pbTest.comparePatchSemver('v1.7', 'v1.6.9') !== 1) {
+  throw new Error('newer patch/minor versions must compare > 0');
+}
+if (_pbTest.comparePatchSemver('20261202-v1.5.3', '20261204-v1.6') !== -1) {
+  throw new Error('older buildId must compare < 0');
+}
+if (!_pbTest.isAllowedPatchDownloadUrl('https://codeload.github.com/ChipsWang1226/antigravity-zh-enhanced/zip/refs/tags/v1.6.1')) {
+  throw new Error('official codeload zip URL must be allowed');
+}
+if (_pbTest.isAllowedPatchDownloadUrl('http://codeload.github.com/ChipsWang1226/antigravity-zh-enhanced/zip/refs/tags/v1.6.1')) {
+  throw new Error('non-https download URL must be blocked');
+}
+if (_pbTest.isAllowedPatchDownloadUrl('https://github.com/other/repo/archive/v1.6.1.zip')) {
+  throw new Error('third-party github repo URL must be blocked');
+}
+const cands16 = _pbTest.extractTagArchiveCandidates('1.6', '');
+if (!cands16.some((u) => u.endsWith('/refs/tags/v1.6.0'))) {
+  throw new Error('extractTagArchiveCandidates should include v1.6.0 fallback for 2-digit version');
+}
+const relEqual = _pbTest.normalizePatchReleaseInfo({ tag_name: 'v1.6.0', body: 'Same' }, null, '1.6', '20261204-v1.6');
+if (relEqual.hasUpdate !== false) {
+  throw new Error('normalizePatchReleaseInfo must report hasUpdate=false when tag is v1.6.0 and current is 1.6');
+}
+const relNew = _pbTest.normalizePatchReleaseInfo({ tag_name: 'v1.6.1', body: '**New feature**', html_url: 'https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases/tag/v1.6.1' }, null, '1.6', '20261204-v1.6');
+if (!relNew.hasUpdate || relNew.latestTag !== 'v1.6.1' || !relNew.downloadUrl.includes('/refs/tags/v1.6.1')) {
+  throw new Error('normalizePatchReleaseInfo failed for v1.6.1');
+}
+const relRawFallback = _pbTest.normalizePatchReleaseInfo(null, { version: '1.7', display: 'v1.7', history: [{ version: 'v1.7', summary: 'Major update' }] }, '1.6', '20261204-v1.6');
+if (!relRawFallback.hasUpdate || relRawFallback.latestTag !== 'v1.7.0' || relRawFallback.notes !== 'Major update') {
+  throw new Error('normalizePatchReleaseInfo raw fallback failed: ' + JSON.stringify(relRawFallback));
+}
+const atomMock = '<feed><entry><id>tag:github.com,2008:Repository/1/v1.6.1</id><updated>2026-12-04T09:00:00Z</updated><link href="https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases/tag/v1.6.1"/><title>v1.6.1</title><content type="html">&lt;h2&gt;Updates&lt;/h2&gt;&lt;ul&gt;&lt;li&gt;Added &lt;b&gt;Auto Updater&lt;/b&gt;&lt;/li&gt;&lt;/ul&gt;</content></entry></feed>';
+const parsedAtom = _pbTest.parseGithubReleaseAtom(atomMock);
+if (!parsedAtom || parsedAtom.tag_name !== 'v1.6.1' || !parsedAtom.body.includes('Auto Updater')) {
+  throw new Error('parseGithubReleaseAtom failed: ' + JSON.stringify(parsedAtom));
+}
+print('PATCH_SELF_UPDATER_BACKEND_OK');
+
+print('__PATCH_SH_START__');
+print(_pbTest.buildPatchSelfUpdateShellScript());
+print('__PATCH_SH_END__');
+
 print('__SH_START__');
 print(_pbTest.buildMacPostQuitUpdateScript());
 print('__SH_END__');
@@ -1921,12 +2014,28 @@ print('__SH_END__');
         tmp_pb_path = tf_pb.name
     try:
         res_pb = subprocess.run([JSC_PATH, tmp_pb_path], capture_output=True, text=True)
-        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout or "NEXT_PROMPT_BACKEND_OK" not in res_pb.stdout or "NATIVE_ADDONS_BACKEND_OK" not in res_pb.stdout:
+        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout or "NEXT_PROMPT_BACKEND_OK" not in res_pb.stdout or "NATIVE_ADDONS_BACKEND_OK" not in res_pb.stdout or "PATCH_SELF_UPDATER_BACKEND_OK" not in res_pb.stdout:
             print("❌ patch_backend.js macOS 更新桥接 / v1.5 后端 JSC 校验失败:\n", res_pb.stdout, "\n", res_pb.stderr)
             sys.exit(1)
         print("MAC_UPDATER_LOCK_OK")
         print("NEXT_PROMPT_BACKEND_OK")
         print("NATIVE_ADDONS_BACKEND_OK")
+        print("PATCH_SELF_UPDATER_BACKEND_OK")
+        psh_start = res_pb.stdout.find("__PATCH_SH_START__\n")
+        psh_end = res_pb.stdout.find("\n__PATCH_SH_END__")
+        assert psh_start != -1 and psh_end != -1, "无法提取 buildPatchSelfUpdateShellScript 输出"
+        psh_script = res_pb.stdout[psh_start + len("__PATCH_SH_START__\n"):psh_end]
+        with tempfile.NamedTemporaryFile("w", suffix=".sh", delete=False, encoding="utf-8") as tf_psh:
+            tf_psh.write(psh_script)
+            tmp_psh_path = tf_psh.name
+        try:
+            res_psh = subprocess.run(["/bin/sh", "-n", tmp_psh_path], capture_output=True, text=True)
+            assert res_psh.returncode == 0, f"self_update.sh /bin/sh -n 语法校验失败: {res_psh.stderr}"
+            for req_psh in ('antigravity_patcher.py" install --app-path "$TARGET"', 'open -n "$TARGET"'):
+                assert req_psh in psh_script, f"self_update.sh 缺少关键逻辑: {req_psh}"
+            print("PATCH_SELF_UPDATE_SCRIPT_OK")
+        finally:
+            os.unlink(tmp_psh_path)
         sh_start = res_pb.stdout.find("__SH_START__\n")
         sh_end = res_pb.stdout.find("\n__SH_END__")
         if sh_start == -1 or sh_end == -1:
