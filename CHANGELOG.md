@@ -6,6 +6,68 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6] - 2026-12-04 (`20261204-v1.6`)
+
+### 📜 开源协议升级与合规署名（License Upgrade to GPL-3.0）
+
+- **许可证切换为 GNU General Public License v3.0 (`GPL-3.0-only`)**：
+  - 为合法合规纳入并署名 `RMvdesi/obsidian-prism` 桌面像素宠物引擎与原创像素美术资产，仓库根目录 [`LICENSE`](LICENSE) 正式切换为 **GPL-3.0-only**。
+  - 新增 [`NOTICE`](NOTICE) 与 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)，并在 `upstream_prism/`、`upstream_effort_slider/` 留存对应上游协议与修改声明，完整署名 `RMvdesi/obsidian-prism`、`LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`、`Anarcadia/chuanban-antigravity-theme-patch`、`ghang/ghang-antigravity-local-ui`、`0DNANCY/agy-claude-style`、`wp3171216237/dsh-TUI` 与 `Microqian2th/dsh-codex-effort-slider`。
+
+### ✨ 4 项原生集成新特性（4 Native Integrated Features）
+
+- **桌面像素宠物（Dual Mascot）+ 自定义数量/种类弹窗**：
+  - 集成 `RMvdesi/obsidian-prism` 像素宠物舞台，**默认呈现经典双宠（小猫 + Clawd）**，并适配本补丁 5 套明暗主题（`data-ag-theme-mode`）及输入区聚焦与菜单避让逻辑。
+  - 新增原生**宠物自定义弹窗**：可在「**系统设置 → 外观设置 → 智能增强工具 → 自定义数量/种类…**」或对宠物按 **`Option + 右键`** 自由组合 `0–4` 只主宠（小猫 / Clawd / Codex / Deepy）与迷你蟹群，也支持一键预设或对宠物 **`Shift + 右键`** 快捷轮换。
+- **原版推理等级滑块（Codex 星尘 / Claude 像素抖动）性能优化集成**：
+  - 采用原版 MIT `LLYSH-HANNARI` 推理等级滑块（支持 Gemini/Codex 星尘光效与 Claude 像素抖动渲染，模型选择菜单底部一键拖动）。
+  - 针对 Electron 渲染进程完成 **4 项性能专项优化**：① `stepFrame` 动画帧缓存 Fiber 快照（避免每帧全量遍历 React Fiber 树）；② DOM 监听限定至 `opts.seat`（消除冗余全页 `subtree: true` Observer）；③ 移除 22 个星光粒子高耗 `box-shadow` 模糊重绘；④ 为 `.ces-ag-section` 与 `.ces-track` 添加 `contain: layout style`，大幅降低拖滑与页面响应卡顿。
+- **全新原生重写：对话内联 Diff 预览（Inline Diff Preview）**：
+  - 在 `dist/patch_backend.js`（`v10:inline-diff:read` IPC）与 `runtime_template.js` 主世界原生重写，严格遵循 5 套明暗主题配色及 **`[ EN | 中文 ]`** 热切换，支持在对话文件变更徽章下原地展开/折叠工作区 `git diff` 增删对比，内置敏感路径拦截（`.env`、SSH 密钥、系统关键文件等）。
+- **全新原生重写：Omni 侧边栏预览 + 融合中文右键菜单**：
+  - 主进程内置 `127.0.0.1` 随机端口与一次性 Token 鉴权本地网关（`AgOmniPreviewServer` / `v10:omni:rpc`），并与补丁原有主题化中文右键菜单**无缝融合**：新增「**在右侧边栏预览**」「**作为 @引用 填入输入框**」，同时支持对文件胶囊 **`Option + 点击`** 快捷预览。
+  - 优先通过 React Fiber 调起 Antigravity 原生右侧浏览器侧边栏，若不可用则自动启用原生主题自适应滑出抽屉（`#ag-omni-drawer`）兜底，支持 Markdown / 图片 / 代码 / 目录与路径预览，并严格屏蔽 `.env` 等敏感路径返回 `403`。
+- **智能增强工具统一开关 & 跨重启持久化**：
+  - 在「**系统设置 → 外观设置 → 智能增强工具**」新增上述 4 项功能的独立热开关（**桌面像素宠物**、**推理等级滑块**、**对话内联 Diff 预览**、**Omni 侧边栏与路径预览**）；**首次安装全部默认开启**，偏好持久化写入 Electron 磁盘存储（`ag.patch.addons`），后续升级与重启自动保留用户的开关与宠物组合设置。
+
+### ✅ 测试与构建增强（Tests & Build）
+
+- `test_suite.py` 新增 **GPL-3.0 协议与署名完整性校验**、**宠物与滑块插件 Builder JSC 语法及 4 项性能优化标记校验**（`MASCOT_EFFORT_SYNTAX_OK`）、**Inline Diff / Omni 敏感路径防护与 Diff 解析后端校验**（`NATIVE_ADDONS_BACKEND_OK`），以及 **4 项开关双语同步 & 模拟重启 IPC 持久化回归测试**（全量 `test_suite.py` 100% 通过）。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：直接发给 Antigravity（AI）全自动安装 / 升级（最推荐，小白零门槛）**：
+  如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+- **方式二：终端手动升级（从 `v1.5.x` 升级至 `v1.6`）**：
+  ```bash
+  git pull
+  python3 antigravity_patcher.py install
+  ```
+  完成后按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效（原有 `~/.gemini/antigravity/patch_user/` 定制配置、`i18n.override.json`、主题配色与独立字体设置均自动保留）。
+
+### English Summary
+
+- **License Upgrade — GNU GPL-3.0-only & Full Attribution**: Switched the repository license from MIT to **GPL-3.0-only** ([`LICENSE`](LICENSE)) and added [`NOTICE`](NOTICE) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) alongside `upstream_prism/` and `upstream_effort_slider/` snapshots to fully comply with `RMvdesi/obsidian-prism` (GPL-3.0) and credit all MIT upstreams (`LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`, `Anarcadia/chuanban-antigravity-theme-patch`, `ghang/ghang-antigravity-local-ui`, etc.).
+- **Added — Desktop Pixel Pets (`Dual Mascot`) + Customizer Modal**: Integrates `RMvdesi/obsidian-prism`'s pixel mascot rig (defaults to classic 2 pets: Cat + Clawd), adapted to all 5 dark/light themes (`data-ag-theme-mode`). Customize 0–4 main pets (Cat / Clawd / Codex / Deepy) and mini crabs via **Settings → Appearance → Smart Enhancements → Customize…** or **`Option + Right-Click`** (**`Shift + Right-Click`** quick-cycles presets).
+- **Added — Performance-Tuned Original Reasoning Effort Slider (`Codex` Stardust / `Claude` Dither)**: Integrates the original MIT `LLYSH-HANNARI` slider with 4 optimization fixes: Fiber snapshot caching during `requestAnimationFrame`, scoping DOM observation to `opts.seat`, removing expensive per-particle blur `box-shadow` on 22 `.ces-star__dot` nodes, and adding `contain: layout style`.
+- **Added — Cleanly Rewritten Native Inline Diff Preview & Omni Side-Pane Preview**:
+  - **Inline Diff (`v10:inline-diff:read`)**: Expand/collapse workspace `git diff` inline under conversation file pills with 5-theme and `[ EN | 中文 ]` adaptation plus sensitive-path blocking.
+  - **Omni Side-Pane (`v10:omni:rpc` + `AgOmniPreviewServer`)**: Token-authenticated `127.0.0.1` preview gateway seamlessly fused into the themed Chinese context menu (**Preview in Side Pane**, **Insert as @Mention**, and **`Option + Click`**), targeting the native Browser Side Pane with a fallback slide-over drawer (`#ag-omni-drawer`) while blocking `.env`, SSH keys, and system secrets (`403`).
+- **Added — Persistent Smart Enhancement Toggles**: All 4 new modules have live bilingual toggles under **Settings → Appearance → Smart Enhancements**, enabled by default on fresh install and persisted across restarts in Electron storage (`ag.patch.addons`).
+- **Tests**: Expanded `test_suite.py` with GPL-3.0/notice assertions, mascot & effort slider builder syntax + performance-fix checks (`MASCOT_EFFORT_SYNTAX_OK`), Inline Diff/Omni security tests (`NATIVE_ADDONS_BACKEND_OK`), and simulated-restart settings persistence checks.
+- **Install / Upgrade**:
+  - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+  - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
+
+**Full Changelog**: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.3...v1.6.0
+
+---
+
 ## [v1.5.3] - 2026-12-02 (`20261202-v1.5.3`)
 
 ### 🐛 Bug 修复（Bug Fixes）

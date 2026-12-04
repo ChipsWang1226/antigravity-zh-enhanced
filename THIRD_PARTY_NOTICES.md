@@ -1,0 +1,77 @@
+# Third-Party Open Source Notices & Upstream Credits
+
+> **Non-Affiliation Disclaimer**: `antigravity-zh-enhanced` is an independent open-source project and is not affiliated with or endorsed by Google LLC, Anthropic, OpenAI, or any upstream authors.
+
+This repository as a combined work is licensed under the **GNU General Public License v3.0 (`GPL-3.0-only`)** (see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE)).
+
+---
+
+## 1. GPL-3.0 Upstream Components
+
+### 1.1 `RMvdesi/obsidian-prism`
+- **Repository**: <https://github.com/RMvdesi/obsidian-prism>
+- **Author**: `RMvdesi`
+- **Copyright**: `Copyright (C) 2026 RMvdesi`
+- **License**: GNU General Public License v3.0 (`GPL-3.0-only`)
+- **Snapshot Location**: `upstream_prism/` (`dual-mascot-rig.js`, `mascot-hop-transition.js`, `LICENSE`, `NOTICE`)
+- **Modifications (2026-12-04)**: Adapted theme attribute observation (`data-ag-theme-mode`, `data-ag-preset`, `data-ag-dark-preset`) and integrated with `antigravity-zh-enhanced`'s native Settings UI and Electron persistent storage. Inline Diff Preview and Omni Side-Pane Preview in `antigravity-zh-enhanced` are cleanly rewritten from scratch on top of `patch_backend.js` IPC and `runtime_template.js`.
+- **Preserved Upstream Credits from Obsidian Prism**:
+  - `0DNANCY/agy-claude-style` (`Copyright (c) 2026 0DNANCY`, MIT License) — pixel mascot rig foundation
+  - `wp3171216237/dsh-TUI` (`Copyright (c) 2026 chimney (@wp3171216237)`, MIT License) — Deepy pixel whale visual reference
+  - `claudenoshujin/claude-web` (by `lulu`) — mascot pile & micro-ecology interaction concept inspiration
+
+---
+
+## 2. MIT-Licensed Upstream Components (GPL-3.0 Compatible)
+
+### 2.1 `LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider`
+- **Repository**: <https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider>
+- **Author**: `月上寒 (LLYSH-HANNARI)`
+- **Copyright**: `Copyright (c) 2026 月上寒 (LLYSH-HANNARI)`
+- **License**: MIT License (see `upstream_effort_slider/LICENSE`)
+- **Snapshot Location**: `upstream_effort_slider/client.js`
+- **Modifications (2026-12-04)**: Performance optimizations (cached React Fiber snapshot during spring settle animation, skipped redundant `document.body` Seat demo observer, CSS `contain: layout style` isolation, reduced per-star shadow overdraw) and Settings toggle wiring.
+- **Design Inspiration Credit**: `Microqian2th/dsh-codex-effort-slider` (MIT License)
+
+### 2.2 `Anarcadia/chuanban-antigravity-theme-patch`
+- **Repository**: <https://github.com/Anarcadia/chuanban-antigravity-theme-patch>
+- **License**: MIT License (see `upstream_chuanban/LICENSE`)
+- **Scope**: Theme system, WeakMap bilingual switching architecture, metrics capsule, Token Analytics, themed context menu, and dictionary extensions.
+
+### 2.3 `ghang/ghang-antigravity-local-ui`
+- **Repository**: <https://github.com/ghang/ghang-antigravity-local-ui>
+- **License**: MIT License (see `upstream_ghang/LICENSE`)
+- **Scope**: Persistent sidebar & titlebar model quota bar and remote metrics fallback plugin.
+
+---
+
+## 3. Preserved MIT License Text
+
+```text
+MIT License
+
+Copyright (c) 2026 Anarcadia (chuanban-antigravity-theme-patch)
+Copyright (c) 2026 ghang (ghang-antigravity-local-ui)
+Copyright (c) 2026 月上寒 / LLYSH-HANNARI (antigravity-Codex-Claude-effort-slider)
+Copyright (c) 2026 0DNANCY (agy-claude-style)
+Copyright (c) 2026 chimney / @wp3171216237 (dsh-TUI)
+Copyright (c) 2026 Microqian2th (dsh-codex-effort-slider)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -1525,6 +1525,54 @@ assertEq('v1.5.3 Scenario C: ZH toggle keeps Upgrade to AI Ultra EN', upgradeBtn
 assertEq('v1.5.3 Scenario C: ZH toggle keeps Google AI Pro EN', planNameSpanA.textContent, 'Google AI Pro');
 assertEq('v1.5.3 Scenario C: ZH toggle translates Higher limits on AI Ultra', planSubSpanA.textContent, '升级 AI Ultra 获取更高额度');
 
+// --- 4.11 Native Integrated Addons (Mascot, Effort Slider, Inline Diff, Omni) Settings & Persistence ---
+assertTrue('Native addons APIs exposed', typeof window.__agReadAddonPrefs === 'function' && typeof window.__agSetAddonPrefs === 'function' && typeof window.__agReadInlineDiff === 'function' && typeof window.__agOmniRpc === 'function' && typeof window.__agOpenOmniFile === 'function');
+const defAddons = window.__agReadAddonPrefs();
+assertEq('Default mascot is crab (classic 2 pets)', defAddons.mascot, 'crab');
+assertEq('Default effortSlider is true', defAddons.effortSlider, true);
+assertEq('Default inlineDiff is true', defAddons.inlineDiff, true);
+assertEq('Default omniViewer is true', defAddons.omniViewer, true);
+
+const addonMocks = ['mascot', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
+  const ch = [
+    makeEl('span', 'L', { attrs: { 'data-ag-addon-label': '1' } }),
+    makeEl('span', 'S', { attrs: { 'data-ag-addon-sub': '1' } }),
+    makeEl('button', 'On', { attrs: { 'data-ag-addon-val': 'on' } }),
+    makeEl('button', 'Off', { attrs: { 'data-ag-addon-val': 'off' } })
+  ];
+  if (k === 'mascot') ch.push(makeEl('button', 'Custom', { attrs: { 'data-ag-mascot-custom-btn': '1' } }));
+  const row = makeEl('div', null, { attrs: { 'data-ag-addon-row': k, 'data-ag-enhance-ui': '1' }, children: ch });
+  bodyEl.appendChild(row);
+  return row;
+});
+window.__ag_set_ui_lang_fn('target', false);
+window.__ag_sync_font_rows_fn();
+assertEq('Mascot row label in ZH', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, '桌面像素宠物（Dual Mascot）');
+assertEq('Effort row label in ZH', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
+assertEq('InlineDiff row label in ZH', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
+assertEq('Omni row label in ZH', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
+window.__ag_set_ui_lang_fn('en', false);
+window.__ag_sync_font_rows_fn();
+assertEq('Mascot row label in EN', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, 'Desktop Pixel Pets');
+assertEq('Effort row label in EN', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
+assertEq('InlineDiff row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
+assertEq('Omni row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
+window.__ag_set_ui_lang_fn('target', false);
+
+window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', effortSlider: false, inlineDiff: false, omniViewer: false });
+const savedAddonRaw = __memDiskStorage['ag.patch.addons'];
+assertTrue('Addon prefs persisted to Electron IPC disk storage', !!savedAddonRaw && JSON.parse(savedAddonRaw).mascot === 'r:k1,c1+m' && JSON.parse(savedAddonRaw).effortSlider === false);
+
+// Simulated restart wipes localStorage and verifies ag.patch.addons restores from Electron IPC disk storage
+for (const k of Object.keys(localStorage)) delete localStorage[k];
+__runV10BootAgain();
+const restoredAddons = window.__agReadAddonPrefs();
+assertEq('Simulated restart restored mascot custom roster', restoredAddons.mascot, 'r:k1,c1+m');
+assertEq('Simulated restart restored effortSlider=false', restoredAddons.effortSlider, false);
+assertEq('Simulated restart restored inlineDiff=false', restoredAddons.inlineDiff, false);
+assertEq('Simulated restart restored omniViewer=false', restoredAddons.omniViewer, false);
+addonMocks.forEach((el) => el.remove());
+
 if (failures > 0) {
   console.log('TOTAL FAILURES:', failures);
   throw new Error('Patch Test suite failed with ' + failures + ' failures');
@@ -1662,6 +1710,11 @@ print('QB_REFRESH_LOGIC_OK');
         "readAutoRepatchEnabled",
         "patch_runtime",
         "--no-sync-mirror",
+        "v10:inline-diff:read",
+        "v10:omni:rpc",
+        "AgOmniPreviewServer",
+        "readAgInlineDiff",
+        "isAgSensitivePath",
     ):
         assert needle in pb_js, f"assets/patch_backend.js 缺少 {needle}"
 
@@ -1844,6 +1897,20 @@ if (!tOn.ok || hooksJsonAfterOn['ag-post-compact-rehydrate'].enabled !== true) {
 }
 print('NEXT_PROMPT_BACKEND_OK');
 
+// Native Inline Diff & Omni Security / Parser Backend Tests
+if (!_pbTest.isAgSensitivePath('/Users/test/.env')) throw new Error('isAgSensitivePath must block .env');
+if (!_pbTest.isAgSensitivePath('/Users/test/.ssh/id_rsa')) throw new Error('isAgSensitivePath must block .ssh');
+if (!_pbTest.isAgSensitivePath('/etc/passwd')) throw new Error('isAgSensitivePath must block /etc/passwd');
+if (_pbTest.isAgSensitivePath('/Users/test/project/README.md')) throw new Error('isAgSensitivePath false positive on README.md');
+const parsedDiff = _pbTest.parseAgUnifiedDiff('@@ -1,2 +1,2 @@\\n-old line\\n+new line\\n ctx line\\n');
+if (!parsedDiff || parsedDiff.additions !== 1 || parsedDiff.deletions !== 1 || parsedDiff.lines.length !== 4) {
+  throw new Error('parseAgUnifiedDiff failed: ' + JSON.stringify(parsedDiff));
+}
+if (typeof _pbTest.AgOmniPreviewServer !== 'function' || typeof _pbTest.readAgInlineDiff !== 'function' || typeof _pbTest.resolveAgLocalPath !== 'function') {
+  throw new Error('Native inline-diff / omni backend exports missing');
+}
+print('NATIVE_ADDONS_BACKEND_OK');
+
 print('__SH_START__');
 print(_pbTest.buildMacPostQuitUpdateScript());
 print('__SH_END__');
@@ -1854,11 +1921,12 @@ print('__SH_END__');
         tmp_pb_path = tf_pb.name
     try:
         res_pb = subprocess.run([JSC_PATH, tmp_pb_path], capture_output=True, text=True)
-        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout or "NEXT_PROMPT_BACKEND_OK" not in res_pb.stdout:
+        if res_pb.returncode != 0 or "MAC_UPDATER_LOCK_OK" not in res_pb.stdout or "NEXT_PROMPT_BACKEND_OK" not in res_pb.stdout or "NATIVE_ADDONS_BACKEND_OK" not in res_pb.stdout:
             print("❌ patch_backend.js macOS 更新桥接 / v1.5 后端 JSC 校验失败:\n", res_pb.stdout, "\n", res_pb.stderr)
             sys.exit(1)
         print("MAC_UPDATER_LOCK_OK")
         print("NEXT_PROMPT_BACKEND_OK")
+        print("NATIVE_ADDONS_BACKEND_OK")
         sh_start = res_pb.stdout.find("__SH_START__\n")
         sh_end = res_pb.stdout.find("\n__SH_END__")
         if sh_start == -1 or sh_end == -1:
@@ -2176,6 +2244,42 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
         f"normalizeOverrideDict 回归校验失败: {norm_res.stdout} {norm_res.stderr}"
     )
     print("OVERRIDE_EXEMPT_BRIDGE_OK")
+
+    # GPL-3.0 License, Attribution Notices & Mascot/Effort Slider Plugin Builders Check
+    repo_root = os.path.dirname(os.path.abspath(__file__))
+    license_txt = open(os.path.join(repo_root, "LICENSE"), "r", encoding="utf-8").read()
+    assert "GNU GENERAL PUBLIC LICENSE" in license_txt and "Version 3" in license_txt, "LICENSE 必须为 GNU GPL-3.0"
+    notice_txt = open(os.path.join(repo_root, "NOTICE"), "r", encoding="utf-8").read()
+    tpn_txt = open(os.path.join(repo_root, "THIRD_PARTY_NOTICES.md"), "r", encoding="utf-8").read()
+    for req_attr in ("RMvdesi/obsidian-prism", "LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider"):
+        assert req_attr in notice_txt and req_attr in tpn_txt, f"NOTICE / THIRD_PARTY_NOTICES.md 缺少署名: {req_attr}"
+
+    hop_src = open(os.path.join(repo_root, "upstream_prism", "mascot-hop-transition.js"), "r", encoding="utf-8").read()
+    rig_src = open(os.path.join(repo_root, "upstream_prism", "dual-mascot-rig.js"), "r", encoding="utf-8").read()
+    mascot_js = antigravity_patcher.build_mascot_plugin_js(hop_src, rig_src)
+    assert "data-ag-theme-mode" in mascot_js and "__ag_v10_addon_prefs_sync" in mascot_js, "build_mascot_plugin_js 缺少主题适配或设置同步"
+
+    effort_src = open(os.path.join(repo_root, "upstream_effort_slider", "client.js"), "r", encoding="utf-8").read()
+    effort_js = antigravity_patcher.build_effort_slider_plugin_js(effort_src)
+    for req_perf in ("animSnapCache", "if (opts.seat) {", "contain: layout style;", "__agCodexEffortSliderDisableAutoBoot = true"):
+        assert req_perf in effort_js, f"build_effort_slider_plugin_js 缺少性能优化/守护标记: {req_perf}"
+    assert "box-shadow: 0 0 5px rgba(216, 180, 254, 0.95);" not in effort_js, "build_effort_slider_plugin_js 未移除星光点 blur box-shadow"
+
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf_plg:
+        tf_plg.write(
+            f"new Function('ctx', {json.dumps(mascot_js)});\n"
+            f"new Function('ctx', {json.dumps(effort_js)});\n"
+            "print('MASCOT_EFFORT_SYNTAX_OK');\n"
+        )
+        tmp_plg_path = tf_plg.name
+    try:
+        res_plg = subprocess.run([JSC_PATH, tmp_plg_path], capture_output=True, text=True)
+        assert res_plg.returncode == 0 and "MASCOT_EFFORT_SYNTAX_OK" in res_plg.stdout, (
+            f"Mascot / Effort Slider 插件 JSC 语法校验失败: {res_plg.stdout} {res_plg.stderr}"
+        )
+    finally:
+        os.unlink(tmp_plg_path)
+    print("MASCOT_EFFORT_SYNTAX_OK")
 
     compiled_js = antigravity_patcher.generate_injection_script()
     full_test_js = build_test_js(compiled_js)

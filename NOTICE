@@ -1,0 +1,62 @@
+Antigravity Chinese Localization & Theme Enhancement Patch (antigravity-zh-enhanced)
+Copyright (C) 2026 ChipsWang1226 & Contributors (https://github.com/ChipsWang1226/antigravity-zh-enhanced)
+
+================================================================================
+1. LICENSE & GPL-3.0 COMPLIANCE NOTICE
+================================================================================
+
+Starting with the release incorporating desktop pixel mascot modules from
+Obsidian Prism, this repository as a combined work is licensed under the
+GNU General Public License v3.0 (GPL-3.0-only). See the `LICENSE` file in the
+root directory for the full license text.
+
+Prior historical releases that did not include GPL-3.0 components remain under
+their original MIT License terms.
+
+================================================================================
+2. REQUIRED UPSTREAM ATTRIBUTION (GPL-3.0 SECTION 7)
+================================================================================
+
+This project incorporates and adapts desktop pixel mascot modules
+(`dual-mascot-rig.js` and `mascot-hop-transition.js` in `upstream_prism/`)
+from:
+
+  - Project: Obsidian Prism
+  - Author:  RMvdesi
+  - Source:  https://github.com/RMvdesi/obsidian-prism
+  - License: GNU General Public License v3.0 (GPL-3.0-only)
+
+Modification Notice (GPL-3.0 Section 5(a)):
+  - Modified on 2026-12-04 to adapt theme attribute detection
+    (`data-ag-theme-mode` / `data-ag-preset`) and lifecycle integration for
+    antigravity-zh-enhanced.
+  - This project is an independent community project and is NOT an official
+    release of Obsidian Prism, nor endorsed by RMvdesi.
+
+================================================================================
+3. ABSORBED MIT-LICENSED UPSTREAM COMPONENTS (GPL-3.0 COMPATIBLE)
+================================================================================
+
+Full license texts and copyright notices are preserved in
+`THIRD_PARTY_NOTICES.md` and each respective `upstream_*` directory:
+
+  - Anarcadia/chuanban-antigravity-theme-patch
+    (https://github.com/Anarcadia/chuanban-antigravity-theme-patch) — MIT License
+  - ghang/ghang-antigravity-local-ui
+    (https://github.com/ghang/ghang-antigravity-local-ui) — MIT License
+  - LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider
+    (https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)
+    Copyright (c) 2026 月上寒 / LLYSH-HANNARI — MIT License
+  - Upstream credits preserved via Obsidian Prism:
+    * 0DNANCY/agy-claude-style (MIT License)
+    * wp3171216237/dsh-TUI (Deepy pixel whale reference, MIT License)
+    * Microqian2th/dsh-codex-effort-slider (design inspiration, MIT License)
+
+================================================================================
+4. NON-AFFILIATION DISCLAIMER
+================================================================================
+
+antigravity-zh-enhanced is an independent open-source project and is not
+affiliated with or endorsed by Google LLC. "Antigravity" and "Google" are
+trademarks or product names of Google LLC, referenced strictly for
+compatibility and descriptive purposes.

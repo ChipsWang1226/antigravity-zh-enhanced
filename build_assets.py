@@ -701,6 +701,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const http = require('node:http');
 const { performance } = require('node:perf_hooks');
 const { execFile, spawn, spawnSync } = require('node:child_process');
 const { pathToFileURL, fileURLToPath } = require('node:url');
@@ -1982,6 +1983,81 @@ function initPatchBackend() {
     } catch {}
   });
 
+  // 原生无 CDP 内联 Diff IPC (v10:inline-diff:read)
+  ipcMain.handle('v10:inline-diff:read', async (_event, rawPayload) => {
+    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      if (!req || typeof req !== 'object') return { ok: false, error: 'invalid_payload' };
+      return await readAgInlineDiff(req.uri || req.path || '', {
+        expand: req.expand === true,
+        hints: req.hints && typeof req.hints === 'object' ? req.hints : undefined,
+      });
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'inline_diff_error') };
+    }
+  });
+
+  // 原生无 CDP Omni 本地预览服务与 IPC (v10:omni:rpc)
+  let agOmniServer = null;
+  let agOmniStartPromise = null;
+  async function ensureAgOmniServer() {
+    if (agOmniServer && agOmniServer.running) return agOmniServer;
+    if (agOmniStartPromise) return agOmniStartPromise;
+    agOmniStartPromise = (async () => {
+      const srv = new AgOmniPreviewServer({ shell });
+      await srv.start();
+      agOmniServer = srv;
+      return srv;
+    })().finally(() => {
+      agOmniStartPromise = null;
+    });
+    return agOmniStartPromise;
+  }
+
+  ipcMain.handle('v10:omni:rpc', async (_event, rawPayload) => {
+    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      if (!req || typeof req !== 'object') return { ok: false, error: 'invalid_payload' };
+      const srv = await ensureAgOmniServer();
+      return await srv.handleRpc(req.action || '', req);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'omni_error') };
+    }
+  });
+
+  if (app && typeof app.once === 'function') {
+    app.once('will-quit', () => {
+      if (agOmniServer) {
+        try { void agOmniServer.stop(); } catch {}
+        agOmniServer = null;
+      }
+    });
+  }
+
+  // 加载可选私人扩展后端 (patch_user/backend_addons.cjs)，公开版无此文件时零开销跳过
+  try {
+    const userAddonsPath = path.join(USER_DIR, 'backend_addons.cjs');
+    if (fs.existsSync(userAddonsPath)) {
+      const addonMod = require(userAddonsPath);
+      if (addonMod && typeof addonMod.initUserBackendAddons === 'function') {
+        addonMod.initUserBackendAddons({
+          ipcMain,
+          webContents,
+          app,
+          shell,
+          activeConfig,
+          LOCAL_ENDPOINT,
+          USER_DIR,
+          readUserBundle,
+        });
+      }
+    }
+  } catch (addonErr) {
+    console.error('[Antigravity Patch User Backend Addons Error]', addonErr);
+  }
+
   // 监听 ~/.gemini/antigravity/patch_user 目录热更新（800ms 防抖，去重推）
   try {
     fs.mkdirSync(USER_DIR, { recursive: true });
@@ -2014,6 +2090,575 @@ function initPatchBackend() {
     if (watcher && typeof watcher.unref === 'function') watcher.unref();
   } catch {}
 }
+"""
+
+    native_addons_slice = r"""
+// ============================================================================
+// 原生无 CDP 内联 Diff 与 Omni 侧边栏本地预览后端（专为 antigravity-zh-enhanced 轻量重写）
+// ============================================================================
+const AG_SENSITIVE_BASENAMES = new Set([
+  '.env', '.env.local', '.env.production', '.env.development', '.env.secret',
+  'secrets.json', 'credentials.json', 'auth.json', 'token.json', 'oauth_creds.json',
+  'google_accounts.json', 'state.vscdb', '.npmrc', '.pypirc', '.git-credentials',
+  '.netrc', 'kubeconfig', 'id_rsa', 'id_ed25519', 'id_ecdsa', 'id_dsa',
+  'cookies', 'cookies-journal', 'login data', 'local state', 'web data', 'mcp_config.json',
+]);
+const AG_SENSITIVE_EXTS = new Set(['.pem', '.key', '.p12', '.pfx', '.jks', '.keystore', '.kdbx']);
+const AG_SENSITIVE_DIRS = new Set(['.ssh', '.gnupg', '.aws', '.kube']);
+const AG_BLOCKED_EXEC_EXTS = new Set(['.app', '.command', '.sh', '.bash', '.zsh', '.bat', '.cmd', '.ps1', '.exe', '.msi', '.dmg', '.pkg', '.scr', '.vbs', '.lnk']);
+
+const AG_MIME_MAP = Object.freeze({
+  '.txt': 'text/plain; charset=utf-8', '.log': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.cjs': 'text/javascript; charset=utf-8', '.ts': 'text/typescript; charset=utf-8', '.tsx': 'text/typescript; charset=utf-8',
+  '.jsx': 'text/javascript; charset=utf-8', '.py': 'text/x-python; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.html': 'text/html; charset=utf-8', '.htm': 'text/html; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
+  '.yaml': 'text/yaml; charset=utf-8', '.yml': 'text/yaml; charset=utf-8', '.toml': 'text/plain; charset=utf-8',
+  '.sql': 'text/plain; charset=utf-8', '.sh': 'text/plain; charset=utf-8', '.rs': 'text/plain; charset=utf-8',
+  '.go': 'text/plain; charset=utf-8', '.java': 'text/plain; charset=utf-8', '.c': 'text/plain; charset=utf-8',
+  '.cpp': 'text/plain; charset=utf-8', '.h': 'text/plain; charset=utf-8', '.swift': 'text/plain; charset=utf-8',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif',
+  '.bmp': 'image/bmp', '.ico': 'image/x-icon', '.avif': 'image/avif', '.svg': 'image/svg+xml',
+  '.pdf': 'application/pdf',
+  '.mp4': 'video/mp4', '.webm': 'video/webm', '.mov': 'video/quicktime', '.m4v': 'video/mp4',
+  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.flac': 'audio/flac',
+});
+
+function isAgBlockedUnc(raw) {
+  const s = String(raw || '').trim();
+  return /^(\\\\|\/\/)[^/\\]/.test(s) || /^file:\/\/(?!localhost\/|\/)/i.test(s);
+}
+
+function isAgSensitivePath(absPath) {
+  const norm = String(absPath || '').replace(/\\/g, '/');
+  if (!norm || norm.includes('\0')) return true;
+  const low = norm.toLowerCase();
+  const base = path.basename(low);
+  if (AG_SENSITIVE_BASENAMES.has(base) || base.startsWith('.env.')) return true;
+  const ext = path.extname(base);
+  if (AG_SENSITIVE_EXTS.has(ext)) return true;
+  const segs = low.split('/').filter(Boolean);
+  for (let i = 0; i < segs.length; i++) {
+    if (AG_SENSITIVE_DIRS.has(segs[i])) return true;
+    if (segs[i] === '.git' && i < segs.length - 1) return true;
+  }
+  if (/^\/(?:etc|private\/etc|var\/db|system\/library)\//.test(low)) return true;
+  return false;
+}
+
+function resolveAgLocalPath(rawInput, workspaceHint = '') {
+  let s = String(rawInput || '').trim();
+  if (!s || s.length > 2048 || /[\x00-\x1f\x7f]/.test(s)) return { ok: false, error: 'invalid_uri' };
+  if (isAgBlockedUnc(s)) return { ok: false, blocked: true, error: 'blocked_unc' };
+  if (/^file:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      u.hash = '';
+      u.search = '';
+      s = fileURLToPath(u);
+    } catch {
+      return { ok: false, error: 'invalid_uri' };
+    }
+  } else {
+    s = s.replace(/#L\d+(?:C\d+)?(?:-L?\d+(?:C\d+)?)?$/i, '').replace(/:\d+(?::\d+)?$/, '');
+    if (s.startsWith('~/')) s = path.join(os.homedir(), s.slice(2));
+    else if (!path.isAbsolute(s) && workspaceHint && path.isAbsolute(workspaceHint)) {
+      s = path.resolve(workspaceHint, s);
+    }
+  }
+  if (!path.isAbsolute(s)) return { ok: false, error: 'not_absolute' };
+  const parts = s.replace(/\\/g, '/').split('/');
+  if (parts.includes('..')) return { ok: false, blocked: true, error: 'blocked_traversal' };
+  const clean = path.normalize(s);
+  if (isAgSensitivePath(clean)) return { ok: false, blocked: true, error: 'blocked_sensitive' };
+  return { ok: true, absPath: clean };
+}
+
+function execAgGitSafe(args, cwd, timeoutMs = 3500) {
+  return new Promise((resolve) => {
+    execFile(
+      'git',
+      ['-c', 'protocol.ext.allow=never', '-c', 'core.fsmonitor=false', '-c', 'submodule.recurse=false', ...args],
+      { cwd, encoding: 'utf8', timeout: timeoutMs, maxBuffer: 512 * 1024, windowsHide: true },
+      (err, stdout) => {
+        if (err) resolve({ ok: false, stdout: '', error: err.message || 'git_error' });
+        else resolve({ ok: true, stdout: String(stdout || '') });
+      }
+    );
+  });
+}
+
+function parseAgUnifiedDiff(diffText, maxLines = 120) {
+  const rawLines = String(diffText || '').split(/\r?\n/);
+  const lines = [];
+  let additions = 0;
+  let deletions = 0;
+  let oldLn = 0;
+  let newLn = 0;
+  let inHunk = false;
+  let totalLines = 0;
+  const trunc = (t) => (t.length > 260 ? t.slice(0, 260) + '…' : t);
+
+  for (let i = 0; i < rawLines.length; i++) {
+    const ln = rawLines[i];
+    if (ln.startsWith('Binary files ') || ln === 'GIT binary patch') {
+      return { isBinary: true, additions: 0, deletions: 0, truncated: false, totalLines: 0, lines: [] };
+    }
+    const hm = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/.exec(ln);
+    if (hm) {
+      inHunk = true;
+      oldLn = parseInt(hm[1], 10) || 1;
+      newLn = parseInt(hm[2], 10) || 1;
+      totalLines++;
+      if (lines.length < maxLines) lines.push({ kind: 'hunk', oldLine: null, newLine: null, text: trunc(ln) });
+      continue;
+    }
+    if (!inHunk) continue;
+    if (ln.startsWith('+') && !ln.startsWith('+++')) {
+      additions++;
+      totalLines++;
+      if (lines.length < maxLines) lines.push({ kind: 'add', oldLine: null, newLine: newLn, text: trunc(ln.slice(1)) });
+      newLn++;
+    } else if (ln.startsWith('-') && !ln.startsWith('---')) {
+      deletions++;
+      totalLines++;
+      if (lines.length < maxLines) lines.push({ kind: 'del', oldLine: oldLn, newLine: null, text: trunc(ln.slice(1)) });
+      oldLn++;
+    } else if (ln.startsWith(' ')) {
+      totalLines++;
+      if (lines.length < maxLines) lines.push({ kind: 'ctx', oldLine: oldLn, newLine: newLn, text: trunc(ln.slice(1)) });
+      oldLn++;
+      newLn++;
+    }
+  }
+  return { isBinary: false, additions, deletions, truncated: totalLines > lines.length, totalLines, lines };
+}
+
+const agInlineDiffCache = new Map();
+async function readAgInlineDiff(rawUri, opts = {}) {
+  const resolved = resolveAgLocalPath(rawUri);
+  if (!resolved.ok) return { ok: false, error: resolved.error, blocked: Boolean(resolved.blocked) };
+  const expand = Boolean(opts.expand);
+  const maxLines = expand ? 1200 : 120;
+  const maxReadBytes = expand ? 128 * 1024 : 28 * 1024;
+  let realFile = '';
+  let stat = null;
+  try {
+    realFile = fs.realpathSync(resolved.absPath);
+    if (isAgSensitivePath(realFile)) return { ok: false, blocked: true, error: 'blocked_sensitive' };
+    stat = fs.statSync(realFile);
+    if (!stat.isFile()) return { ok: false, error: 'not_a_file' };
+  } catch {
+    return { ok: false, error: 'not_found' };
+  }
+
+  const cacheKey = `${realFile}|${stat.mtimeMs}|${expand ? 1 : 0}`;
+  const cached = agInlineDiffCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 5000) return cached.val;
+
+  const fileName = path.basename(realFile);
+  const dir = path.dirname(realFile);
+  let out = null;
+
+  const rootRes = await execAgGitSafe(['rev-parse', '--show-toplevel'], dir, 2200);
+  if (rootRes.ok && rootRes.stdout.trim()) {
+    try {
+      const repoRoot = fs.realpathSync(rootRes.stdout.trim());
+      const rel = path.relative(repoRoot, realFile);
+      if (rel && !rel.startsWith('..') && !path.isAbsolute(rel)) {
+        const relPosix = rel.replace(/\\/g, '/');
+        let diffRes = await execAgGitSafe(['diff', '--no-color', '--no-ext-diff', '-U3', 'HEAD', '--', relPosix], repoRoot, 3500);
+        if (!diffRes.ok || !diffRes.stdout.trim()) {
+          diffRes = await execAgGitSafe(['diff', '--no-color', '--no-ext-diff', '-U3', '--', relPosix], repoRoot, 3500);
+        }
+        if (diffRes.ok && diffRes.stdout.trim()) {
+          const parsed = parseAgUnifiedDiff(diffRes.stdout, maxLines);
+          if (parsed.isBinary) {
+            out = { ok: false, error: 'binary' };
+          } else if (parsed.lines.length > 0) {
+            out = { ok: true, source: 'git', fileName, absPath: realFile, ...parsed };
+          }
+        }
+      }
+    } catch {}
+  }
+
+  if (!out) {
+    // 非 Git 改动或新建未跟踪文件：只读展示文件前 N 行作为预览快照
+    try {
+      const fd = fs.openSync(realFile, 'r');
+      const len = Math.min(stat.size, maxReadBytes);
+      const buf = Buffer.alloc(len);
+      const readLen = fs.readSync(fd, buf, 0, len, 0);
+      fs.closeSync(fd);
+      const slice = buf.subarray(0, readLen);
+      for (let i = 0; i < Math.min(slice.length, 4096); i++) {
+        if (slice[i] === 0) return { ok: false, error: 'binary' };
+      }
+      const textLines = slice.toString('utf8').split(/\r?\n/);
+      const isCreated = Boolean(opts.hints && opts.hints.isCreated);
+      const kind = isCreated ? 'add' : 'ctx';
+      const capped = textLines.slice(0, maxLines).map((t, idx) => ({
+        kind,
+        oldLine: isCreated ? null : idx + 1,
+        newLine: idx + 1,
+        text: t.length > 260 ? t.slice(0, 260) + '…' : t,
+      }));
+      out = {
+        ok: true,
+        source: isCreated ? 'created' : 'snapshot',
+        fileName,
+        absPath: realFile,
+        additions: isCreated ? capped.length : 0,
+        deletions: 0,
+        truncated: textLines.length > capped.length || stat.size > maxReadBytes,
+        totalLines: textLines.length,
+        lines: capped,
+      };
+    } catch {
+      out = { ok: false, error: 'read_error' };
+    }
+  }
+
+  if (agInlineDiffCache.size >= 48) {
+    const oldest = agInlineDiffCache.keys().next().value;
+    if (oldest !== undefined) agInlineDiffCache.delete(oldest);
+  }
+  agInlineDiffCache.set(cacheKey, { at: Date.now(), val: out });
+  return out;
+}
+
+function detectAgPreviewKind(filePath) {
+  const ext = path.extname(String(filePath || '')).toLowerCase();
+  if (ext === '.md' || ext === '.markdown') return 'markdown';
+  if (ext === '.html' || ext === '.htm') return 'html';
+  if (ext === '.svg') return 'svg';
+  if (['.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.ico', '.avif'].includes(ext)) return 'image';
+  if (ext === '.pdf') return 'pdf';
+  if (['.mp4', '.webm', '.mov', '.m4v'].includes(ext)) return 'video';
+  if (['.mp3', '.wav', '.ogg', '.m4a', '.flac'].includes(ext)) return 'audio';
+  return 'text';
+}
+
+function escapeAgHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function renderAgOmniViewerHtml({ absPath, fileName, kind, size, streamUrl, textContent, truncated, theme, lang }) {
+  const isLight = theme === 'light';
+  const isEn = String(lang || '').toLowerCase().startsWith('en');
+  const t = isEn
+    ? { copy: 'Copy', copied: 'Copied', wrap: 'Wrap', raw: 'Source', preview: 'Preview', truncated: 'Preview truncated (showing head)', zoomIn: '+', zoomOut: '-', reset: 'Fit' }
+    : { copy: '复制', copied: '已复制', wrap: '换行', raw: '源码', preview: '预览', truncated: '文件较大，当前仅显示前部预览', zoomIn: '+', zoomOut: '-', reset: '适应' };
+  const safeName = escapeAgHtml(fileName);
+  const safePath = escapeAgHtml(absPath);
+  const sizeStr = size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : size >= 1024 ? `${(size / 1024).toFixed(1)} KB` : `${size} B`;
+  const payloadJson = JSON.stringify({ kind, streamUrl, textContent: textContent || '', truncated: Boolean(truncated), t }).replace(/</g, '\\u003c');
+
+  return `<!doctype html>
+<html lang="${isEn ? 'en' : 'zh-CN'}" data-theme="${isLight ? 'light' : 'dark'}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${safeName} · Preview</title>
+<style>
+:root{--bg:${isLight ? '#faf9f7' : '#121316'};--bar:${isLight ? '#f2f0ec' : '#191b20'};--fg:${isLight ? '#1f2328' : '#e6edf3'};--mut:${isLight ? '#656d76' : '#8b949e'};--bd:${isLight ? 'rgba(31,35,40,.12)' : 'rgba(255,255,255,.11)'};--ac:${isLight ? '#2563eb' : '#60a5fa'};--code:${isLight ? '#f4f2ee' : '#1a1d24'};}
+*{box-sizing:border-box}html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--fg);font:13px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif;}
+#app{display:flex;flex-direction:column;height:100%;}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 12px;background:var(--bar);border-bottom:1px solid var(--bd);flex-shrink:0;}
+.left{display:flex;align-items:center;gap:8px;min-width:0;}
+.badge{font:600 10px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;border-radius:5px;background:color-mix(in srgb,var(--ac) 16%,transparent);color:var(--ac);text-transform:uppercase;flex-shrink:0;}
+.fname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.meta{font-size:11px;color:var(--mut);flex-shrink:0;}
+.tools{display:flex;align-items:center;gap:5px;flex-shrink:0;}
+button{height:24px;padding:0 8px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:var(--fg);font-size:11.5px;cursor:pointer;}
+button:hover{background:color-mix(in srgb,var(--fg) 8%,transparent);}
+button.on{background:color-mix(in srgb,var(--ac) 18%,transparent);border-color:color-mix(in srgb,var(--ac) 40%,transparent);color:var(--ac);}
+main{flex:1;min-height:0;overflow:auto;position:relative;}
+.notice{padding:6px 12px;font-size:11.5px;color:var(--mut);border-bottom:1px solid var(--bd);background:color-mix(in srgb,var(--ac) 6%,transparent);}
+pre.code{margin:0;padding:12px 0;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Monaco,monospace;tab-size:2;}
+.cl{display:flex;padding:0 12px 0 0;}.cl:hover{background:color-mix(in srgb,var(--fg) 4%,transparent);}
+.ln{width:48px;padding-right:12px;text-align:right;color:var(--mut);user-select:none;flex-shrink:0;opacity:.75;}
+.ct{flex:1;white-space:pre;min-width:0;}
+pre.code.wrap .ct{white-space:pre-wrap;word-break:break-word;}
+.md{max-width:860px;margin:0 auto;padding:18px 22px;line-height:1.7;}
+.md h1,.md h2,.md h3{margin:1.1em 0 .45em;line-height:1.3;}.md h1{font-size:1.5em;border-bottom:1px solid var(--bd);padding-bottom:.25em;}.md h2{font-size:1.25em;}
+.md code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;padding:1px 5px;border-radius:4px;background:var(--code);}
+.md pre{padding:12px;border-radius:8px;background:var(--code);overflow:auto;border:1px solid var(--bd);}.md pre code{padding:0;background:none;}
+.md blockquote{margin:8px 0;padding:4px 12px;border-left:3px solid var(--ac);color:var(--mut);}
+.media-wrap{display:flex;align-items:center;justify-content:center;min-height:100%;padding:20px;background-image:radial-gradient(var(--bd) 1px,transparent 1px);background-size:16px 16px;}
+.media-wrap img{max-width:100%;max-height:calc(100vh - 80px);object-fit:contain;border-radius:6px;transition:transform .12s ease;}
+iframe.frame{width:100%;height:100%;border:0;display:block;background:#fff;}
+video,audio{max-width:94%;max-height:calc(100vh - 80px);border-radius:8px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="left" title="${safePath}">
+      <span class="badge">${escapeAgHtml(kind)}</span>
+      <span class="fname">${safeName}</span>
+      <span class="meta">${escapeAgHtml(sizeStr)}</span>
+    </div>
+    <div class="tools" id="tools"></div>
+  </header>
+  <main id="stage"></main>
+</div>
+<script>
+const P = ${payloadJson};
+const stage = document.getElementById('stage');
+const tools = document.getElementById('tools');
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function addBtn(lbl, fn, cls){const b=document.createElement('button');b.textContent=lbl;if(cls)b.className=cls;b.onclick=fn;tools.appendChild(b);return b;}
+function renderCode(text, wrap){
+  stage.innerHTML='';
+  if(P.truncated){const n=document.createElement('div');n.className='notice';n.textContent=P.t.truncated;stage.appendChild(n);}
+  const pre=document.createElement('pre');pre.className='code'+(wrap?' wrap':'');
+  const lines=String(text||'').split(/\\r?\\n/);
+  const frag=document.createDocumentFragment();
+  for(let i=0;i<lines.length;i++){
+    const row=document.createElement('div');row.className='cl';
+    const ln=document.createElement('span');ln.className='ln';ln.textContent=String(i+1);
+    const ct=document.createElement('span');ct.className='ct';ct.textContent=lines[i];
+    row.appendChild(ln);row.appendChild(ct);frag.appendChild(row);
+  }
+  pre.appendChild(frag);stage.appendChild(pre);return pre;
+}
+function renderMd(md){
+  stage.innerHTML='';
+  const div=document.createElement('div');div.className='md';
+  let s=esc(md);
+  s=s.replace(/\\x60\\x60\\x60([\\w-]*)\\n([\\s\\S]*?)\\x60\\x60\\x60/g,(_,l,c)=>'<pre><code>'+c+'</code></pre>');
+  s=s.replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>');
+  s=s.replace(/^&gt; (.+)$/gm,'<blockquote>$1</blockquote>');
+  s=s.replace(/\\*\\*([^*]+)\\*\\*/g,'<strong>$1</strong>').replace(/\\x60([^\\x60]+)\\x60/g,'<code>$1</code>');
+  s=s.replace(/^[-*] (.+)$/gm,'<li>$1</li>').replace(/(<li>.*<\\/li>\\n?)+/g,m=>'<ul>'+m+'</ul>');
+  s=s.replace(/\\n{2,}/g,'</p><p>');
+  div.innerHTML='<p>'+s+'</p>';stage.appendChild(div);
+}
+if(P.kind==='image'||P.kind==='svg'){
+  let zoom=1;
+  const wrap=document.createElement('div');wrap.className='media-wrap';
+  const img=document.createElement('img');img.src=P.streamUrl;wrap.appendChild(img);stage.appendChild(wrap);
+  const applyZ=()=>{img.style.transform=zoom===1?'':'scale('+zoom+')';};
+  addBtn(P.t.zoomOut,()=>{zoom=Math.max(0.25,zoom-0.25);applyZ();});
+  addBtn(P.t.reset,()=>{zoom=1;applyZ();});
+  addBtn(P.t.zoomIn,()=>{zoom=Math.min(4,zoom+0.25);applyZ();});
+}else if(P.kind==='video'||P.kind==='audio'){
+  const wrap=document.createElement('div');wrap.className='media-wrap';
+  const el=document.createElement(P.kind);el.controls=true;el.src=P.streamUrl;wrap.appendChild(el);stage.appendChild(wrap);
+}else if(P.kind==='pdf'){
+  const ifr=document.createElement('iframe');ifr.className='frame';ifr.src=P.streamUrl;stage.appendChild(ifr);
+}else if(P.kind==='html'){
+  let mode='preview';
+  const draw=()=>{
+    stage.innerHTML='';
+    if(mode==='preview'){const ifr=document.createElement('iframe');ifr.className='frame';ifr.setAttribute('sandbox','allow-scripts');ifr.src=P.streamUrl;stage.appendChild(ifr);}
+    else renderCode(P.textContent,true);
+  };
+  const b=addBtn(P.t.raw,()=>{mode=mode==='preview'?'raw':'preview';b.textContent=mode==='preview'?P.t.raw:P.t.preview;draw();});
+  addBtn(P.t.copy,()=>{navigator.clipboard?.writeText(P.textContent);});
+  draw();
+}else if(P.kind==='markdown'){
+  let mode='preview';
+  const draw=()=>{if(mode==='preview')renderMd(P.textContent);else renderCode(P.textContent,true);};
+  const b=addBtn(P.t.raw,()=>{mode=mode==='preview'?'raw':'preview';b.textContent=mode==='preview'?P.t.raw:P.t.preview;draw();});
+  addBtn(P.t.copy,()=>{navigator.clipboard?.writeText(P.textContent);});
+  draw();
+}else{
+  let wrap=false;
+  let pre=renderCode(P.textContent,wrap);
+  const wb=addBtn(P.t.wrap,()=>{wrap=!wrap;wb.className=wrap?'on':'';pre.className='code'+(wrap?' wrap':'');});
+  const cb=addBtn(P.t.copy,()=>{navigator.clipboard?.writeText(P.textContent);cb.textContent=P.t.copied;setTimeout(()=>cb.textContent=P.t.copy,1200);});
+}
+</script>
+</body></html>`;
+}
+
+class AgOmniPreviewServer {
+  constructor(opts = {}) {
+    this.shell = opts.shell || null;
+    this.token = crypto.randomBytes(32).toString('hex');
+    this.server = null;
+    this.port = 0;
+    this.baseUrl = '';
+    this.sockets = new Set();
+  }
+  get running() { return Boolean(this.server && this.port > 0); }
+  getInfo() { return { ok: this.running, baseUrl: this.baseUrl, token: this.token, port: this.port }; }
+  _matchToken(provided) {
+    const a = Buffer.from(this.token, 'utf8');
+    const b = Buffer.from(String(provided || ''), 'utf8');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  }
+  async start() {
+    if (this.running) return this.getInfo();
+    const srv = http.createServer((req, res) => void this._handleHttp(req, res));
+    srv.on('connection', (sock) => {
+      this.sockets.add(sock);
+      sock.on('close', () => this.sockets.delete(sock));
+    });
+    await new Promise((resolve, reject) => {
+      srv.once('error', reject);
+      srv.listen(0, '127.0.0.1', () => { srv.removeListener('error', reject); resolve(); });
+    });
+    const addr = srv.address();
+    this.server = srv;
+    this.port = addr && typeof addr === 'object' ? addr.port : 0;
+    this.baseUrl = `http://127.0.0.1:${this.port}`;
+    return this.getInfo();
+  }
+  async stop() {
+    const srv = this.server;
+    this.server = null;
+    this.port = 0;
+    this.baseUrl = '';
+    for (const sock of this.sockets) { try { sock.destroy(); } catch {} }
+    this.sockets.clear();
+    if (srv) await new Promise((r) => srv.close(() => r()));
+  }
+  _sendText(res, code, body, ct = 'application/json; charset=utf-8', extra = {}) {
+    if (res.headersSent) return;
+    const buf = Buffer.from(body, 'utf8');
+    res.writeHead(code, { 'Content-Type': ct, 'Content-Length': buf.length, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra });
+    res.end(buf);
+  }
+  async _handleHttp(req, res) {
+    try {
+      const host = String(req.headers.host || '').trim().toLowerCase();
+      if (host !== `127.0.0.1:${this.port}` && host !== '127.0.0.1') {
+        return this._sendText(res, 403, JSON.stringify({ ok: false, error: 'invalid_host' }));
+      }
+      const u = new URL(req.url || '/', this.baseUrl);
+      if (!this._matchToken(u.searchParams.get('token'))) {
+        return this._sendText(res, 403, JSON.stringify({ ok: false, error: 'forbidden' }));
+      }
+      const rawPath = u.searchParams.get('path') || '';
+      const resolved = resolveAgLocalPath(rawPath);
+      if (!resolved.ok) return this._sendText(res, resolved.blocked ? 403 : 400, JSON.stringify({ ok: false, error: resolved.error }));
+      let realTarget = '';
+      let st = null;
+      try {
+        realTarget = fs.realpathSync(resolved.absPath);
+        if (isAgSensitivePath(realTarget)) return this._sendText(res, 403, JSON.stringify({ ok: false, error: 'blocked_sensitive' }));
+        st = fs.statSync(realTarget);
+        if (!st.isFile()) return this._sendText(res, 400, JSON.stringify({ ok: false, error: 'not_a_file' }));
+      } catch {
+        return this._sendText(res, 404, JSON.stringify({ ok: false, error: 'not_found' }));
+      }
+      if (u.pathname === '/stream') {
+        const ext = path.extname(realTarget).toLowerCase();
+        const mime = AG_MIME_MAP[ext] || 'application/octet-stream';
+        const headers = { 'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, max-age=0', 'X-Content-Type-Options': 'nosniff' };
+        if (ext === '.html' || ext === '.htm') {
+          delete headers['X-Content-Type-Options'];
+          headers['Content-Security-Policy'] = "sandbox allow-scripts; connect-src 'none'; form-action 'none'; navigate-to 'none'";
+        } else if (ext === '.svg') {
+          headers['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+        }
+        const range = req.headers.range;
+        if (range && /^bytes=(\d*)-(\d*)$/.test(range)) {
+          const [, rs, re] = /^bytes=(\d*)-(\d*)$/.exec(range);
+          const start = rs ? parseInt(rs, 10) : Math.max(0, st.size - (parseInt(re, 10) || 0));
+          const end = re ? Math.min(st.size - 1, parseInt(re, 10)) : st.size - 1;
+          if (start > end || start >= st.size) {
+            res.writeHead(416, { 'Content-Range': `bytes */${st.size}` });
+            return res.end();
+          }
+          res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
+          return fs.createReadStream(realTarget, { start, end }).pipe(res);
+        }
+        res.writeHead(200, { ...headers, 'Content-Length': st.size });
+        return fs.createReadStream(realTarget).pipe(res);
+      }
+      if (u.pathname === '/viewer') {
+        const kind = detectAgPreviewKind(realTarget);
+        const theme = u.searchParams.get('theme') === 'light' ? 'light' : 'dark';
+        const lang = u.searchParams.get('lang') || 'zh-CN';
+        const streamUrl = `${this.baseUrl}/stream?token=${encodeURIComponent(this.token)}&path=${encodeURIComponent(realTarget)}`;
+        let textContent = '';
+        let truncated = false;
+        if (kind === 'text' || kind === 'markdown' || kind === 'html') {
+          const maxBytes = 512 * 1024;
+          const fd = fs.openSync(realTarget, 'r');
+          const buf = Buffer.alloc(Math.min(st.size, maxBytes));
+          const n = fs.readSync(fd, buf, 0, buf.length, 0);
+          fs.closeSync(fd);
+          textContent = buf.subarray(0, n).toString('utf8');
+          truncated = st.size > maxBytes;
+        }
+        const html = renderAgOmniViewerHtml({ absPath: realTarget, fileName: path.basename(realTarget), kind, size: st.size, streamUrl, textContent, truncated, theme, lang });
+        return this._sendText(res, 200, html, 'text/html; charset=utf-8', {
+          'Content-Security-Policy': "default-src 'self' data: blob:; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob:; frame-src 'self' blob: data:; object-src 'none'; base-uri 'none'",
+        });
+      }
+      return this._sendText(res, 404, JSON.stringify({ ok: false, error: 'not_found' }));
+    } catch {
+      return this._sendText(res, 500, JSON.stringify({ ok: false, error: 'internal_error' }));
+    }
+  }
+  async handleRpc(action, params = {}) {
+    const act = String(action || '').trim();
+    if (act === 'getServerInfo') return this.getInfo();
+    if (act === 'inspectPath') {
+      const res = resolveAgLocalPath(params.path || params.rawPath || '', params.workspaceHint || '');
+      if (!res.ok) return { ok: false, error: res.error, blocked: Boolean(res.blocked) };
+      try {
+        const real = fs.realpathSync(res.absPath);
+        if (isAgSensitivePath(real)) return { ok: false, blocked: true, error: 'blocked_sensitive' };
+        const st = fs.statSync(real);
+        const kind = st.isFile() ? detectAgPreviewKind(real) : 'directory';
+        const theme = params.theme === 'light' ? 'light' : 'dark';
+        const lang = params.lang || 'zh-CN';
+        const viewerUrl = st.isFile()
+          ? `${this.baseUrl}/viewer?token=${encodeURIComponent(this.token)}&path=${encodeURIComponent(real)}&theme=${theme}&lang=${encodeURIComponent(lang)}`
+          : '';
+        return { ok: true, exists: true, isFile: st.isFile(), isDir: st.isDirectory(), absPath: real, fileName: path.basename(real), kind, size: st.size, viewerUrl };
+      } catch {
+        return { ok: false, exists: false, error: 'not_found' };
+      }
+    }
+    if (act === 'revealInFolder') {
+      const res = resolveAgLocalPath(params.path || params.rawPath || '', params.workspaceHint || '');
+      if (!res.ok) return { ok: false, error: res.error };
+      try {
+        const real = fs.realpathSync(res.absPath);
+        if (this.shell && typeof this.shell.showItemInFolder === 'function') {
+          this.shell.showItemInFolder(real);
+        } else if (process.platform === 'darwin') {
+          const st = fs.statSync(real);
+          const child = spawn('open', st.isDirectory() ? [real] : ['-R', real], { detached: true, stdio: 'ignore' });
+          child.unref();
+        }
+        return { ok: true, absPath: real };
+      } catch {
+        return { ok: false, error: 'not_found' };
+      }
+    }
+    if (act === 'openExternal') {
+      const raw = String(params.target || params.url || params.path || '').trim();
+      if (!raw || /[\x00-\x1f\x7f]/.test(raw)) return { ok: false, blocked: true, error: 'invalid_target' };
+      if (/^https?:\/\//i.test(raw) || /^mailto:/i.test(raw)) {
+        if (this.shell && typeof this.shell.openExternal === 'function') await this.shell.openExternal(raw);
+        else if (process.platform === 'darwin') { const c = spawn('open', [raw], { detached: true, stdio: 'ignore' }); c.unref(); }
+        return { ok: true, kind: 'url', target: raw };
+      }
+      const res = resolveAgLocalPath(raw, params.workspaceHint || '');
+      if (!res.ok) return { ok: false, blocked: Boolean(res.blocked), error: res.error };
+      try {
+        const real = fs.realpathSync(res.absPath);
+        if (isAgSensitivePath(real) || AG_BLOCKED_EXEC_EXTS.has(path.extname(real).toLowerCase())) {
+          return { ok: false, blocked: true, error: 'blocked_file' };
+        }
+        if (this.shell && typeof this.shell.openPath === 'function') await this.shell.openPath(real);
+        else if (process.platform === 'darwin') { const c = spawn('open', [real], { detached: true, stdio: 'ignore' }); c.unref(); }
+        return { ok: true, kind: 'file', target: real };
+      } catch {
+        return { ok: false, error: 'not_found' };
+      }
+    }
+    return { ok: false, error: `unknown_action:${act}` };
+  }
+}
 
 module.exports = {
   initPatchBackend,
@@ -2035,6 +2680,11 @@ module.exports = {
     resolveAutoRepatchScriptPath,
     buildMacPostQuitUpdateScript,
     setupAdhocMacUpdaterBridge,
+    readAgInlineDiff,
+    isAgSensitivePath,
+    resolveAgLocalPath,
+    parseAgUnifiedDiff,
+    AgOmniPreviewServer,
     LOCAL_ENDPOINT,
     USER_DIR,
     CACHE_DIR,
@@ -2054,6 +2704,7 @@ module.exports = {
         metrics_and_ta_slice,
         cm_helpers_slice,
         backend_footer,
+        native_addons_slice,
     ])
     backend_js = backend_js.replace("__PATCH_DISPLAY__", PATCH_DISPLAY).replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
 
@@ -2350,6 +3001,24 @@ def build_runtime_template() -> int:
         enabled: Boolean(boot.rehydrateEnabled)
       }));
     };
+    window.__agReadInlineDiff = (payloadStr) => {
+      if (typeof V10_IPC.invoke !== 'function') {
+        return Promise.resolve({ ok: false, error: 'ipc-unavailable' });
+      }
+      return Promise.resolve(V10_IPC.invoke('v10:inline-diff:read', String(payloadStr || '{}'))).catch(() => ({
+        ok: false,
+        error: 'ipc-error'
+      }));
+    };
+    window.__agOmniRpc = (payloadStr) => {
+      if (typeof V10_IPC.invoke !== 'function') {
+        return Promise.resolve({ ok: false, error: 'ipc-unavailable' });
+      }
+      return Promise.resolve(V10_IPC.invoke('v10:omni:rpc', String(payloadStr || '{}'))).catch(() => ({
+        ok: false,
+        error: 'ipc-error'
+      }));
+    };
   }
 
   const V10_STORAGE_KEYS = {
@@ -2357,7 +3026,8 @@ def build_runtime_template() -> int:
     dark: { ls: 'theme-dark-flavor', ipc: 'ag.patch.darkPreset', legacyIpc: 'ag.v10.darkPreset' },
     uiLang: { ls: 'ag-patch-ui-lang', ipc: 'ag.patch.uiLang', legacyIpc: 'ag.v10.uiLang', legacyLs: 'ag-v10-ui-lang' },
     fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' },
-    nextPrompt: { ls: 'ag-patch-next-prompt', ipc: 'ag.patch.nextPromptEnabled' }
+    nextPrompt: { ls: 'ag-patch-next-prompt', ipc: 'ag.patch.nextPromptEnabled' },
+    addons: { ls: 'ag-patch-addons-v1', ipc: 'ag.patch.addons' }
   };
   function v10ReadStorage(lsKey) {
     try {
@@ -2436,6 +3106,68 @@ def build_runtime_template() -> int:
     if (V10_IPC && typeof V10_IPC.invoke === 'function') {
       Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.nextPrompt.ipc]: val })).catch(() => {});
     }
+  };
+  const V10_ADDON_PREFS_DEFAULT = Object.freeze({
+    mascot: 'crab',
+    mascotLastOn: 'crab',
+    effortSlider: true,
+    inlineDiff: true,
+    omniViewer: true
+  });
+  function v10NormalizeAddonPrefs(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const m = typeof src.mascot === 'string' && src.mascot.trim() ? src.mascot.trim() : V10_ADDON_PREFS_DEFAULT.mascot;
+    const mLast = typeof src.mascotLastOn === 'string' && src.mascotLastOn.trim() && src.mascotLastOn !== 'off'
+      ? src.mascotLastOn.trim()
+      : (m !== 'off' ? m : 'crab');
+    return {
+      mascot: m,
+      mascotLastOn: mLast,
+      effortSlider: src.effortSlider !== false,
+      inlineDiff: src.inlineDiff !== false,
+      omniViewer: src.omniViewer !== false
+    };
+  }
+  window.__agReadAddonPrefs = () => {
+    try {
+      const raw = v10ReadStorage(V10_STORAGE_KEYS.addons.ls);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') return v10NormalizeAddonPrefs(parsed);
+      }
+    } catch (e) {}
+    return v10NormalizeAddonPrefs(null);
+  };
+  window.__agSetAddonPrefs = (patch, persist = true) => {
+    const cur = window.__agReadAddonPrefs();
+    const next = v10NormalizeAddonPrefs(Object.assign({}, cur, patch || {}));
+    if (next.mascot && next.mascot !== 'off') next.mascotLastOn = next.mascot;
+    const serialized = JSON.stringify(next);
+    if (persist) {
+      v10WriteStorage(V10_STORAGE_KEYS.addons.ls, serialized);
+      if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+        Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.addons.ipc]: serialized })).catch(() => {});
+      }
+    }
+    v10DispatchCustomEvent('__ag_v10_addon_prefs_sync', serialized);
+    if (typeof window.__ag_sync_font_rows_fn === 'function') {
+      try { window.__ag_sync_font_rows_fn(); } catch (e) {}
+    }
+    return next;
+  };
+  window.__agOpenOmniFile = (fsPath, title) => {
+    if (!fsPath || typeof window.__agOmniRpc !== 'function') return;
+    const theme = document.documentElement?.getAttribute?.('data-ag-theme-mode') === 'light' ? 'light' : 'dark';
+    const lang = document.documentElement?.getAttribute?.('data-ag-lang') === 'en' ? 'en' : 'zh-CN';
+    void window.__agOmniRpc(JSON.stringify({ action: 'inspectPath', path: fsPath, theme, lang })).then((res) => {
+      if (res && res.ok && res.viewerUrl) {
+        v10DispatchCustomEvent('__ag_v10_open_side_preview', JSON.stringify({
+          url: res.viewerUrl,
+          title: title || res.fileName || fsPath,
+          filePath: res.absPath || fsPath
+        }));
+      }
+    });
   };"""
     js = must_replace(js, old_boot_cfg, new_boot_cfg, "boot-cfg-and-storage")
 
@@ -2488,13 +3220,13 @@ def build_runtime_template() -> int:
     js = must_replace(
         js,
         "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"]';",
-        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui]';",
+        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui], [data-ag-no-i18n]';",
         "exclude-quota-bar-default",
     )
     js = must_replace(
         js,
         "[data-testid=\"swarm-raw\"], #swarm-title';",
-        "[data-testid=\"swarm-raw\"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui]';",
+        "[data-testid=\"swarm-raw\"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui], [data-ag-no-i18n]';",
         "exclude-quota-bar-immutable",
     )
 
@@ -3259,19 +3991,56 @@ def build_runtime_template() -> int:
             rehydrateSub: 'Restores task timeline & files after long-chat compaction (~/.gemini/config/hooks.json)',
             npLabel: 'Next-Prompt Prediction (Tab Fill)',
             npSub: hasApi ? `Official Gemini API (${npModel}) · Tab fills without sending` : 'Zero-cost local context engine · Tab fills without sending',
+            mascotLabel: 'Desktop Pixel Pets',
+            mascotCustomize: 'Customize…',
+            sliderLabel: 'Reasoning Effort Slider (Codex / Claude)',
+            sliderSub: 'Smooth effort slider in model selector (Right-click slider for settings)',
+            diffLabel: 'Inline Diff Preview',
+            diffSub: 'Click file change badges (+N -M) in chat to expand unified diff inline',
+            omniLabel: 'Omni Side-Pane & Path Preview',
+            omniSub: 'Preview local files & links in right side pane via context menu or Alt+Click',
             onText: 'On',
             offText: 'Off'
           }
         : {
             sectionTitle: '智能增强工具',
-            sectionSub: '长对话防失忆与输入效率辅助（均不修改后端二进制）',
+            sectionSub: '长对话防失忆、交互增强与本地只读预览（首次默认全开，升级保留设置）',
             rehydrateLabel: '压缩后防失忆（PreInvocation Hook）',
             rehydrateSub: '对话压缩后自动补回需求时间线与活跃文件（~/.gemini/config/hooks.json）',
             npLabel: '下一句提示词预测（Tab 填入）',
             npSub: hasApi ? `官方 Gemini API (${npModel}) · 按 Tab 仅填入不发送` : '零消耗本地上下文引擎（可在 config.json 配官方 Key）· 仅填不发',
+            mascotLabel: '桌面像素宠物（Dual Mascot）',
+            mascotCustomize: '自定义数量/种类…',
+            sliderLabel: '推理等级滑块（Codex / Claude）',
+            sliderSub: '模型菜单底部平滑推理滑条（右键滑条可调动画与刻度样式）',
+            diffLabel: '对话内联 Diff 预览',
+            diffSub: '点击对话里的文件变更徽章（+N -M）原地展开红绿代码对比',
+            omniLabel: 'Omni 侧边栏与路径预览',
+            omniSub: '右键文件/链接或 Alt+点击文件胶囊在右侧边栏直接预览',
             onText: '开启',
             offText: '关闭'
           };
+    }
+
+    function summarizeMascotSpec(spec, en) {
+      const s = String(spec || 'crab').trim();
+      if (s === 'off') return en ? 'Hidden (Alt+RightClick pet to customize)' : '已关闭（可点击右侧按钮自定义）';
+      const names = [];
+      let minis = /minis$|\+m$/.test(s);
+      if (s === 'crab' || s === 'dual' || s === 'minis') {
+        names.push(en ? 'Cat' : '小猫', 'Clawd');
+      } else if (s === 'quad' || s === 'quad-minis') {
+        names.push(en ? 'Cat' : '小猫', 'Clawd', 'Codex', 'Deepy');
+      } else if (s.startsWith('r:')) {
+        if (/k[1-4]/.test(s)) names.push(en ? 'Cat' : '小猫');
+        if (/c[1-4]/.test(s)) names.push('Clawd');
+        if (/d[1-4]/.test(s)) names.push('Codex');
+        if (/w[1-4]/.test(s)) names.push('Deepy');
+      }
+      if (!names.length && !minis) return en ? 'Hidden' : '已关闭';
+      const base = names.length ? names.join(' + ') : (en ? 'Minis only' : '仅迷你蟹');
+      if (minis) return en ? `${base} + 3 Minis` : `${base} + 3只迷你蟹`;
+      return en ? `${names.length} Pet${names.length > 1 ? 's' : ''}: ${base}` : `${names.length} 只主宠：${base}`;
     }
 
     function readNextPromptPrefOn() {
@@ -3384,6 +4153,36 @@ def build_runtime_template() -> int:
           const b = btns[j];
           const bv = b.getAttribute('data-ag-np-val') === 'on';
           const act = npOn === bv;
+          b.setAttribute('data-active', act ? 'true' : 'false');
+          b.setAttribute('aria-pressed', act ? 'true' : 'false');
+          const wantTxt = bv ? enhStr.onText : enhStr.offText;
+          if (b.textContent !== wantTxt) b.textContent = wantTxt;
+        }
+      }
+      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const addonMetaMap = {
+        mascot: { label: enhStr.mascotLabel, sub: summarizeMascotSpec(addonPrefs.mascot, en), on: addonPrefs.mascot !== 'off' },
+        effortSlider: { label: enhStr.sliderLabel, sub: enhStr.sliderSub, on: addonPrefs.effortSlider !== false },
+        inlineDiff: { label: enhStr.diffLabel, sub: enhStr.diffSub, on: addonPrefs.inlineDiff !== false },
+        omniViewer: { label: enhStr.omniLabel, sub: enhStr.omniSub, on: addonPrefs.omniViewer !== false }
+      };
+      const addonRows = document.querySelectorAll('[data-ag-addon-row]');
+      for (let i = 0; i < addonRows.length; i++) {
+        const ar = addonRows[i];
+        const key = ar.getAttribute('data-ag-addon-row');
+        const info = addonMetaMap[key];
+        if (!info) continue;
+        const al = ar.querySelector('[data-ag-addon-label="1"]');
+        if (al && al.textContent !== info.label) al.textContent = info.label;
+        const as = ar.querySelector('[data-ag-addon-sub="1"]');
+        if (as && as.textContent !== info.sub) as.textContent = info.sub;
+        const cb = ar.querySelector('[data-ag-mascot-custom-btn="1"]');
+        if (cb && cb.textContent !== enhStr.mascotCustomize) cb.textContent = enhStr.mascotCustomize;
+        const btns = ar.querySelectorAll('button[data-ag-addon-val]');
+        for (let j = 0; j < btns.length; j++) {
+          const b = btns[j];
+          const bv = b.getAttribute('data-ag-addon-val') === 'on';
+          const act = info.on === bv;
           b.setAttribute('data-active', act ? 'true' : 'false');
           b.setAttribute('aria-pressed', act ? 'true' : 'false');
           const wantTxt = bv ? enhStr.onText : enhStr.offText;
@@ -3682,6 +4481,82 @@ def build_runtime_template() -> int:
         npRow.appendChild(npLeft);
         npRow.appendChild(npRight);
         appendFontRow(npRow);
+
+        // v1.6 Native Addon Switches (Mascot + Effort Slider + Inline Diff + Omni Preview)
+        const addonDefs = [
+          { key: 'mascot', isMascot: true },
+          { key: 'effortSlider' },
+          { key: 'inlineDiff' },
+          { key: 'omniViewer' }
+        ];
+        for (let ai = 0; ai < addonDefs.length; ai++) {
+          const ad = addonDefs[ai];
+          const aRow = document.createElement('div');
+          aRow.setAttribute('data-ag-addon-row', ad.key);
+          aRow.setAttribute('data-ag-enhance-ui', '1');
+          aRow.setAttribute('data-ag-no-i18n', '1');
+          aRow.className = rowCls;
+          const aLeft = document.createElement('div');
+          aLeft.className = 'flex-1 flex flex-col gap-0.5';
+          const aLbl = document.createElement('span');
+          aLbl.className = 'ag-font-row-label';
+          aLbl.setAttribute('data-ag-addon-label', '1');
+          const aSub = document.createElement('span');
+          aSub.className = 'ag-font-section-sub';
+          aSub.setAttribute('data-ag-addon-sub', '1');
+          aLeft.appendChild(aLbl);
+          aLeft.appendChild(aSub);
+          const aRight = document.createElement('div');
+          aRight.className = 'shrink-0 flex items-center gap-1.5';
+          if (ad.isMascot) {
+            const cBtn = document.createElement('button');
+            cBtn.type = 'button';
+            cBtn.className = 'ag-font-reset-btn';
+            cBtn.setAttribute('data-ag-mascot-custom-btn', '1');
+            cBtn.textContent = enhStr.mascotCustomize;
+            cBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              v10DispatchCustomEvent('__ag_v10_open_mascot_modal');
+            });
+            aRight.appendChild(cBtn);
+          }
+          const aGroup = document.createElement('div');
+          aGroup.className = 'ag-font-size-group';
+          aGroup.setAttribute('role', 'group');
+          for (const opt of [
+            { val: 'on', bool: true, text: enhStr.onText },
+            { val: 'off', bool: false, text: enhStr.offText }
+          ]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ag-font-size-btn';
+            b.setAttribute('data-ag-addon-val', opt.val);
+            b.textContent = opt.text;
+            b.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (typeof window.__agSetAddonPrefs === 'function') {
+                if (ad.isMascot) {
+                  const cur = window.__agReadAddonPrefs();
+                  if (opt.bool) {
+                    const restore = cur.mascotLastOn && cur.mascotLastOn !== 'off' ? cur.mascotLastOn : 'crab';
+                    window.__agSetAddonPrefs({ mascot: restore }, true);
+                  } else {
+                    window.__agSetAddonPrefs({ mascot: 'off', mascotLastOn: cur.mascot !== 'off' ? cur.mascot : (cur.mascotLastOn || 'crab') }, true);
+                  }
+                } else {
+                  window.__agSetAddonPrefs({ [ad.key]: opt.bool }, true);
+                }
+              }
+            });
+            aGroup.appendChild(b);
+          }
+          aRight.appendChild(aGroup);
+          aRow.appendChild(aLeft);
+          aRow.appendChild(aRight);
+          appendFontRow(aRow);
+        }
 
         syncAppearanceFontRows();
       }
@@ -5133,9 +6008,127 @@ def build_runtime_template() -> int:
     )
     js = must_replace(
         js,
+        """        if (file.clickableEl && typeof file.clickableEl.click === 'function') {
+          items.push({
+            label: isHtml ? t.openPreview : t.openInEditor,
+            icon: 'fileOpen',
+            onSelect: () => {
+              file.clickableEl.click();
+            }
+          });
+        }""",
+        """        if (!isSsh && typeof window.__agReadAddonPrefs === 'function' && window.__agReadAddonPrefs().omniViewer !== false) {
+          items.push(
+            {
+              label: isUiEnglish() ? 'Preview in Side Pane' : '在右侧边栏预览',
+              icon: 'globe',
+              onSelect: () => {
+                if (typeof window.__agOpenOmniFile === 'function') window.__agOpenOmniFile(file.fsPath, file.fileName);
+              }
+            },
+            {
+              label: isUiEnglish() ? 'Insert as @Mention' : '作为 @引用 填入输入框',
+              icon: 'copy',
+              onSelect: () => v10DispatchCustomEvent('__ag_v10_insert_mention', file.fsPath)
+            }
+          );
+        }
+        if (file.clickableEl && typeof file.clickableEl.click === 'function') {
+          items.push({
+            label: isHtml ? t.openPreview : t.openInEditor,
+            icon: 'fileOpen',
+            onSelect: () => {
+              file.clickableEl.click();
+            }
+          });
+        }""",
+        "cm-file-omni-preview",
+    )
+    js = must_replace(
+        js,
+        """          items.push(
+            {
+              label: t.openInBrowser,
+              icon: 'globe',
+              onSelect: () => openExternalUri(href)
+            },""",
+        """          if (typeof window.__agReadAddonPrefs === 'function' && window.__agReadAddonPrefs().omniViewer !== false && /^https?:/i.test(href)) {
+            items.push({
+              label: isUiEnglish() ? 'Open in Side Pane' : '在右侧边栏打开',
+              icon: 'globe',
+              onSelect: () => v10DispatchCustomEvent('__ag_v10_open_side_preview', JSON.stringify({ url: href, title: linkText || href }))
+            });
+          }
+          items.push(
+            {
+              label: t.openInBrowser,
+              icon: 'globe',
+              onSelect: () => openExternalUri(href)
+            },""",
+        "cm-link-omni-preview",
+    )
+    js = must_replace(
+        js,
         "          if (window.sshRemote && window.sshRemote.kind === 'ssh') return;",
         "          if (isSshRemoteHost()) return;",
         "cm-editable-is-ssh",
+    )
+    js = must_replace(
+        js,
+        "if (composer && !target.closest('button, [role=\"button\"], a, [data-ag-metrics-pill], #ag-live-metrics-pill')) {",
+        "if (composer && !target.closest('button, [role=\"button\"], a, [data-ag-metrics-pill], #ag-live-metrics-pill, .ag-cs-crab, .ag-v2-mascot-actor, .ag-v2-mini-pile, [data-ag-no-ctx]')) {",
+        "cm-composer-exclude-addons",
+    )
+    js = must_replace(
+        js,
+        """        const chatZone = target.closest(CHAT_ZONE_SEL);
+        if (!chatZone) return;
+
+        const inDialog = target.closest('[role="dialog"]');
+        if (inDialog && !target.closest('[data-markdown-root], .prose, .markdown')) return;
+
+        const linkRaw = target.closest('a[href]');
+        const linkEl = linkRaw && /^(https?:|mailto:)/i.test(linkRaw.href || '') ? linkRaw : null;
+        const imgTarget = resolveChatImageTarget(target);
+        const { text: selectedText } = getSelectionInside(null);
+
+        if (!linkEl && !imgTarget && !selectedText && target.closest('video, audio, canvas, button, [role="button"], summary, select')) {
+          return;
+        }
+
+        e.preventDefault();
+        e.stopImmediatePropagation();""",
+        """        const chatZone = target.closest(CHAT_ZONE_SEL);
+        if (!chatZone) return;
+        if (target.closest('[data-ag-no-ctx], .ag-cs-crab, .ag-v2-mascot-actor, .ces-ag-effort-row, .ces-set, .ag-native-diff-box, .ag-omni-drawer, .ag-mascot-modal-backdrop')) {
+          return;
+        }
+
+        const inDialog = target.closest('[role="dialog"]');
+        if (inDialog && !target.closest('[data-markdown-root], .prose, .markdown')) return;
+
+        const linkRaw = target.closest('a[href]');
+        const linkEl = linkRaw && /^(https?:|mailto:)/i.test(linkRaw.href || '') ? linkRaw : null;
+        const imgTarget = resolveChatImageTarget(target);
+        const { text: selectedText } = getSelectionInside(null);
+
+        if (!linkEl && !imgTarget && !selectedText && target.closest('video, audio, canvas, button, [role="button"], summary, select')) {
+          return;
+        }
+
+        if (typeof CustomEvent === 'function' && typeof target.dispatchEvent === 'function') {
+          const claimEv = new CustomEvent('__ag_v10_ctx_claim', {
+            bubbles: true,
+            cancelable: true,
+            detail: JSON.stringify({ x: e.clientX || 0, y: e.clientY || 0 })
+          });
+          target.dispatchEvent(claimEv);
+          if (claimEv.defaultPrevented) return;
+        }
+
+        e.preventDefault();
+        e.stopImmediatePropagation();""",
+        "cm-addon-ctx-claim",
     )
 
     # 18. 更新尾部 __AG_PATCH_CTX__（保留 ensureMetricsPill）+ Main World webFrame 执行 user/custom.js + 跨世界事件/IPC 热更新桥
@@ -5238,6 +6231,19 @@ def build_runtime_template() -> int:
               try { window.__ag_rerender_quota_bar_fn(); } catch (e) {}
             }
           });
+          window.__ag_v10_addon_pending = Object.create(null);
+          window.__ag_v10_addon_seq = 0;
+          document.addEventListener('__ag_v10_addon_res', function (ev) {
+            try {
+              var msg = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+              if (!msg || typeof msg !== 'object') return;
+              var entry = window.__ag_v10_addon_pending && window.__ag_v10_addon_pending[msg.id];
+              if (!entry) return;
+              delete window.__ag_v10_addon_pending[msg.id];
+              clearTimeout(entry.timer);
+              entry.resolve(msg.ok ? msg.result : { ok: false, error: msg.error || 'addon-ipc-error' });
+            } catch (e) {}
+          });
         }
         var mainCtx = {
           version: patchVer,
@@ -5248,10 +6254,50 @@ def build_runtime_template() -> int:
           features: ctxModules,
           installedEditors: ctxEditors,
           get metrics() { return window.__ag_last_metrics || null; },
+          invokeAddon: function (channel, payload, timeoutMs) {
+            return new Promise(function (resolve) {
+              var ch = String(channel || '');
+              if (ch !== 'v10:inline-diff:read' && ch !== 'v10:omni:rpc' && ch.indexOf('v10:addon:') !== 0) {
+                resolve({ ok: false, error: 'invalid-addon-channel' });
+                return;
+              }
+              var id = ++window.__ag_v10_addon_seq;
+              var ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 8000;
+              var timer = setTimeout(function () {
+                if (window.__ag_v10_addon_pending) delete window.__ag_v10_addon_pending[id];
+                resolve({ ok: false, error: 'timeout' });
+              }, ms);
+              window.__ag_v10_addon_pending[id] = { resolve: resolve, timer: timer };
+              try {
+                document.dispatchEvent(new CustomEvent('__ag_v10_addon_req', {
+                  detail: JSON.stringify({ id: id, channel: ch, payload: payload === undefined ? null : payload })
+                }));
+              } catch (err) {
+                delete window.__ag_v10_addon_pending[id];
+                clearTimeout(timer);
+                resolve({ ok: false, error: String(err && err.message || err) });
+              }
+            });
+          },
+          getAddonPrefs: function () {
+            try {
+              var raw = localStorage.getItem('ag-patch-addons-v1');
+              if (raw) return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true }, JSON.parse(raw));
+            } catch (e) {}
+            return { mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
+          },
+          setAddonPrefs: function (patch) {
+            try {
+              document.dispatchEvent(new CustomEvent('__ag_v10_addon_prefs_set', { detail: JSON.stringify(patch || {}) }));
+            } catch (e) {}
+          },
           onCleanup: function (fn) {
             if (typeof fn === 'function') window.__ag_v10_main_cleanup_fns.push(fn);
           }
         };
+        window.__ag_v10_invoke_native = mainCtx.invokeAddon;
+        window.__ag_v10_get_addon_prefs = mainCtx.getAddonPrefs;
+        window.__ag_v10_set_addon_prefs = mainCtx.setAddonPrefs;
         var userFn = new Function('ctx', 'boot', userCode);
         userFn(mainCtx, mainCtx);
       } catch (err) {
@@ -5293,12 +6339,48 @@ def build_runtime_template() -> int:
         } catch (e) {}
       }
     };
+    const onAddonReqBridge = (ev) => {
+      try {
+        const req = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+        if (!req || typeof req !== 'object') return;
+        const ch = String(req.channel || '');
+        const reqId = req.id;
+        if (ch !== 'v10:inline-diff:read' && ch !== 'v10:omni:rpc' && !ch.startsWith('v10:addon:')) {
+          v10DispatchCustomEvent('__ag_v10_addon_res', JSON.stringify({ id: reqId, ok: false, error: 'forbidden-channel' }));
+          return;
+        }
+        if (!V10_IPC || typeof V10_IPC.invoke !== 'function') {
+          v10DispatchCustomEvent('__ag_v10_addon_res', JSON.stringify({ id: reqId, ok: false, error: 'ipc-unavailable' }));
+          return;
+        }
+        Promise.resolve(V10_IPC.invoke(ch, req.payload)).then(
+          (result) => {
+            v10DispatchCustomEvent('__ag_v10_addon_res', JSON.stringify({ id: reqId, ok: true, result }));
+          },
+          (err) => {
+            v10DispatchCustomEvent('__ag_v10_addon_res', JSON.stringify({ id: reqId, ok: false, error: String((err && err.message) || err || 'ipc-error') }));
+          }
+        );
+      } catch (e) {}
+    };
+    const onAddonPrefsSetBridge = (ev) => {
+      try {
+        const patch = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+        if (patch && typeof patch === 'object' && typeof window.__agSetAddonPrefs === 'function') {
+          window.__agSetAddonPrefs(patch, true);
+        }
+      } catch (e) {}
+    };
     document.addEventListener('__ag_v10_open_token_analytics', onOpenTaBridge);
     document.addEventListener('__ag_v10_remote_metrics_push', onRemoteMetricsBridge);
+    document.addEventListener('__ag_v10_addon_req', onAddonReqBridge);
+    document.addEventListener('__ag_v10_addon_prefs_set', onAddonPrefsSetBridge);
     window.__ag_cleanup_fns.push(() => {
       try {
         document.removeEventListener('__ag_v10_open_token_analytics', onOpenTaBridge);
         document.removeEventListener('__ag_v10_remote_metrics_push', onRemoteMetricsBridge);
+        document.removeEventListener('__ag_v10_addon_req', onAddonReqBridge);
+        document.removeEventListener('__ag_v10_addon_prefs_set', onAddonPrefsSetBridge);
       } catch (e) {}
     });
   }
@@ -5392,6 +6474,83 @@ def build_runtime_template() -> int:
     });
   }
 
+  if (!IS_SWARM_PLUGIN_FRAME && ENABLED) {
+    const runNativeMw = () => {
+      const nativeCode = __AG_NATIVE_MW_ENHANCEMENTS__;
+      const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const wrappedNative = `(function(initPrefs, codeStr) {
+        try {
+          if (typeof window.__ag_native_mw_cleanup === 'function') {
+            try { window.__ag_native_mw_cleanup(); } catch (e) {}
+          }
+          if (!window.__ag_v10_addon_pending) window.__ag_v10_addon_pending = Object.create(null);
+          if (typeof window.__ag_v10_addon_seq !== 'number') window.__ag_v10_addon_seq = 0;
+          if (!window.__ag_v10_native_res_bound) {
+            window.__ag_v10_native_res_bound = true;
+            document.addEventListener('__ag_v10_addon_res', function (ev) {
+              try {
+                var msg = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+                if (!msg || typeof msg !== 'object') return;
+                var entry = window.__ag_v10_addon_pending && window.__ag_v10_addon_pending[msg.id];
+                if (!entry) return;
+                delete window.__ag_v10_addon_pending[msg.id];
+                clearTimeout(entry.timer);
+                entry.resolve(msg.ok ? msg.result : { ok: false, error: msg.error || 'ipc-error' });
+              } catch (e) {}
+            });
+          }
+          window.__ag_v10_invoke_native = function (channel, payload, timeoutMs) {
+            return new Promise(function (resolve) {
+              var ch = String(channel || '');
+              var id = ++window.__ag_v10_addon_seq;
+              var ms = Number(timeoutMs) > 0 ? Number(timeoutMs) : 8000;
+              var timer = setTimeout(function () {
+                if (window.__ag_v10_addon_pending) delete window.__ag_v10_addon_pending[id];
+                resolve({ ok: false, error: 'timeout' });
+              }, ms);
+              window.__ag_v10_addon_pending[id] = { resolve: resolve, timer: timer };
+              try {
+                document.dispatchEvent(new CustomEvent('__ag_v10_addon_req', {
+                  detail: JSON.stringify({ id: id, channel: ch, payload: payload === undefined ? null : payload })
+                }));
+              } catch (err) {
+                delete window.__ag_v10_addon_pending[id];
+                clearTimeout(timer);
+                resolve({ ok: false, error: String(err && err.message || err) });
+              }
+            });
+          };
+          window.__ag_v10_addon_prefs_cache = Object.assign({ mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true }, initPrefs || {});
+          window.__ag_v10_get_addon_prefs = function () {
+            try {
+              var raw = localStorage.getItem('ag-patch-addons-v1');
+              if (raw) return Object.assign({}, window.__ag_v10_addon_prefs_cache, JSON.parse(raw));
+            } catch (e) {}
+            return Object.assign({}, window.__ag_v10_addon_prefs_cache);
+          };
+          window.__ag_v10_set_addon_prefs = function (patch) {
+            window.__ag_v10_addon_prefs_cache = Object.assign({}, window.__ag_v10_get_addon_prefs(), patch || {});
+            try {
+              document.dispatchEvent(new CustomEvent('__ag_v10_addon_prefs_set', { detail: JSON.stringify(patch || {}) }));
+            } catch (e) {}
+          };
+          new Function(codeStr)();
+        } catch (err) {
+          if (typeof console !== 'undefined' && console.error) console.error('[Antigravity Patch Native MW]', err);
+        }
+      }).apply(null, ${JSON.stringify([initPrefs, nativeCode])});`;
+      if (V10_WEBFRAME && typeof V10_WEBFRAME.executeJavaScript === 'function') {
+        try { Promise.resolve(V10_WEBFRAME.executeJavaScript(wrappedNative)).catch(() => {}); return; } catch (e) {}
+      }
+      try { new Function(wrappedNative)(); } catch (e) {}
+    };
+    if (typeof document !== 'undefined' && document.body) {
+      runNativeMw();
+    } else if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('DOMContentLoaded', runNativeMw, { once: true });
+    }
+  }
+
   if (!IS_SWARM_PLUGIN_FRAME && MODULES.customJs !== false && USER_CUSTOM_JS_TEXT && USER_CUSTOM_JS_TEXT.trim()) {
     if (typeof document !== 'undefined' && document.body) {
       runUserCustomJsInMainWorld(USER_CUSTOM_JS_TEXT, USER_CUSTOM_JS_HASH);
@@ -5414,7 +6573,523 @@ def build_runtime_template() -> int:
     return window.__ag_resolved_theme_mode || null;
   }
 })(__AG_PATCH_BOOT_PAYLOAD__);"""
-    js = must_replace(js, old_tail, new_tail, "runtime-tail")
+    native_mw_src = r"""
+(function () {
+  if (typeof window === 'undefined' || typeof document === 'undefined' || window.top !== window) return;
+  const cleanups = [];
+  const STYLE_ID = 'ag-native-enhancements-css';
+  const DRAWER_ID = 'ag-omni-drawer';
+  const MODAL_ID = 'ag-mascot-customizer-modal';
+
+  const CSS = `
+.ag-native-diff-box{margin:6px 0 8px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.22));background:var(--card,rgba(22,24,30,.92));color:var(--foreground,#e6edf3);overflow:hidden;font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);box-shadow:0 4px 16px rgba(0,0,0,.16);}
+.ag-native-diff-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-bottom:1px solid var(--border,rgba(148,163,184,.16));background:color-mix(in srgb,var(--foreground,#fff) 4%,transparent);font-size:12px;}
+.ag-native-diff-title{display:flex;align-items:center;gap:8px;min-width:0;font-weight:500;}
+.ag-native-diff-fname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ag-native-diff-stat{font:500 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;display:inline-flex;gap:5px;flex-shrink:0;}
+.ag-native-diff-stat .add{color:#3fb950;}.ag-native-diff-stat .del{color:#f85149;}
+.ag-native-diff-tools{display:flex;align-items:center;gap:4px;flex-shrink:0;}
+.ag-native-diff-btn{height:22px;padding:0 7px;border-radius:5px;border:1px solid var(--border,rgba(148,163,184,.22));background:transparent;color:var(--muted-foreground,#8b949e);font-size:11px;cursor:pointer;}
+.ag-native-diff-btn:hover{background:color-mix(in srgb,var(--foreground,#fff) 8%,transparent);color:var(--foreground,#fff);}
+.ag-native-diff-body{max-height:360px;overflow:auto;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Monaco,monospace;padding:4px 0;}
+.ag-native-diff-row{display:flex;padding:0 10px 0 0;white-space:pre;}
+.ag-native-diff-row.add{background:rgba(46,160,67,.16);}.ag-native-diff-row.del{background:rgba(248,81,73,.16);}.ag-native-diff-row.hunk{background:rgba(56,139,253,.12);color:var(--muted-foreground,#8b949e);}
+.ag-native-diff-ln{width:38px;padding-right:6px;text-align:right;color:var(--muted-foreground,#8b949e);opacity:.65;user-select:none;flex-shrink:0;}
+.ag-native-diff-sig{width:14px;text-align:center;user-select:none;flex-shrink:0;opacity:.85;}
+.ag-native-diff-row.add .ag-native-diff-sig{color:#3fb950;}.ag-native-diff-row.del .ag-native-diff-sig{color:#f85149;}
+.ag-native-diff-txt{flex:1;min-width:0;}
+.ag-native-diff-msg{padding:12px;font-size:12px;color:var(--muted-foreground,#8b949e);text-align:center;}
+html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-native-diff-row.add{background:rgba(46,160,67,.12);}
+html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-native-diff-row.del{background:rgba(248,81,73,.11);}
+html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-native-diff-stat .add,html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-native-diff-row.add .ag-native-diff-sig{color:#1a7f37;}
+html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-native-diff-stat .del,html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-native-diff-row.del .ag-native-diff-sig{color:#cf222e;}
+[data-testid="diff-line-count"]{cursor:pointer;}
+.ag-omni-drawer{position:fixed;top:38px;right:0;bottom:0;width:min(48vw,680px);min-width:340px;z-index:2147483630;display:flex;flex-direction:column;background:var(--background,#121316);color:var(--foreground,#e6edf3);border-left:1px solid var(--border,rgba(148,163,184,.22));box-shadow:-12px 0 36px rgba(0,0,0,.32);}
+.ag-omni-drawer-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;background:var(--card,#191b20);border-bottom:1px solid var(--border,rgba(148,163,184,.18));font-size:12px;}
+.ag-omni-drawer-title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+.ag-omni-drawer-frame{flex:1;width:100%;border:0;display:block;background:var(--background,#121316);}
+.ag-mascot-modal-backdrop{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.46);backdrop-filter:blur(4px);}
+.ag-mascot-modal{width:388px;max-width:calc(100vw - 24px);border-radius:14px;padding:16px;background:var(--popover,var(--card,#1b1d23));color:var(--foreground,#f2f2f5);border:1px solid var(--border,rgba(255,255,255,.14));box-shadow:0 20px 50px rgba(0,0,0,.5);font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);}
+.ag-mascot-modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.ag-mascot-modal-title{font-size:14px;font-weight:600;}
+.ag-mascot-modal-close{border:0;background:transparent;color:var(--muted-foreground,#94a3b8);cursor:pointer;font-size:16px;padding:2px 6px;border-radius:6px;}
+.ag-mascot-modal-close:hover{background:color-mix(in srgb,var(--foreground,#fff) 10%,transparent);color:var(--foreground,#fff);}
+.ag-mascot-presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;}
+.ag-mascot-chip{height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--border,rgba(148,163,184,.28));background:transparent;color:inherit;font-size:11.5px;font-weight:500;cursor:pointer;}
+.ag-mascot-chip:hover{background:color-mix(in srgb,var(--foreground,#fff) 8%,transparent);}
+.ag-mascot-chip[data-active="true"]{background:var(--primary,#2563eb);border-color:transparent;color:#fff;}
+.ag-mascot-list{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;}
+.ag-mascot-item{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--foreground,#fff) 3%,transparent);cursor:pointer;}
+.ag-mascot-item:hover{background:color-mix(in srgb,var(--foreground,#fff) 7%,transparent);}
+.ag-mascot-item-left{display:flex;align-items:center;gap:9px;}
+.ag-mascot-item-icon{font-size:16px;line-height:1;}
+.ag-mascot-item-name{font-size:12.5px;font-weight:500;}
+.ag-mascot-item-sub{font-size:11px;color:var(--muted-foreground,#94a3b8);}
+.ag-mascot-footer{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
+`;
+
+  let styleEl = document.getElementById(STYLE_ID);
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = STYLE_ID;
+    (document.head || document.documentElement).appendChild(styleEl);
+  }
+  styleEl.textContent = CSS;
+  cleanups.push(() => { try { document.getElementById(STYLE_ID)?.remove?.(); } catch (_) {} });
+
+  const isEn = () => document.documentElement.getAttribute('data-ag-lang') === 'en';
+  const getTheme = () => document.documentElement.getAttribute('data-ag-theme-mode') === 'light' ? 'light' : 'dark';
+  const getPrefs = () => (typeof window.__ag_v10_get_addon_prefs === 'function' ? window.__ag_v10_get_addon_prefs() : { mascot: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true });
+  const setPrefs = (p) => { if (typeof window.__ag_v10_set_addon_prefs === 'function') window.__ag_v10_set_addon_prefs(p); };
+
+  // ── 1. Native Inline Diff UI ──────────────────────────────────────────────
+  function extractUriFromNodeOrFiber(el) {
+    if (!el) return '';
+    const checkEl = (n) => {
+      if (!n || typeof n.getAttribute !== 'function') return '';
+      for (const attr of ['data-uri', 'data-file-uri', 'data-file-path', 'href']) {
+        const v = String(n.getAttribute(attr) || '').trim();
+        if (v && (v.startsWith('file://') || v.startsWith('/'))) return v;
+      }
+      return '';
+    };
+    const row = el.closest('[data-testid="tool-call-row"], button, [role="button"], li, div') || el;
+    let found = checkEl(el) || checkEl(row);
+    if (found) return found;
+    const link = row.querySelector && row.querySelector('a[href^="file:"], [data-uri^="file:"], [data-file-path]');
+    if (link) {
+      found = checkEl(link);
+      if (found) return found;
+    }
+    try {
+      const scanObj = (obj, depth) => {
+        if (!obj || typeof obj !== 'object' || depth > 3) return '';
+        for (const k of ['uri', 'fileUri', 'absolutePath', 'filePath', 'path', 'targetFile', 'TargetFile']) {
+          const v = obj[k];
+          if (typeof v === 'string' && (v.startsWith('file://') || v.startsWith('/'))) return v;
+        }
+        for (const k of ['file', 'item', 'step', 'diff', 'metadata', 'args', 'payload']) {
+          if (obj[k] && typeof obj[k] === 'object') {
+            const sub = scanObj(obj[k], depth + 1);
+            if (sub) return sub;
+          }
+        }
+        return '';
+      };
+      for (const startNode of [el, row]) {
+        const fk = Object.keys(startNode).find((k) => k.startsWith('__reactFiber'));
+        let cur = fk ? startNode[fk] : null;
+        for (let step = 0; cur && step < 16; step++, cur = cur.return) {
+          const hit = scanObj(cur.memoizedProps, 0);
+          if (hit) return hit;
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function renderDiffBox(box, res, uri, onReloadFull) {
+    const en = isEn();
+    box.innerHTML = '';
+    const hd = document.createElement('div');
+    hd.className = 'ag-native-diff-hd';
+    const title = document.createElement('div');
+    title.className = 'ag-native-diff-title';
+    const fn = document.createElement('span');
+    fn.className = 'ag-native-diff-fname';
+    fn.textContent = (res && res.fileName) || uri.split('/').pop() || 'Diff';
+    fn.title = (res && res.absPath) || uri;
+    title.appendChild(fn);
+    if (res && res.ok) {
+      const st = document.createElement('span');
+      st.className = 'ag-native-diff-stat';
+      const a = document.createElement('span'); a.className = 'add'; a.textContent = '+' + (res.additions || 0);
+      const d = document.createElement('span'); d.className = 'del'; d.textContent = '-' + (res.deletions || 0);
+      st.appendChild(a); st.appendChild(d);
+      title.appendChild(st);
+    }
+    const tools = document.createElement('div');
+    tools.className = 'ag-native-diff-tools';
+    const mkBtn = (txt, fnClick) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ag-native-diff-btn'; b.textContent = txt;
+      b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); fnClick(b); };
+      tools.appendChild(b);
+      return b;
+    };
+    if (res && res.ok && res.truncated && typeof onReloadFull === 'function') {
+      mkBtn(en ? 'Expand All' : '展开全部', () => onReloadFull());
+    }
+    if (res && res.ok && res.absPath && getPrefs().omniViewer !== false) {
+      mkBtn(en ? 'Preview' : '侧边栏预览', () => openFileInOmni(res.absPath, res.fileName));
+    }
+    if (res && res.ok && Array.isArray(res.lines)) {
+      mkBtn(en ? 'Copy' : '复制', (btn) => {
+        const plain = res.lines.map((l) => (l.kind === 'add' ? '+' : l.kind === 'del' ? '-' : l.kind === 'ctx' ? ' ' : '') + l.text).join('\n');
+        try { navigator.clipboard?.writeText(plain); btn.textContent = en ? 'Copied' : '已复制'; setTimeout(() => { btn.textContent = en ? 'Copy' : '复制'; }, 1200); } catch (_) {}
+      });
+    }
+    mkBtn('✕', () => box.remove());
+    hd.appendChild(title); hd.appendChild(tools);
+    box.appendChild(hd);
+
+    const body = document.createElement('div');
+    body.className = 'ag-native-diff-body';
+    if (!res || !res.ok || !Array.isArray(res.lines) || !res.lines.length) {
+      const msg = document.createElement('div');
+      msg.className = 'ag-native-diff-msg';
+      const errMap = en
+        ? { blocked_sensitive: 'Blocked sensitive file', binary: 'Binary file cannot be previewed', not_found: 'File not found on disk' }
+        : { blocked_sensitive: '出于安全策略，已拦截敏感文件预览', binary: '二进制文件暂不支持文本 Diff', not_found: '本地文件不存在或已被移除' };
+      msg.textContent = errMap[res && res.error] || (en ? 'No diff content available' : '暂无可展示的代码差异');
+      body.appendChild(msg);
+    } else {
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < res.lines.length; i++) {
+        const ln = res.lines[i];
+        const row = document.createElement('div');
+        row.className = 'ag-native-diff-row ' + (ln.kind || 'ctx');
+        const oldN = document.createElement('span'); oldN.className = 'ag-native-diff-ln'; oldN.textContent = ln.oldLine != null ? String(ln.oldLine) : '';
+        const newN = document.createElement('span'); newN.className = 'ag-native-diff-ln'; newN.textContent = ln.newLine != null ? String(ln.newLine) : '';
+        const sig = document.createElement('span'); sig.className = 'ag-native-diff-sig'; sig.textContent = ln.kind === 'add' ? '+' : ln.kind === 'del' ? '-' : ln.kind === 'hunk' ? '@' : ' ';
+        const txt = document.createElement('span'); txt.className = 'ag-native-diff-txt'; txt.textContent = ln.text || '';
+        row.appendChild(oldN); row.appendChild(newN); row.appendChild(sig); row.appendChild(txt);
+        frag.appendChild(row);
+      }
+      body.appendChild(frag);
+    }
+    box.appendChild(body);
+  }
+
+  function onDiffClick(ev) {
+    if (getPrefs().inlineDiff === false) return;
+    const t = ev.target && ev.target.nodeType === 1 ? ev.target : ev.target?.parentElement;
+    if (!t || typeof t.closest !== 'function' || t.closest('.ag-native-diff-box')) return;
+    const badge = t.closest('[data-testid="diff-line-count"]');
+    if (!badge || badge.closest('[data-testid="changed-files-card"]')) return;
+    const uri = extractUriFromNodeOrFiber(badge);
+    if (!uri) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const hostRow = badge.closest('[data-testid="tool-call-row"], button, [role="button"]') || badge.parentElement;
+    if (!hostRow || !hostRow.parentNode) return;
+    const existing = hostRow.nextElementSibling;
+    if (existing && existing.classList && existing.classList.contains('ag-native-diff-box')) {
+      existing.remove();
+      return;
+    }
+    const box = document.createElement('div');
+    box.className = 'ag-native-diff-box';
+    box.setAttribute('data-ag-no-i18n', '1');
+    box.setAttribute('data-ag-no-ctx', '1');
+    box.innerHTML = `<div class="ag-native-diff-msg">${isEn() ? 'Loading diff…' : '正在加载代码差异…'}</div>`;
+    hostRow.parentNode.insertBefore(box, hostRow.nextSibling);
+    const loadDiff = (expand) => {
+      window.__ag_v10_invoke_native('v10:inline-diff:read', JSON.stringify({ uri, expand: Boolean(expand) }), 7000).then((res) => {
+        if (box.isConnected) renderDiffBox(box, res, uri, expand ? null : () => loadDiff(true));
+      });
+    };
+    loadDiff(false);
+  }
+  document.addEventListener('click', onDiffClick, true);
+  cleanups.push(() => {
+    document.removeEventListener('click', onDiffClick, true);
+    document.querySelectorAll('.ag-native-diff-box').forEach((n) => n.remove());
+  });
+  window.__agNativeInlineDiff = { extractUriFromNodeOrFiber };
+
+  // ── 2. Native Omni Side-Pane Router + Drawer Fallback ─────────────────────
+  function tryOpenHostBrowserPane(url, title) {
+    try {
+      const queue = [];
+      for (const rootNode of [document.getElementById('root'), document.body].filter(Boolean)) {
+        for (const k of Object.keys(rootNode)) {
+          if ((k.startsWith('__reactContainer') || k.startsWith('__reactFiber')) && rootNode[k]) queue.push(rootNode[k]);
+        }
+      }
+      let browserCtx = null;
+      let reduxStore = null;
+      const seen = new Set();
+      let steps = 0;
+      while (queue.length && steps++ < 1800 && (!browserCtx || !reduxStore)) {
+        const n = queue.shift();
+        if (!n || seen.has(n)) continue;
+        seen.add(n);
+        const mp = n.memoizedProps;
+        if (mp && typeof mp === 'object') {
+          if (!reduxStore && typeof mp.store?.getState === 'function' && typeof mp.store?.dispatch === 'function') reduxStore = mp.store;
+          const ctxVal = typeof mp.openUrlInBrowserPane === 'function' ? mp : (typeof mp.value?.openUrlInBrowserPane === 'function' ? mp.value : null);
+          if (!browserCtx && ctxVal && ctxVal.isBrowserPaneAvailable !== false) browserCtx = ctxVal;
+        }
+        if (n.child) queue.push(n.child);
+        if (n.sibling) queue.push(n.sibling);
+      }
+      if (browserCtx && typeof browserCtx.openUrlInBrowserPane === 'function') {
+        browserCtx.openUrlInBrowserPane(url);
+        return true;
+      }
+      if (reduxStore) {
+        const st = reduxStore.getState() || {};
+        const hasV2 = Boolean(st.sidePanelV2);
+        const treeId = st.sidePanelV2?.activeScope || st.sidePanel?.activeTreeId || null;
+        if (treeId) {
+          const tabId = 'omni_' + Date.now().toString(36);
+          const serializedInputs = JSON.stringify({ tabId, initialUrl: url, entryUrl: url, pageTitle: title || url });
+          reduxStore.dispatch({ type: 'sidePanel/setSidePanelOpen', payload: { treeId, isOpen: true } });
+          reduxStore.dispatch({
+            type: hasV2 ? 'sidePanelV2/setContent' : 'sidePanel/setContent',
+            payload: hasV2
+              ? { panelScope: treeId, treeId, tabId, content: { type: 'customView', customView: { customPaneKey: 'browser', serializedInputs } } }
+              : { treeId, tabId, content: { type: 'customView', customView: { customPaneKey: 'browser', serializedInputs } } }
+          });
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function openFallbackDrawer(url, title, filePath) {
+    document.getElementById(DRAWER_ID)?.remove?.();
+    const en = isEn();
+    const drawer = document.createElement('div');
+    drawer.id = DRAWER_ID;
+    drawer.className = 'ag-omni-drawer';
+    drawer.setAttribute('data-ag-no-i18n', '1');
+    drawer.setAttribute('data-ag-no-ctx', '1');
+    const hd = document.createElement('div');
+    hd.className = 'ag-omni-drawer-hd';
+    const tEl = document.createElement('span');
+    tEl.className = 'ag-omni-drawer-title';
+    tEl.textContent = title || url;
+    tEl.title = filePath || url;
+    const tools = document.createElement('div');
+    tools.className = 'ag-native-diff-tools';
+    if (filePath) {
+      const rev = document.createElement('button');
+      rev.type = 'button'; rev.className = 'ag-native-diff-btn'; rev.textContent = en ? 'Finder' : 'Finder 显示';
+      rev.onclick = () => void window.__ag_v10_invoke_native('v10:omni:rpc', JSON.stringify({ action: 'revealInFolder', path: filePath }));
+      tools.appendChild(rev);
+    }
+    const ext = document.createElement('button');
+    ext.type = 'button'; ext.className = 'ag-native-diff-btn'; ext.textContent = en ? 'Open External' : '外部打开';
+    ext.onclick = () => void window.__ag_v10_invoke_native('v10:omni:rpc', JSON.stringify({ action: 'openExternal', target: filePath || url }));
+    tools.appendChild(ext);
+    const cls = document.createElement('button');
+    cls.type = 'button'; cls.className = 'ag-native-diff-btn'; cls.textContent = '✕';
+    cls.onclick = () => drawer.remove();
+    tools.appendChild(cls);
+    hd.appendChild(tEl); hd.appendChild(tools);
+    const ifr = document.createElement('iframe');
+    ifr.className = 'ag-omni-drawer-frame';
+    ifr.src = url;
+    drawer.appendChild(hd); drawer.appendChild(ifr);
+    document.body.appendChild(drawer);
+  }
+
+  function openSidePreview(url, title, filePath) {
+    if (!url) return;
+    if (!tryOpenHostBrowserPane(url, title)) {
+      openFallbackDrawer(url, title, filePath);
+    }
+  }
+
+  function openFileInOmni(fsPath, title) {
+    if (!fsPath || getPrefs().omniViewer === false) return;
+    window.__ag_v10_invoke_native('v10:omni:rpc', JSON.stringify({ action: 'inspectPath', path: fsPath, theme: getTheme(), lang: isEn() ? 'en' : 'zh-CN' }), 7000)
+      .then((res) => {
+        if (res && res.ok && res.viewerUrl) openSidePreview(res.viewerUrl, title || res.fileName, res.absPath);
+      });
+  }
+
+  const onSidePreviewEvent = (ev) => {
+    try {
+      const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      if (p && p.url) openSidePreview(p.url, p.title || '', p.filePath || '');
+    } catch (_) {}
+  };
+  const onInsertMentionEvent = (ev) => {
+    const raw = String(ev && ev.detail || '').trim();
+    if (!raw) return;
+    const ed = document.querySelector('[data-testid="agent-input-box"] [data-lexical-editor="true"], [id="antigravity.agentSidePanelInputBox"] [data-lexical-editor="true"], [contenteditable="true"]');
+    if (!ed) return;
+    try {
+      ed.focus();
+      document.execCommand('insertText', false, '@' + raw + ' ');
+    } catch (_) {}
+  };
+  const onAltClickFile = (ev) => {
+    if (!ev.altKey || getPrefs().omniViewer === false) return;
+    const t = ev.target && ev.target.nodeType === 1 ? ev.target : ev.target?.parentElement;
+    if (!t || typeof t.closest !== 'function') return;
+    const pill = t.closest('a.inline-pill[href^="file:"], [data-uri^="file:"], [data-file-path]');
+    if (!pill) return;
+    const uri = pill.getAttribute('href') || pill.getAttribute('data-uri') || pill.getAttribute('data-file-path') || '';
+    if (!uri) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    openFileInOmni(uri, (pill.textContent || '').trim());
+  };
+  document.addEventListener('__ag_v10_open_side_preview', onSidePreviewEvent);
+  document.addEventListener('__ag_v10_insert_mention', onInsertMentionEvent);
+  document.addEventListener('click', onAltClickFile, true);
+  cleanups.push(() => {
+    document.removeEventListener('__ag_v10_open_side_preview', onSidePreviewEvent);
+    document.removeEventListener('__ag_v10_insert_mention', onInsertMentionEvent);
+    document.removeEventListener('click', onAltClickFile, true);
+    document.getElementById(DRAWER_ID)?.remove?.();
+  });
+  window.__agNativeOmni = { openSidePreview, openFileInOmni };
+
+  // ── 3. Native Mascot Customizer Modal ─────────────────────────────────────
+  function parseRoster(spec) {
+    const s = String(spec || 'crab').trim();
+    if (s === 'off') return { c: 0, k: 0, d: 0, w: 0, minis: false };
+    if (s === 'crab' || s === 'dual') return { c: 1, k: 1, d: 0, w: 0, minis: false };
+    if (s === 'minis') return { c: 1, k: 1, d: 0, w: 0, minis: true };
+    if (s === 'quad') return { c: 1, k: 1, d: 1, w: 1, minis: false };
+    if (s === 'quad-minis') return { c: 1, k: 1, d: 1, w: 1, minis: true };
+    return {
+      c: /c[1-4]/.test(s) ? 1 : 0,
+      k: /k[1-4]/.test(s) ? 1 : 0,
+      d: /d[1-4]/.test(s) ? 1 : 0,
+      w: /w[1-4]/.test(s) ? 1 : 0,
+      minis: /\+m$/.test(s),
+    };
+  }
+  function encodeRoster(r) {
+    const c = r.c ? 1 : 0, k = r.k ? 1 : 0, d = r.d ? 1 : 0, w = r.w ? 1 : 0, m = Boolean(r.minis);
+    const total = c + k + d + w;
+    if (total === 0 && !m) return 'off';
+    if (c && k && !d && !w) return m ? 'minis' : 'crab';
+    if (c && k && d && w) return m ? 'quad-minis' : 'quad';
+    const parts = [];
+    if (c) parts.push('c1');
+    if (k) parts.push('k1');
+    if (d) parts.push('d1');
+    if (w) parts.push('w1');
+    return 'r:' + parts.join(',') + (m ? '+m' : '');
+  }
+  function closeMascotModal() { document.getElementById(MODAL_ID)?.remove?.(); }
+  function openMascotModal() {
+    closeMascotModal();
+    const en = isEn();
+    const backdrop = document.createElement('div');
+    backdrop.id = MODAL_ID;
+    backdrop.className = 'ag-mascot-modal-backdrop';
+    backdrop.setAttribute('data-ag-no-i18n', '1');
+    backdrop.setAttribute('data-ag-no-ctx', '1');
+
+    const modal = document.createElement('div');
+    modal.className = 'ag-mascot-modal';
+    modal.setAttribute('role', 'dialog');
+
+    const hd = document.createElement('div');
+    hd.className = 'ag-mascot-modal-hd';
+    const title = document.createElement('span');
+    title.className = 'ag-mascot-modal-title';
+    title.textContent = en ? 'Desktop Pets Customizer' : '桌面宠物自定义（自由点选数量与伙伴）';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button'; closeBtn.className = 'ag-mascot-modal-close'; closeBtn.textContent = '✕';
+    closeBtn.onclick = closeMascotModal;
+    hd.appendChild(title); hd.appendChild(closeBtn);
+    modal.appendChild(hd);
+
+    const presetsEl = document.createElement('div');
+    presetsEl.className = 'ag-mascot-presets';
+    const presets = [
+      { spec: 'r:k1', zh: '仅小猫 (1只)', en: 'Cat Only (1)' },
+      { spec: 'crab', zh: '经典双宠 (2只)', en: 'Dual (2)' },
+      { spec: 'quad', zh: '四宠全员 (4只)', en: 'Quad (4)' },
+      { spec: 'quad-minis', zh: '四宠 + 迷你蟹', en: 'All + Minis' },
+      { spec: 'off', zh: '全部关闭', en: 'Off' },
+    ];
+    const presetBtns = [];
+    for (const p of presets) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ag-mascot-chip'; b.textContent = en ? p.en : p.zh;
+      b.onclick = () => { setPrefs({ mascot: p.spec }); renderModal(); };
+      presetsEl.appendChild(b);
+      presetBtns.push({ btn: b, spec: p.spec });
+    }
+    modal.appendChild(presetsEl);
+
+    const listEl = document.createElement('div');
+    listEl.className = 'ag-mascot-list';
+    const species = [
+      { key: 'k', icon: '🐱', zh: '小猫 (Gemini Cat)', en: 'Gemini Cat', subZh: '默认温柔伙伴，随 Gemini 联动', subEn: 'Gemini companion' },
+      { key: 'c', icon: '🦀', zh: 'Clawd (Claude 橙蟹)', en: 'Claude Clawd', subZh: '经典像素螃蟹，随 Claude 联动', subEn: 'Claude mascot' },
+      { key: 'd', icon: '🤖', zh: 'Codex (OpenAI 伙伴)', en: 'Codex Bot', subZh: '随 GPT / Codex 模型联动', subEn: 'OpenAI / Codex companion' },
+      { key: 'w', icon: '🐳', zh: 'Deepy (DeepSeek 鲸鱼)', en: 'Deepy Whale', subZh: '喷水像素小鲸鱼', subEn: 'Pixel whale' },
+      { key: 'minis', icon: '🐾', zh: '迷你小蟹群 (3 只)', en: 'Mini Crabs (3)', subZh: '输入框左下角巡逻小蟹堆', subEn: '3 small roaming crabs' },
+    ];
+    const cbs = {};
+    for (const sp of species) {
+      const row = document.createElement('label');
+      row.className = 'ag-mascot-item';
+      const left = document.createElement('div');
+      left.className = 'ag-mascot-item-left';
+      const ic = document.createElement('span'); ic.className = 'ag-mascot-item-icon'; ic.textContent = sp.icon;
+      const info = document.createElement('div');
+      const nm = document.createElement('div'); nm.className = 'ag-mascot-item-name'; nm.textContent = en ? sp.en : sp.zh;
+      const sb = document.createElement('div'); sb.className = 'ag-mascot-item-sub'; sb.textContent = en ? sp.subEn : sp.subZh;
+      info.appendChild(nm); info.appendChild(sb);
+      left.appendChild(ic); left.appendChild(info);
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.onchange = () => {
+        const cur = parseRoster(getPrefs().mascot);
+        cur[sp.key] = sp.key === 'minis' ? cb.checked : (cb.checked ? 1 : 0);
+        setPrefs({ mascot: encodeRoster(cur) });
+        renderModal();
+      };
+      row.appendChild(left); row.appendChild(cb);
+      listEl.appendChild(row);
+      cbs[sp.key] = cb;
+    }
+    modal.appendChild(listEl);
+
+    const footer = document.createElement('div');
+    footer.className = 'ag-mascot-footer';
+    const sumEl = document.createElement('span');
+    const tipEl = document.createElement('span');
+    tipEl.textContent = en ? 'Tip: Alt+RightClick pet to open' : '提示：Alt+右键宠物也可快速打开';
+    footer.appendChild(sumEl); footer.appendChild(tipEl);
+    modal.appendChild(footer);
+
+    function renderModal() {
+      const curSpec = getPrefs().mascot || 'crab';
+      const r = parseRoster(curSpec);
+      for (const sp of species) cbs[sp.key].checked = sp.key === 'minis' ? Boolean(r.minis) : r[sp.key] > 0;
+      for (const pb of presetBtns) pb.btn.setAttribute('data-active', curSpec === pb.spec ? 'true' : 'false');
+      const cnt = r.c + r.k + r.d + r.w;
+      sumEl.textContent = cnt === 0 && !r.minis
+        ? (en ? 'Hidden' : '已关闭')
+        : (en ? `${cnt} Pet${cnt > 1 ? 's' : ''}${r.minis ? ' + 3 Minis' : ''}` : `已选 ${cnt} 只主宠${r.minis ? ' + 3 只迷你蟹' : ''}`);
+    }
+
+    backdrop.onclick = (ev) => { if (ev.target === backdrop) closeMascotModal(); };
+    backdrop.appendChild(modal);
+    document.body.appendChild(backdrop);
+    renderModal();
+  }
+  const onOpenMascotModal = () => openMascotModal();
+  document.addEventListener('__ag_v10_open_mascot_modal', onOpenMascotModal);
+  cleanups.push(() => {
+    document.removeEventListener('__ag_v10_open_mascot_modal', onOpenMascotModal);
+    closeMascotModal();
+  });
+  window.__agOpenMascotModal = openMascotModal;
+
+  window.__ag_native_mw_cleanup = () => {
+    while (cleanups.length) {
+      const fn = cleanups.pop();
+      try { fn(); } catch (_) {}
+    }
+  };
+})();
+"""
+    js = must_replace(js, old_tail, new_tail.replace("__AG_NATIVE_MW_ENHANCEMENTS__", json.dumps(native_mw_src)), "runtime-tail")
 
     # 精确检测输入框可见顶部托盘（排除悬浮输入框折叠/空壳/绝对定位 sibling 导致内卡片顶圆角被归零破框）
     old_check_route_head = """  function checkRouteAndMountMetrics() {"""

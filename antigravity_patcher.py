@@ -44,6 +44,8 @@ PATCH_BUILD_ID = VERSION_INFO["buildId"]
 
 ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
 UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
+UPSTREAM_PRISM_DIR = os.path.join(WORKSPACE_DIR, "upstream_prism")
+UPSTREAM_EFFORT_DIR = os.path.join(WORKSPACE_DIR, "upstream_effort_slider")
 
 APP_PATH = "/Applications/Antigravity.app"
 RESOURCES_DIR = os.path.join(APP_PATH, "Contents", "Resources")
@@ -65,6 +67,8 @@ RUNTIME_ASSETS = (
     "rehydrate_after_compact.py",
 )
 RUNTIME_UPSTREAM_GHANG = ("quota-bar.css", "quota-bar.js", "remote-metrics.js")
+RUNTIME_UPSTREAM_PRISM = ("dual-mascot-rig.js", "mascot-hop-transition.js")
+RUNTIME_UPSTREAM_EFFORT = ("client.js",)
 FONTS_DIR = os.path.expanduser("~/Library/Fonts")
 HOOKS_CONFIG_PATH = os.path.expanduser("~/.gemini/config/hooks.json")
 REHYDRATE_HOOK_KEY = "ag-post-compact-rehydrate"
@@ -216,6 +220,359 @@ def upsert_marker_block(existing: str, start_marker: str, end_marker: str, block
     if existing.strip():
         return existing.rstrip() + "\n\n" + wrapped
     return wrapped
+
+
+def remove_marker_block(existing: str, start_marker: str, end_marker: str) -> str:
+    """幂等移除指定标记区块，保留其余用户内容。"""
+    s_idx = existing.find(start_marker)
+    e_idx = existing.find(end_marker, s_idx + len(start_marker)) if s_idx >= 0 else -1
+    if s_idx >= 0 and e_idx > s_idx:
+        end_pos = e_idx + len(end_marker)
+        while end_pos < len(existing) and existing[end_pos] in ("\r", "\n"):
+            end_pos += 1
+        before = existing[:s_idx].rstrip()
+        after = existing[end_pos:].lstrip("\r\n")
+        if before and after:
+            return before + "\n\n" + after
+        return (before or after) + ("\n" if (before or after) else "")
+    return existing
+
+
+def build_mascot_plugin_js(hop_src: str, rig_src: str) -> str:
+    """封装桌面像素宠物（upstream_prism/dual-mascot-rig.js）并与 Electron 持久设置双向同步。"""
+    adapted_rig = rig_src.replace(
+        "const isLightTheme = () => doc?.documentElement?.getAttribute?.('data-ag-cs-theme') === 'light';",
+        "const isLightTheme = () => { const h = doc?.documentElement; const m = h?.getAttribute?.('data-ag-theme-mode'); if (m === 'light') return true; if (m === 'dark') return false; return Boolean(doc?.body && !doc.body.classList?.contains?.('dark') && !doc.body.classList?.contains?.('theme-dark')); };",
+    ).replace(
+        "const HAB_THEME_ATTRS = ['data-ag-cs-theme', 'data-ag-cs-accent', 'data-ag-cs-palette', 'data-ag-cs-light-preset'];",
+        "const HAB_THEME_ATTRS = ['data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset', 'data-ag-cs-theme'];",
+    )
+    prefix = """((ctx) => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.top !== window) return;
+  if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
+  if (ctx?.config?.enabled === false) return;
+
+  const STYLE_ID = 'ag-prism-mascot-stage-css';
+  const MODES = ['crab', 'quad', 'quad-minis', 'minis', 'off'];
+  const MODE_LABELS = {
+    crab: '双宠 (小猫 + Clawd)',
+    quad: '四宠全员',
+    'quad-minis': '四宠 + 迷你蟹群',
+    minis: '双宠 + 迷你蟹群',
+    off: '已隐藏桌面宠物',
+  };
+  const STAGE_CSS = `
+html[data-ag-cs-has-crab="1"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]>div.mx-auto.w-full{padding-bottom:76px !important;}
+[data-ag-cs-crab-anchor="composer"]{position:relative !important;overflow:visible !important;}
+[data-ag-cs-crab-anchor="queued"]{position:relative !important;overflow:visible !important;}
+.ag-cs-crab{position:absolute;right:6px;bottom:100%;z-index:8;width:104px;height:72px;pointer-events:none;user-select:none;transition:opacity .15s ease;}
+.ag-cs-crab.ag-cs-dual-stage,.ag-cs-dual-stage{position:absolute;inset-inline:0;width:auto;bottom:calc(100% - 9px);height:84px;z-index:22;visibility:visible;pointer-events:none;user-select:none;overflow:visible;}
+.ag-cs-dual-stage .ag-v2-mascot-actor{position:absolute;inset:auto auto 0 0;width:96px;height:84px;pointer-events:auto;cursor:grab;touch-action:none;transition:transform .22s cubic-bezier(.22,1,.36,1);outline:0;}
+.ag-cs-dual-stage .ag-v2-mascot-actor:focus,.ag-cs-dual-stage .ag-v2-mascot-actor:focus-visible{outline:none !important;box-shadow:none !important;}
+.ag-cs-dual-stage .ag-v2-mascot-actor::after{content:"";position:absolute;left:50%;bottom:5px;width:44px;height:8px;transform:translateX(-50%);border-radius:999px;background:radial-gradient(50% 50% at 50% 50%,#0000006B,#00000029 58%,#0000);pointer-events:none;z-index:0;}
+html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::after{background:radial-gradient(50% 50% at 50% 50%,#0F172A33,#0F172A12 58%,#0000);}
+.ag-cs-dual-stage .ag-v2-mascot-actor:active,.ag-cs-dual-stage .ag-v2-mascot-actor[data-direct="1"]{transition:none !important;will-change:transform;}
+.ag-cs-dual-stage .ag-v2-mascot-actor:active,.ag-cs-dual-stage .ag-v2-mascot-actor[data-dragging="1"]{cursor:grabbing !important;}
+.ag-cs-dual-stage .ag-v2-mascot-canvas{position:relative;z-index:1;width:96px;height:84px;display:block;image-rendering:pixelated;pointer-events:none;}
+.ag-cs-dual-stage .ag-v2-mini-pile{position:absolute;left:12px;bottom:1px;height:32px;display:none;align-items:flex-end;pointer-events:none;z-index:20;}
+.ag-cs-dual-stage .ag-v2-mini-crab-canvas{position:absolute;inset:auto auto 0 0;width:40px;height:32px;image-rendering:pixelated;pointer-events:none;transition:transform .1s linear;}
+.ag-cs-crab[data-ag-mascot-peek="1"],html[data-ag-cs-model-menu="1"] .ag-cs-crab{z-index:8 !important;pointer-events:none !important;user-select:none !important;clip-path:inset(-48px -24px 8px -24px) !important;}
+.ag-cs-crab[data-ag-mascot-peek="1"] :is(.ag-v2-mascot-actor,.ag-v2-mini-pile,.ag-v2-mini-crab-canvas,canvas){pointer-events:none !important;cursor:default !important;}
+.ag-cs-crab[data-ag-mascot-peek="1"] .ag-v2-mascot-actor::after{opacity:0 !important;}
+.ag-mascot-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483645;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;color:#f8fafc;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.36);pointer-events:none;backdrop-filter:blur(10px);}
+`;
+  let styleEl = document.getElementById(STYLE_ID);
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = STYLE_ID;
+    (document.head || document.documentElement).appendChild(styleEl);
+  }
+  styleEl.textContent = STAGE_CSS;
+"""
+    suffix = """
+  function readMascotMode() {
+    try {
+      if (typeof ctx?.getAddonPrefs === 'function') {
+        const p = ctx.getAddonPrefs();
+        if (p && typeof p.mascot === 'string' && p.mascot) return p.mascot;
+      }
+      if (typeof window.__ag_v10_get_addon_prefs === 'function') {
+        const p = window.__ag_v10_get_addon_prefs();
+        if (p && typeof p.mascot === 'string' && p.mascot) return p.mascot;
+      }
+    } catch (_) {}
+    return 'crab';
+  }
+  function saveMascotMode(nextSpec) {
+    if (typeof ctx?.setAddonPrefs === 'function') ctx.setAddonPrefs({ mascot: nextSpec });
+    else if (typeof window.__ag_v10_set_addon_prefs === 'function') window.__ag_v10_set_addon_prefs({ mascot: nextSpec });
+  }
+
+  let currentMode = readMascotMode();
+  let stageEl = null;
+  let anchorCard = null;
+  let rig = null;
+  let wasStreaming = false;
+  let syncTimer = null;
+  let observer = null;
+  let disposed = false;
+
+  function showToast(text) {
+    try {
+      const prev = document.getElementById('ag-mascot-mode-toast');
+      if (prev) prev.remove();
+      const el = document.createElement('div');
+      el.id = 'ag-mascot-mode-toast';
+      el.className = 'ag-mascot-toast';
+      el.setAttribute('data-ag-no-i18n', '1');
+      el.textContent = text;
+      document.body.appendChild(el);
+      setTimeout(() => { try { el.remove(); } catch (_) {} }, 2000);
+    } catch (_) {}
+  }
+
+  function findPrimaryCard() {
+    const cards = document.querySelectorAll('[data-testid="agent-input-box"] .surface-composer-card, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card, .surface-composer > .surface-composer-card');
+    for (const c of cards) {
+      if (!c || !c.isConnected) continue;
+      if (c.closest('[data-testid="subagent-tab-conversation"], [data-testid="side-question-tab-conversation"]')) continue;
+      const r = c.getBoundingClientRect();
+      if (r && r.width > 80 && r.height > 20) return c;
+    }
+    return null;
+  }
+
+  function detectModelState(card) {
+    const ib = card ? (card.closest('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"]') || card.parentElement) : document;
+    const btn = (ib && ib.querySelector('[data-testid="model-selector-trigger"]')) || document.querySelector('[data-testid="model-selector-trigger"]');
+    const txt = String(btn?.textContent || '').toLowerCase();
+    const isOrch = /orchestrator/.test(txt);
+    let camp = 'gemini';
+    if (/claude|opus|sonnet|haiku/.test(txt)) camp = 'claude';
+    else if (/gpt|openai|codex|o1|o3|o4/.test(txt)) camp = 'gpt';
+    else if (/deepseek/.test(txt)) camp = 'deepseek';
+    const streaming = Boolean(
+      (ib && ib.querySelector('[data-testid="input-cancel-button"], [data-testid="stop-button"]')) ||
+      document.querySelector('[data-testid="agent-input-box"] [data-testid="input-cancel-button"]')
+    );
+    const hasOpenMenu = Boolean(
+      document.querySelector('[data-testid="model-selector-panel"], [data-testid="slash-command-menu"], [data-testid="permissions-menu"], [data-testid="interaction-takeover-card"]')
+    );
+    return { camp, isOrch, streaming, yieldMode: hasOpenMenu ? 'peek' : 'none' };
+  }
+
+  function unmountRig() {
+    if (rig) {
+      try { (rig.dispose || rig.destroy)?.call(rig); } catch (_) {}
+      rig = null;
+    }
+    if (stageEl) {
+      try { stageEl.remove(); } catch (_) {}
+      stageEl = null;
+    }
+    if (anchorCard) {
+      try { anchorCard.removeAttribute('data-ag-cs-crab-anchor'); } catch (_) {}
+      anchorCard = null;
+    }
+    try { document.documentElement.removeAttribute('data-ag-cs-has-crab'); } catch (_) {}
+  }
+
+  function syncMascot() {
+    if (disposed) return;
+    if (currentMode === 'off') { unmountRig(); return; }
+    const card = findPrimaryCard();
+    if (!card) { unmountRig(); return; }
+    const info = detectModelState(card);
+    if (wasStreaming && !info.streaming && rig && typeof rig.notify === 'function') {
+      try { rig.notify('streamDone', { error: false }); } catch (_) {}
+    }
+    wasStreaming = info.streaming;
+
+    if (!stageEl) {
+      stageEl = document.createElement('div');
+      stageEl.className = 'ag-cs-crab ag-cs-dual-stage';
+      stageEl.setAttribute('data-mascot-stage', 'true');
+      stageEl.setAttribute('aria-hidden', 'true');
+      stageEl.setAttribute('data-ag-no-i18n', '1');
+      stageEl.setAttribute('data-ag-no-ctx', '1');
+      stageEl.setAttribute('data-ag-owned', '1');
+    }
+    if (anchorCard !== card || stageEl.parentElement !== card) {
+      if (anchorCard && anchorCard !== card) {
+        try { anchorCard.removeAttribute('data-ag-cs-crab-anchor'); } catch (_) {}
+      }
+      card.setAttribute('data-ag-cs-crab-anchor', 'composer');
+      card.appendChild(stageEl);
+      anchorCard = card;
+    }
+    document.documentElement.setAttribute('data-ag-cs-has-crab', '1');
+    stageEl.toggleAttribute('data-ag-mascot-peek', info.yieldMode === 'peek');
+
+    const state = {
+      camp: info.camp,
+      mascot: currentMode,
+      streaming: info.streaming,
+      streamTier: info.isOrch ? 3 : 2,
+      hasError: false,
+      yieldMode: info.yieldMode,
+      leapOffsetY: 0,
+      popoverRightWidth: 0,
+      leftReserveWidth: 0,
+      rightReserveWidth: 0,
+      miniPileEnabled: /minis$|\+m$/.test(currentMode),
+      orchestrator: info.isOrch,
+      reducedMotion: false,
+    };
+    const rigApi = window.__agDualMascotRig;
+    if (!rig && rigApi && typeof rigApi.mountDualMascotStage === 'function') {
+      try { rig = rigApi.mountDualMascotStage(stageEl, state); } catch (_) { rig = null; }
+    } else if (rig && typeof rig.setState === 'function') {
+      try { rig.setState(state); } catch (_) {}
+    }
+  }
+
+  function scheduleSync() {
+    if (disposed || syncTimer) return;
+    syncTimer = setTimeout(() => { syncTimer = null; syncMascot(); }, 90);
+  }
+
+  const onPrefsSync = (ev) => {
+    try {
+      const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      if (p && typeof p.mascot === 'string' && p.mascot !== currentMode) {
+        currentMode = p.mascot;
+        syncMascot();
+      }
+    } catch (_) {}
+  };
+  document.addEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+
+  const onPetContext = (ev) => {
+    const t = ev.target;
+    if (!t || typeof t.closest !== 'function' || !t.closest('.ag-cs-crab, .ag-v2-mascot-actor')) return;
+    if (ev.altKey) {
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      document.dispatchEvent(new CustomEvent('__ag_v10_open_mascot_modal'));
+      return;
+    }
+    if (!ev.shiftKey) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    const idx = MODES.indexOf(currentMode);
+    currentMode = MODES[(idx + 1) % MODES.length];
+    saveMascotMode(currentMode);
+    showToast('宠物模式：' + (MODE_LABELS[currentMode] || currentMode));
+    syncMascot();
+  };
+  document.addEventListener('contextmenu', onPetContext, true);
+
+  function startMascotBoot() {
+    if (disposed) return;
+    if (typeof MutationObserver === 'function' && document.body && !observer) {
+      observer = new MutationObserver((muts) => {
+        for (let i = 0; i < muts.length; i++) {
+          const t = muts[i].target;
+          if (t && typeof t.closest === 'function' && t.closest('.ag-cs-crab')) return;
+        }
+        scheduleSync();
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ag-theme-mode', 'aria-expanded', 'disabled'] });
+    }
+    syncMascot();
+  }
+  if (document.body) {
+    startMascotBoot();
+  } else {
+    document.addEventListener('DOMContentLoaded', startMascotBoot, { once: true });
+  }
+
+  ctx?.onCleanup?.(() => {
+    disposed = true;
+    document.removeEventListener('DOMContentLoaded', startMascotBoot);
+    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
+    document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+    document.removeEventListener('contextmenu', onPetContext, true);
+    unmountRig();
+    try { window.__agDualMascotRig?.dispose?.(document); } catch (_) {}
+    try { document.getElementById(STYLE_ID)?.remove?.(); } catch (_) {}
+  });
+})(typeof ctx !== 'undefined' ? ctx : undefined);"""
+    return prefix + "\n" + hop_src + "\n" + adapted_rig + "\n" + suffix
+
+
+def build_effort_slider_plugin_js(client_src: str) -> str:
+    """封装原版推理等级滑块（LLYSH-HANNARI, MIT），应用性能优化并接入原生设置开关。"""
+    tuned = client_src.replace("\r\n", "\n")
+    tuned = tuned.replace(
+        "    function stepFrame(ts) {\n      rafId = null;\n      if (destroyed) return;\n      var snap = readSeatSnapshot();",
+        "    var animSnapCache = null;\n    function stepFrame(ts) {\n      rafId = null;\n      if (destroyed) return;\n      var snap = (dragging && dragSnapCache) ? dragSnapCache : (animSnapCache || (animSnapCache = readSeatSnapshot()));",
+    )
+    tuned = tuned.replace(
+        "    function stopFrames() {\n      if (rafId !== null && win && typeof win.cancelAnimationFrame === \"function\") {",
+        "    function stopFrames() {\n      animSnapCache = null;\n      if (rafId !== null && win && typeof win.cancelAnimationFrame === \"function\") {",
+    )
+    tuned = tuned.replace(
+        "      if (!motionSettled(m, params)) {\n        startFrames();\n      } else {\n        m.x = clamp01(m.target);\n        m.v = 0;\n        m.a = 0;\n        lastFrameMs = 0;\n        if (!dragging) {\n          snapIndex = null;\n        }\n        applyVisualPct(snap, m.x, currentShownIndex(snap));\n      }",
+        "      if (!motionSettled(m, params)) {\n        startFrames();\n      } else {\n        animSnapCache = null;\n        m.x = clamp01(m.target);\n        m.v = 0;\n        m.a = 0;\n        lastFrameMs = 0;\n        if (!dragging) {\n          snapIndex = null;\n        }\n        applyVisualPct(snap, m.x, currentShownIndex(snap));\n      }",
+    )
+    tuned = tuned.replace("    if (!hasNativeInitially || opts.seat) {", "    if (opts.seat) {")
+    tuned = tuned.replace(
+        "    \".ces-star__dot {\",\n    \"  position: absolute;\",\n    \"  left: 100%;\",\n    \"  top: 0;\",\n    \"  width: 3px;\",\n    \"  height: 3px;\",\n    \"  margin-left: -1.5px;\",\n    \"  border-radius: 50%;\",\n    \"  background: #f5f3ff;\",\n    \"  box-shadow: 0 0 5px rgba(216, 180, 254, 0.95);\",\n    \"  opacity: var(--ces-b, 1);\",\n    \"  transform: scale(var(--ces-b, 1));\",\n    \"}\",",
+        "    \".ces-star__dot {\",\n    \"  position: absolute;\",\n    \"  left: 100%;\",\n    \"  top: 0;\",\n    \"  width: 3px;\",\n    \"  height: 3px;\",\n    \"  margin-left: -1.5px;\",\n    \"  border-radius: 50%;\",\n    \"  background: #f5f3ff;\",\n    \"  opacity: var(--ces-b, 1);\",\n    \"  transform: scale(var(--ces-b, 1));\",\n    \"}\",",
+    )
+    tuned = tuned.replace(
+        "    \".ces-ag-section {\",\n    \"  display: flex;\"",
+        "    \".ces-ag-section {\",\n    \"  contain: layout style;\",\n    \"  display: flex;\"",
+    )
+    tuned = tuned.replace(
+        "    \".ces-track {\",\n    \"  position: relative;\"",
+        "    \".ces-track {\",\n    \"  contain: layout style;\",\n    \"  position: relative;\"",
+    )
+    prefix = """((ctx) => {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (window.top !== window) return;
+  if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
+  if (ctx?.config?.enabled === false) return;
+  window.__agCodexEffortSliderDisableAutoBoot = true;
+"""
+    suffix = """
+  function isSliderEnabled() {
+    try {
+      const p = typeof ctx?.getAddonPrefs === 'function' ? ctx.getAddonPrefs() : window.__ag_v10_get_addon_prefs?.();
+      return !p || p.effortSlider !== false;
+    } catch (_) { return true; }
+  }
+  function syncSliderState(wantOn) {
+    if (wantOn) {
+      if (!document.body) {
+        document.addEventListener('DOMContentLoaded', () => { if (isSliderEnabled()) syncSliderState(true); }, { once: true });
+        return;
+      }
+      if (!window.__agCodexEffortSliderInstance && window.AntigravityCodexEffortSlider?.installCodexEffortSlider) {
+        try { window.AntigravityCodexEffortSlider.installCodexEffortSlider({ document, window }); } catch (_) {}
+      }
+    } else {
+      try { window.__agCodexEffortSliderInstance?.stop?.(); } catch (_) {}
+      try { document.getElementById('ag-codex-effort-slider-styles')?.remove?.(); } catch (_) {}
+    }
+  }
+  syncSliderState(isSliderEnabled());
+  const onPrefsSync = (ev) => {
+    try {
+      const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      if (p && typeof p.effortSlider === 'boolean') syncSliderState(p.effortSlider);
+    } catch (_) {}
+  };
+  document.addEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+  ctx?.onCleanup?.(() => {
+    document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+    syncSliderState(false);
+  });
+})(typeof ctx !== 'undefined' ? ctx : undefined);"""
+    return prefix + "\n" + tuned + "\n" + suffix
 
 
 def atomic_write_text(target_path: str, content: str) -> None:
@@ -413,6 +770,42 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
             "/* __AG_PLUGIN_REMOTE_METRICS_START__ */",
             "/* __AG_PLUGIN_REMOTE_METRICS_END__ */",
             rm_js,
+        )
+
+    # 清理早期临时私人原型区块，避免与公开版原生模块重复挂载
+    for legacy_start, legacy_end in (
+        ("/* __AG_USER_ADDON_MASCOT_START__ */", "/* __AG_USER_ADDON_MASCOT_END__ */"),
+        ("/* __AG_USER_ADDON_EFFORT_SLIDER_START__ */", "/* __AG_USER_ADDON_EFFORT_SLIDER_END__ */"),
+        ("/* __AG_USER_ADDON_INLINE_DIFF_START__ */", "/* __AG_USER_ADDON_INLINE_DIFF_END__ */"),
+        ("/* __AG_USER_ADDON_OMNI_VIEWER_START__ */", "/* __AG_USER_ADDON_OMNI_VIEWER_END__ */"),
+        ("/* __AG_USER_ADDON_SETTINGS_UI_START__ */", "/* __AG_USER_ADDON_SETTINGS_UI_END__ */"),
+    ):
+        existing_js = remove_marker_block(existing_js, legacy_start, legacy_end)
+
+    # 桌面像素宠物（upstream_prism）+ 原版推理等级滑块（upstream_effort_slider）
+    hop_path = os.path.join(UPSTREAM_PRISM_DIR, "mascot-hop-transition.js")
+    rig_path = os.path.join(UPSTREAM_PRISM_DIR, "dual-mascot-rig.js")
+    if os.path.isfile(hop_path) and os.path.isfile(rig_path):
+        with open(hop_path, "r", encoding="utf-8") as f:
+            hop_src = f.read()
+        with open(rig_path, "r", encoding="utf-8") as f:
+            rig_src = f.read()
+        existing_js = upsert_marker_block(
+            existing_js,
+            "/* __AG_PLUGIN_MASCOT_START__ */",
+            "/* __AG_PLUGIN_MASCOT_END__ */",
+            build_mascot_plugin_js(hop_src, rig_src),
+        )
+
+    effort_path = os.path.join(UPSTREAM_EFFORT_DIR, "client.js")
+    if os.path.isfile(effort_path):
+        with open(effort_path, "r", encoding="utf-8") as f:
+            effort_src = f.read()
+        existing_js = upsert_marker_block(
+            existing_js,
+            "/* __AG_PLUGIN_EFFORT_SLIDER_START__ */",
+            "/* __AG_PLUGIN_EFFORT_SLIDER_END__ */",
+            build_effort_slider_plugin_js(effort_src),
         )
 
     atomic_write_text(custom_css_path, existing_css)
@@ -676,6 +1069,10 @@ def sync_runtime_mirror() -> bool:
         required_files.append((os.path.join(ASSETS_DIR, fn), os.path.join("assets", fn), fn.endswith(".py")))
     for fn in RUNTIME_UPSTREAM_GHANG:
         required_files.append((os.path.join(UPSTREAM_GHANG_DIR, fn), os.path.join("upstream_ghang", fn), False))
+    for fn in RUNTIME_UPSTREAM_PRISM:
+        required_files.append((os.path.join(UPSTREAM_PRISM_DIR, fn), os.path.join("upstream_prism", fn), False))
+    for fn in RUNTIME_UPSTREAM_EFFORT:
+        required_files.append((os.path.join(UPSTREAM_EFFORT_DIR, fn), os.path.join("upstream_effort_slider", fn), False))
 
     missing = [src for src, _, _ in required_files if not os.path.isfile(src)]
     if missing:
@@ -913,6 +1310,9 @@ def verify() -> bool:
                 "setRehydrateHookEnabled",
                 "resolveAutoRepatchScriptPath",
                 "readAutoRepatchEnabled",
+                "v10:inline-diff:read",
+                "v10:omni:rpc",
+                "AgOmniPreviewServer",
             ]
             missing_pb = [m for m in pb_markers if m not in code]
             if missing_pb:
@@ -950,6 +1350,10 @@ def verify() -> bool:
                 "ag-np-ghost",
                 "v10:rehydrate:toggle",
                 "ag-patch-next-prompt",
+                "ag-patch-addons-v1",
+                "__agNativeInlineDiff",
+                "__agNativeOmni",
+                "__agOpenMascotModal",
             ]
             for rm in required_markers:
                 if rm not in code:
@@ -1004,6 +1408,10 @@ def verify() -> bool:
                 cjs = f.read()
             if "__AG_PLUGIN_QUOTA_BAR_START__" not in cjs or "__AG_PLUGIN_REMOTE_METRICS_START__" not in cjs:
                 print("❌ 4. custom.js 缺少配额条 / 远程指标插件区块")
+                user_ok = False
+                ok = False
+            if "__AG_PLUGIN_MASCOT_START__" not in cjs or "__AG_PLUGIN_EFFORT_SLIDER_START__" not in cjs:
+                print("❌ 4. custom.js 缺少桌面宠物 / 推理等级滑块插件区块")
                 user_ok = False
                 ok = False
             if "track.setAttribute('fill', 'none')" not in cjs or "arc.setAttribute('fill', 'none')" not in cjs:
@@ -1088,6 +1496,8 @@ def verify() -> bool:
     ]
     mirror_required.extend(os.path.join(RUNTIME_DIR, "assets", fn) for fn in RUNTIME_ASSETS)
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_ghang", fn) for fn in RUNTIME_UPSTREAM_GHANG)
+    mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_prism", fn) for fn in RUNTIME_UPSTREAM_PRISM)
+    mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_effort_slider", fn) for fn in RUNTIME_UPSTREAM_EFFORT)
     missing_mirror = [p for p in mirror_required if not os.path.isfile(p)]
     if missing_mirror:
         print(f"❌ 4d. 本地更新自愈镜像缺失文件: {missing_mirror}")
