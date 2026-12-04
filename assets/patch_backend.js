@@ -4579,7 +4579,8 @@ function readUserBundle() {
       customCss: true,
       customJs: true,
       quotaBar: true,
-      nextPrompt: true
+      nextPrompt: true,
+      patchUpdateCheck: true
     },
     rawModules
   );
@@ -5854,7 +5855,7 @@ function initPatchBackend() {
   }
 
   ipcMain.handle('v10:patch-update:check', async (_event, rawPayload) => {
-    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    if (!activeConfig.enabled || activeConfig.modules?.patchUpdateCheck === false) return { ok: false, disabled: true, error: 'disabled' };
     try {
       const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
       return await runPatchUpdateCheck(req && typeof req === 'object' ? req : {});
@@ -5864,7 +5865,7 @@ function initPatchBackend() {
   });
 
   ipcMain.handle('v10:patch-update:stage', async (event, rawPayload) => {
-    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    if (!activeConfig.enabled || activeConfig.modules?.patchUpdateCheck === false) return { ok: false, disabled: true, error: 'disabled' };
     try {
       const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
       return await stagePatchUpdateFromGitHub(req && typeof req === 'object' ? req : {}, event?.sender);
@@ -5874,6 +5875,7 @@ function initPatchBackend() {
   });
 
   ipcMain.handle('v10:patch-update:apply-restart', async () => {
+    if (!activeConfig.enabled || activeConfig.modules?.patchUpdateCheck === false) return { ok: false, disabled: true, error: 'disabled' };
     if (!stagedPatchUpdate || !fs.existsSync(stagedPatchUpdate.scriptPath) || !fs.existsSync(stagedPatchUpdate.repoRoot)) {
       return { ok: false, error: 'not_staged' };
     }

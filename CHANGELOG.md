@@ -10,11 +10,10 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ### ✨ 新增功能与体验优化（Added & Polished）
 
-- **公开版客户端内「补丁版本检测与一键更新窗口」（`v10:patch-update:*` + `#ag-patch-update-modal`）**：
-  - **自动弹窗提醒**：客户端启动约 5–6 秒后后台静默检查新版本（按 6 小时缓存节流，不拖慢启动）；检测到新版本时自动弹出自适应 5 套明暗主题与 `[ EN | 中文 ]` 双语的更新窗口，支持展示更新日志、**「一键下载并更新」**、**「查看 GitHub」**、**「稍后提醒」** 与 **「忽略此版本」**。
-  - **三重抗限流检查链路**：优先请求 GitHub Releases API → 遇到 REST 限流（`403`）时自动降级读取 `releases.atom`（免限流、保留完整版本标签与更新日志）→ 再兜底读取 `raw.githubusercontent.com/.../version.json`；精确比较语义化版本（避免 `v1.6` 与 `v1.6.0` 误报）。
-  - **安全下载与无感重启安装**：仅允许通过 HTTPS 从 `ChipsWang1226/antigravity-zh-enhanced` 官方域下载 ZIP，自动完成文件头/体积上限与 `python3 -m py_compile` 完整性校验；就绪后点击 **「立即重启并完成更新」** 即安全退出并自动重新安装、刷新本地自愈镜像、重签并重新打开 Antigravity（全程保留 `patch_user/` 与 `i18n.override.json`）。
-  - **设置页统一入口**：在「**系统设置 → 外观设置 → 智能增强工具**」新增 **「汉化增强补丁更新」** 一行，可随时手动点击 **「检查更新 / 立即更新…」**，并支持开启/关闭自动检查开关（持久化写入 Electron `ag.patch.updatePrefs`）。
+- **公开版客户端内「无打扰更新徽标与一键更新窗口」（`v10:patch-update:*` + `#ag-patch-update-modal`）**：
+  - **启动零居中弹窗 · 随主题自适应轻徽标**：客户端启动约 5 秒后后台静默检查新版本（按 6 小时缓存节流，不拖慢启动）；发现新版本时**不主动居中弹出遮罩大框**，而是在左侧栏底部 `设置` 按钮与设置导航 `外观设置` 旁点亮**随 5 套主题 + 原版自适应**的柔和微光徽标（原版钴蓝/晴空蓝、莫兰迪陶土暖橙 `#C86D51`、Absolutely 经典赤陶 `#D97757`、暖纸深色琥珀赤陶 `#E28566`、Onyx 深海石青 `#76A7B5`），并将 **「汉化增强补丁更新」** 置顶高亮展示在「**系统设置 → 外观设置 → 智能增强工具**」顶部（支持一键 `忽略`、`立即更新…` 或关闭提醒，持久化写入 Electron `ag.patch.updatePrefs`）。
+  - **点击展开详情窗口 & 三重抗限流检查链路**：仅在用户主动点击 `立即更新…` / `检查更新` 时才打开更新详情与进度窗口；检测链路依次支持 GitHub Releases API → `releases.atom`（免 REST API `403` 限流）→ `raw.githubusercontent.com/.../version.json`，精确比较语义化版本（避免 `v1.6` 与 `v1.6.0` 误报）。
+  - **安全下载与无感重启安装**：仅允许通过 HTTPS 从 `ChipsWang1226/antigravity-zh-enhanced` 官方域下载 ZIP，自动完成文件头/体积上限与 `python3 -m py_compile` 完整性校验；就绪后点击 **「立即重启并完成更新」** 即安全退出并自动重装、刷新本地自愈镜像、重签并重新打开 Antigravity（全程保留 `patch_user/` 与 `i18n.override.json`；私人定制或进阶用户亦可在 `patch_user/config.json` 将 `modules.patchUpdateCheck` 设为 `false` 彻底关闭更新检测与设置入口）。
 - **macOS 快捷键提示文案修正**：
   - 将 Omni 侧边栏预览与桌面宠物自定义弹窗的提示文案由 Windows 风格的 `Alt+` 统一修正为 macOS 原生 **`⌥ Option+`**（`⌥ Option+点击` / `⌥ Option+右键`）。
 
@@ -39,11 +38,9 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ### English Summary
 
-- **Added — In-App Patch Update Window & One-Click Self-Updater (`v10:patch-update:*` + `#ag-patch-update-modal`)**:
-  - **Background Check & Auto-Popup**: Silently checks for new GitHub releases ~5–6s after launch (6-hour cache TTL) with a 3-tier rate-limit-resilient pipeline (`api.github.com/releases/latest` → `releases.atom` feed → `raw.githubusercontent.com/.../version.json`) and strict semver comparison (correctly treating `v1.6` and `v1.6.0` as equal).
-  - **Theme-Aware Update Modal**: Displays release notes with **Download & Update**, **GitHub Release**, **Skip Version**, and **Later** controls, adapts cleanly to all 5 dark/light themes and `[ EN | 中文 ]`, and persists preferences (`autoCheck`, `ignoredVersion`) in Electron storage (`ag.patch.updatePrefs`).
-  - **Verified Staging & Post-Quit Install**: Restricts downloads to HTTPS on official `ChipsWang1226/antigravity-zh-enhanced` hosts, verifies ZIP magic bytes, size limit, and `py_compile` integrity before prompting **Restart & Install Now**, then cleanly exits, runs `antigravity_patcher.py install` (preserving `patch_user/`), and reopens Antigravity automatically.
-  - **Settings Entry**: Added **Patch Updates** row under **Settings → Appearance → Smart Enhancements** for manual checking and toggling auto-notifications.
+- **Added — Unobtrusive In-App Patch Update Badge & One-Click Self-Updater (`v10:patch-update:*` + `#ag-patch-update-modal`)**:
+  - **Zero Startup Popup · 5-Theme Adaptive Badge**: Silently checks for new GitHub releases ~5s after launch (6-hour cache TTL) with a 3-tier rate-limit-resilient pipeline (`releases/latest` → `releases.atom` → `raw version.json`) and strict semver comparison (`v1.6` == `v1.6.0`). Instead of interrupting the workspace with a startup modal, it lights up a subtle, theme-matched badge on the sidebar **Settings** button and **Appearance** nav item (adapting across Native Blue, Morandi `#C86D51`, Absolutely `#D97757`, Warm Paper `#E28566`, and Onyx Slate-Teal `#76A7B5`), plus a pinned highlight card at the top of **Settings → Appearance → Smart Enhancements** (can also be completely hidden via `modules.patchUpdateCheck: false` in `patch_user/config.json`).
+  - **Click-to-Open Modal & Verified Post-Quit Install**: Clicking **Update Now…** / **Check Updates** opens the theme-aware modal with release notes, **Skip**, **GitHub Release**, and **Download & Update**. Restricts archive downloads to HTTPS on official `ChipsWang1226/antigravity-zh-enhanced` hosts, verifies ZIP magic bytes, size limit, and `py_compile` integrity before safely exiting, running `antigravity_patcher.py install`, and reopening Antigravity.
 - **Fixed — macOS Shortcut Labels (`Alt+` → `⌥ Option+`)**: Updated UI shortcut hints across Omni Side-Pane preview and the Desktop Pets customizer to match macOS keyboards (`⌥ Option+Click`, `⌥ Option+Right-Click`).
 - **Tests**: Added `PATCH_SELF_UPDATER_BACKEND_OK`, `PATCH_SELF_UPDATE_SCRIPT_OK`, and Section `4.12` Settings UI + restart persistence tests in `test_suite.py`.
 - **Install / Upgrade**:

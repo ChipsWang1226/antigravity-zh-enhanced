@@ -440,6 +440,78 @@ html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="an
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
+:root,
+html[data-ag-preset="native"] {
+  --ag-upd-accent: #2563EB;
+  --ag-upd-fg: #1D4ED8;
+  --ag-upd-bg: rgba(37, 99, 235, 0.11);
+  --ag-upd-border: rgba(37, 99, 235, 0.28);
+  --ag-upd-btn-fg: #FFFFFF;
+}
+html[data-ag-theme-mode="dark"],
+html[data-ag-theme-mode="dark"][data-ag-preset="native"],
+body.dark {
+  --ag-upd-accent: #60A5FA;
+  --ag-upd-fg: #93C5FD;
+  --ag-upd-bg: rgba(96, 165, 250, 0.14);
+  --ag-upd-border: rgba(96, 165, 250, 0.30);
+  --ag-upd-btn-fg: #0F172A;
+}
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="morandi"],
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="high-contrast"] {
+  --ag-upd-accent: #C86D51;
+  --ag-upd-fg: #B0593E;
+  --ag-upd-bg: rgba(200, 109, 81, 0.13);
+  --ag-upd-border: rgba(200, 109, 81, 0.34);
+  --ag-upd-btn-fg: #FAF8F3;
+}
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="absolutely"] {
+  --ag-upd-accent: #D97757;
+  --ag-upd-fg: #C25A39;
+  --ag-upd-bg: rgba(217, 119, 87, 0.13);
+  --ag-upd-border: rgba(217, 119, 87, 0.35);
+  --ag-upd-btn-fg: #FFFFFF;
+}
+html[data-ag-theme-mode="dark"]:not([data-ag-preset="native"]) {
+  --ag-upd-accent: #76A7B5;
+  --ag-upd-fg: #A8D0DC;
+  --ag-upd-bg: rgba(110, 154, 166, 0.17);
+  --ag-upd-border: rgba(134, 184, 198, 0.34);
+  --ag-upd-btn-fg: #F5F8F9;
+}
+html[data-ag-theme-mode="dark"]:not([data-ag-preset="native"])[data-ag-dark-preset="claude-warm"] {
+  --ag-upd-accent: #E28566;
+  --ag-upd-fg: #F1AA92;
+  --ag-upd-bg: rgba(217, 119, 87, 0.16);
+  --ag-upd-border: rgba(217, 119, 87, 0.36);
+  --ag-upd-btn-fg: #FFFBF2;
+}
+[data-ag-patch-update-row="1"][data-has-update="true"] {
+  border-left: 2.5px solid var(--ag-upd-accent, #2563EB);
+  background: var(--ag-upd-bg, rgba(37, 99, 235, 0.08)) !important;
+  border-radius: 8px;
+}
+.ag-upd-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ag-upd-fg, #1D4ED8);
+  background: var(--ag-upd-bg, rgba(37, 99, 235, 0.11));
+  border: 1px solid var(--ag-upd-border, rgba(37, 99, 235, 0.28));
+}
+[data-ag-patch-update-btn="1"][data-active="true"] {
+  background: var(--ag-upd-accent, #2563EB);
+  color: var(--ag-upd-btn-fg, #FFFFFF);
+  border-color: transparent;
+}
+[data-ag-patch-update-btn="1"][data-active="true"]:hover:not(:disabled) {
+  filter: brightness(1.07);
+  background: var(--ag-upd-accent, #2563EB);
+}
 /* __AG_V10_FONT_PICKER_CSS_END__ */
 """
     css_text = css_text.rstrip() + "\n" + v10_font_picker_css.lstrip()
@@ -957,7 +1029,8 @@ function readUserBundle() {
       customCss: true,
       customJs: true,
       quotaBar: true,
-      nextPrompt: true
+      nextPrompt: true,
+      patchUpdateCheck: true
     },
     rawModules
   );
@@ -2232,7 +2305,7 @@ function initPatchBackend() {
   }
 
   ipcMain.handle('v10:patch-update:check', async (_event, rawPayload) => {
-    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    if (!activeConfig.enabled || activeConfig.modules?.patchUpdateCheck === false) return { ok: false, disabled: true, error: 'disabled' };
     try {
       const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
       return await runPatchUpdateCheck(req && typeof req === 'object' ? req : {});
@@ -2242,7 +2315,7 @@ function initPatchBackend() {
   });
 
   ipcMain.handle('v10:patch-update:stage', async (event, rawPayload) => {
-    if (!activeConfig.enabled) return { ok: false, error: 'disabled' };
+    if (!activeConfig.enabled || activeConfig.modules?.patchUpdateCheck === false) return { ok: false, disabled: true, error: 'disabled' };
     try {
       const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
       return await stagePatchUpdateFromGitHub(req && typeof req === 'object' ? req : {}, event?.sender);
@@ -2252,6 +2325,7 @@ function initPatchBackend() {
   });
 
   ipcMain.handle('v10:patch-update:apply-restart', async () => {
+    if (!activeConfig.enabled || activeConfig.modules?.patchUpdateCheck === false) return { ok: false, disabled: true, error: 'disabled' };
     if (!stagedPatchUpdate || !fs.existsSync(stagedPatchUpdate.scriptPath) || !fs.existsSync(stagedPatchUpdate.repoRoot)) {
       return { ok: false, error: 'not_staged' };
     }
@@ -3517,7 +3591,8 @@ def build_runtime_template() -> int:
       customCss: true,
       customJs: true,
       quotaBar: true,
-      nextPrompt: true
+      nextPrompt: true,
+      patchUpdateCheck: true
     },
     boot.modules || {},
     (v10UserBundle && v10UserBundle.modules) || {}
@@ -4668,8 +4743,10 @@ def build_runtime_template() -> int:
             omniLabel: 'Omni Side-Pane & Path Preview',
             omniSub: 'Preview local files & links in right side pane via context menu or ⌥ Option+Click',
             updateLabel: 'Patch Updates',
-            updateSubOk: `Installed __PATCH_DISPLAY__ · Auto-notify on GitHub releases`,
-            updateSubFound: (ver) => `New version ${ver} available (installed __PATCH_DISPLAY__)`,
+            updateSubOk: `Installed __PATCH_DISPLAY__ · Unobtrusive sidebar badge on updates`,
+            updateSubFound: (ver) => `Version ${ver} ready (installed __PATCH_DISPLAY__)`,
+            updatePillFound: (ver) => `New ${ver}`,
+            updateSkipBtn: 'Skip',
             updateCheckBtn: 'Check Updates',
             updateOpenBtn: 'Update Now…',
             onText: 'On',
@@ -4691,8 +4768,10 @@ def build_runtime_template() -> int:
             omniLabel: 'Omni 侧边栏与路径预览',
             omniSub: '右键文件/链接或 ⌥ Option+点击文件胶囊在右侧边栏直接预览',
             updateLabel: '汉化增强补丁更新',
-            updateSubOk: `当前已安装 __PATCH_DISPLAY__ · 自动接收 GitHub 新版本提醒`,
+            updateSubOk: `当前已安装 __PATCH_DISPLAY__ · 有新版时仅在设置入口轻提示`,
             updateSubFound: (ver) => `发现新版本 ${ver}（当前 __PATCH_DISPLAY__）`,
+            updatePillFound: (ver) => `新版 ${ver}`,
+            updateSkipBtn: '忽略',
             updateCheckBtn: '检查更新',
             updateOpenBtn: '立即更新…',
             onText: '开启',
@@ -4869,15 +4948,31 @@ def build_runtime_template() -> int:
       }
       const updPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
       const lastUpdInfo = window.__ag_v10_last_patch_update || null;
-      const updHasNew = Boolean(lastUpdInfo && lastUpdInfo.ok && lastUpdInfo.hasUpdate && lastUpdInfo.latestDisplay);
+      const updIgnored = Boolean(lastUpdInfo && updPrefs.ignoredVersion && (updPrefs.ignoredVersion === lastUpdInfo.latestVersion || updPrefs.ignoredVersion === lastUpdInfo.latestTag));
+      const updHasNew = Boolean(lastUpdInfo && lastUpdInfo.ok && lastUpdInfo.hasUpdate && lastUpdInfo.latestDisplay && !updIgnored);
       const updRows = document.querySelectorAll('[data-ag-patch-update-row="1"]');
+      const updModuleOn = MODULES.patchUpdateCheck !== false;
       for (let i = 0; i < updRows.length; i++) {
         const ur = updRows[i];
+        ur.style.display = updModuleOn ? '' : 'none';
+        if (!updModuleOn) continue;
+        ur.setAttribute('data-has-update', updHasNew ? 'true' : 'false');
         const ul = ur.querySelector('[data-ag-patch-update-label="1"]');
         if (ul && ul.textContent !== enhStr.updateLabel) ul.textContent = enhStr.updateLabel;
+        const uPill = ur.querySelector('[data-ag-patch-update-pill="1"]');
+        if (uPill) {
+          uPill.style.display = updHasNew ? 'inline-flex' : 'none';
+          const wantPill = updHasNew ? enhStr.updatePillFound(lastUpdInfo.latestDisplay) : '';
+          if (uPill.textContent !== wantPill) uPill.textContent = wantPill;
+        }
         const us = ur.querySelector('[data-ag-patch-update-sub="1"]');
         const wantSub = updHasNew ? enhStr.updateSubFound(lastUpdInfo.latestDisplay) : enhStr.updateSubOk;
         if (us && us.textContent !== wantSub) us.textContent = wantSub;
+        const uSkipBtn = ur.querySelector('[data-ag-patch-update-skip="1"]');
+        if (uSkipBtn) {
+          uSkipBtn.style.display = updHasNew ? '' : 'none';
+          if (uSkipBtn.textContent !== enhStr.updateSkipBtn) uSkipBtn.textContent = enhStr.updateSkipBtn;
+        }
         const uBtn = ur.querySelector('[data-ag-patch-update-btn="1"]');
         const wantBtn = updHasNew ? enhStr.updateOpenBtn : enhStr.updateCheckBtn;
         if (uBtn) {
@@ -5090,6 +5185,91 @@ def build_runtime_template() -> int:
         enhHdr.appendChild(ehLeft);
         appendFontRow(enhHdr);
 
+        // 置顶放置「汉化增强补丁更新」行（可通过 patch_user/config.json modules.patchUpdateCheck=false 完全隐藏）
+        if (MODULES.patchUpdateCheck !== false) {
+        const uRow = document.createElement('div');
+        uRow.setAttribute('data-ag-patch-update-row', '1');
+        uRow.setAttribute('data-ag-enhance-ui', '1');
+        uRow.setAttribute('data-ag-no-i18n', '1');
+        uRow.className = rowCls;
+        const uLeft = document.createElement('div');
+        uLeft.className = 'flex-1 flex flex-col gap-0.5';
+        const uTitleLine = document.createElement('div');
+        uTitleLine.className = 'flex items-center gap-1.5 flex-wrap';
+        const uLbl = document.createElement('span');
+        uLbl.className = 'ag-font-row-label';
+        uLbl.setAttribute('data-ag-patch-update-label', '1');
+        const uPill = document.createElement('span');
+        uPill.className = 'ag-upd-inline-pill';
+        uPill.setAttribute('data-ag-patch-update-pill', '1');
+        uPill.style.display = 'none';
+        uTitleLine.appendChild(uLbl);
+        uTitleLine.appendChild(uPill);
+        const uSub = document.createElement('span');
+        uSub.className = 'ag-font-section-sub';
+        uSub.setAttribute('data-ag-patch-update-sub', '1');
+        uLeft.appendChild(uTitleLine);
+        uLeft.appendChild(uSub);
+        const uRight = document.createElement('div');
+        uRight.className = 'shrink-0 flex items-center gap-1.5';
+        const uSkipBtn = document.createElement('button');
+        uSkipBtn.type = 'button';
+        uSkipBtn.className = 'ag-font-reset-btn';
+        uSkipBtn.setAttribute('data-ag-patch-update-skip', '1');
+        uSkipBtn.style.display = 'none';
+        uSkipBtn.textContent = enhStr.updateSkipBtn;
+        uSkipBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const info = window.__ag_v10_last_patch_update;
+          const ver = String(info?.latestVersion || info?.latestTag || '').trim();
+          if (ver && typeof window.__agSetPatchUpdatePrefs === 'function') {
+            window.__agSetPatchUpdatePrefs({ ignoredVersion: ver }, true);
+          }
+        });
+        const uCheckBtn = document.createElement('button');
+        uCheckBtn.type = 'button';
+        uCheckBtn.className = 'ag-font-reset-btn';
+        uCheckBtn.setAttribute('data-ag-patch-update-btn', '1');
+        uCheckBtn.textContent = enhStr.updateCheckBtn;
+        uCheckBtn.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const prefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { ignoredVersion: '' };
+          const info = window.__ag_v10_last_patch_update;
+          const ignored = Boolean(info && prefs.ignoredVersion && (prefs.ignoredVersion === info.latestVersion || prefs.ignoredVersion === info.latestTag));
+          const hasReady = Boolean(info && info.ok && info.hasUpdate && !ignored);
+          v10DispatchCustomEvent('__ag_v10_open_patch_update_modal', JSON.stringify({ manual: !hasReady }));
+        });
+        uRight.appendChild(uSkipBtn);
+        uRight.appendChild(uCheckBtn);
+        const uGroup = document.createElement('div');
+        uGroup.className = 'ag-font-size-group';
+        uGroup.setAttribute('role', 'group');
+        for (const opt of [
+          { val: 'on', bool: true, text: enhStr.onText },
+          { val: 'off', bool: false, text: enhStr.offText }
+        ]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'ag-font-size-btn';
+          b.setAttribute('data-ag-patch-update-val', opt.val);
+          b.textContent = opt.text;
+          b.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (typeof window.__agSetPatchUpdatePrefs === 'function') {
+              window.__agSetPatchUpdatePrefs({ autoCheck: opt.bool }, true);
+            }
+          });
+          uGroup.appendChild(b);
+        }
+        uRight.appendChild(uGroup);
+        uRow.appendChild(uLeft);
+        uRow.appendChild(uRight);
+        appendFontRow(uRow);
+        }
+
         const rehRow = document.createElement('div');
         rehRow.setAttribute('data-ag-rehydrate-row', '1');
         rehRow.setAttribute('data-ag-enhance-ui', '1');
@@ -5263,61 +5443,6 @@ def build_runtime_template() -> int:
           aRow.appendChild(aRight);
           appendFontRow(aRow);
         }
-
-        // v1.6.1 Patch Update Check & Auto-Notify Row
-        const uRow = document.createElement('div');
-        uRow.setAttribute('data-ag-patch-update-row', '1');
-        uRow.setAttribute('data-ag-enhance-ui', '1');
-        uRow.setAttribute('data-ag-no-i18n', '1');
-        uRow.className = rowCls;
-        const uLeft = document.createElement('div');
-        uLeft.className = 'flex-1 flex flex-col gap-0.5';
-        const uLbl = document.createElement('span');
-        uLbl.className = 'ag-font-row-label';
-        uLbl.setAttribute('data-ag-patch-update-label', '1');
-        const uSub = document.createElement('span');
-        uSub.className = 'ag-font-section-sub';
-        uSub.setAttribute('data-ag-patch-update-sub', '1');
-        uLeft.appendChild(uLbl);
-        uLeft.appendChild(uSub);
-        const uRight = document.createElement('div');
-        uRight.className = 'shrink-0 flex items-center gap-1.5';
-        const uCheckBtn = document.createElement('button');
-        uCheckBtn.type = 'button';
-        uCheckBtn.className = 'ag-font-reset-btn';
-        uCheckBtn.setAttribute('data-ag-patch-update-btn', '1');
-        uCheckBtn.textContent = enhStr.updateCheckBtn;
-        uCheckBtn.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          v10DispatchCustomEvent('__ag_v10_open_patch_update_modal', JSON.stringify({ manual: true }));
-        });
-        uRight.appendChild(uCheckBtn);
-        const uGroup = document.createElement('div');
-        uGroup.className = 'ag-font-size-group';
-        uGroup.setAttribute('role', 'group');
-        for (const opt of [
-          { val: 'on', bool: true, text: enhStr.onText },
-          { val: 'off', bool: false, text: enhStr.offText }
-        ]) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'ag-font-size-btn';
-          b.setAttribute('data-ag-patch-update-val', opt.val);
-          b.textContent = opt.text;
-          b.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (typeof window.__agSetPatchUpdatePrefs === 'function') {
-              window.__agSetPatchUpdatePrefs({ autoCheck: opt.bool }, true);
-            }
-          });
-          uGroup.appendChild(b);
-        }
-        uRight.appendChild(uGroup);
-        uRow.appendChild(uLeft);
-        uRow.appendChild(uRight);
-        appendFontRow(uRow);
 
         syncAppearanceFontRows();
       }
@@ -7221,6 +7346,7 @@ def build_runtime_template() -> int:
         applyUserCustomCss(CUSTOM_CSS_TEXT);
         syncChuanbanPreset();
         applyV10FontOverrideStyle(readV10FontPrefs());
+        v10DispatchCustomEvent('__ag_v10_patch_update_module_sync', JSON.stringify({ enabled: MODULES.patchUpdateCheck !== false }));
         if (typeof window.__ag_sync_font_rows_fn === 'function') {
           try {
             window.__ag_sync_font_rows_fn();
@@ -7281,7 +7407,8 @@ def build_runtime_template() -> int:
       const nativeCode = __AG_NATIVE_MW_ENHANCEMENTS__;
       const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true };
       const initUpdPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
-      const wrappedNative = `(function(initPrefs, initUpdPrefs, codeStr) {
+      const initUpdEnabled = MODULES.patchUpdateCheck !== false;
+      const wrappedNative = `(function(initPrefs, initUpdPrefs, initUpdEnabled, codeStr) {
         try {
           if (typeof window.__ag_native_mw_cleanup === 'function') {
             try { window.__ag_native_mw_cleanup(); } catch (e) {}
@@ -7351,11 +7478,12 @@ def build_runtime_template() -> int:
               document.dispatchEvent(new CustomEvent('__ag_v10_patch_update_prefs_set', { detail: JSON.stringify(patch || {}) }));
             } catch (e) {}
           };
+          window.__ag_v10_enable_patch_update = initUpdEnabled !== false;
           new Function(codeStr)();
         } catch (err) {
           if (typeof console !== 'undefined' && console.error) console.error('[Antigravity Patch Native MW]', err);
         }
-      }).apply(null, ${JSON.stringify([initPrefs, initUpdPrefs, nativeCode])});`;
+      }).apply(null, ${JSON.stringify([initPrefs, initUpdPrefs, initUpdEnabled, nativeCode])});`;
       if (V10_WEBFRAME && typeof V10_WEBFRAME.executeJavaScript === 'function') {
         try { Promise.resolve(V10_WEBFRAME.executeJavaScript(wrappedNative)).catch(() => {}); return; } catch (e) {}
       }
@@ -7445,11 +7573,11 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
 .ag-mascot-footer{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
 .ag-update-modal{width:468px;max-width:calc(100vw - 24px);}
 .ag-update-ver-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--foreground,#fff) 3%,transparent);font-size:12px;}
-.ag-update-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:color-mix(in srgb,var(--primary,#2563eb) 16%,transparent);color:var(--foreground,#f8fafc);}
+.ag-update-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--ag-upd-bg,color-mix(in srgb,var(--primary,#2563eb) 16%,transparent));border:1px solid var(--ag-upd-border,transparent);color:var(--ag-upd-fg,var(--foreground,#f8fafc));}
 .ag-update-notes{max-height:210px;overflow:auto;padding:10px 12px;margin-bottom:12px;border-radius:10px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--background,#0f1115) 65%,transparent);font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;color:var(--foreground,#e2e8f0);}
 .ag-update-prog-wrap{margin-bottom:12px;}
 .ag-update-prog-bar{height:6px;border-radius:999px;overflow:hidden;background:color-mix(in srgb,var(--foreground,#fff) 10%,transparent);margin-bottom:6px;}
-.ag-update-prog-fill{height:100%;width:0%;border-radius:999px;background:var(--primary,#2563eb);transition:width .24s ease;}
+.ag-update-prog-fill{height:100%;width:0%;border-radius:999px;background:var(--ag-upd-accent,var(--primary,#2563eb));transition:width .24s ease;}
 .ag-update-prog-text{font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
 .ag-update-err{margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(248,81,73,.38);background:rgba(248,81,73,.12);color:#fca5a5;font-size:11.5px;}
 html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-update-err{color:#b91c1c;}
@@ -7458,8 +7586,14 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
 .ag-update-btn{height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,.28));background:transparent;color:inherit;font-size:12px;font-weight:500;cursor:pointer;}
 .ag-update-btn:hover:not(:disabled){background:color-mix(in srgb,var(--foreground,#fff) 8%,transparent);}
 .ag-update-btn:disabled{opacity:.5;cursor:not-allowed;}
-.ag-update-btn-primary{background:var(--primary,#2563eb);border-color:transparent;color:#fff;}
-.ag-update-btn-primary:hover:not(:disabled){filter:brightness(1.08);background:var(--primary,#2563eb);}
+.ag-update-btn-primary{background:var(--ag-upd-accent,var(--primary,#2563eb));border-color:transparent;color:var(--ag-upd-btn-fg,#fff);}
+.ag-update-btn-primary:hover:not(:disabled){filter:brightness(1.08);background:var(--ag-upd-accent,var(--primary,#2563eb));}
+@keyframes agUpdPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.22);opacity:.72}}
+.ag-sidebar-update-badge{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:600;line-height:1.35;color:var(--ag-upd-fg,#1d4ed8);background:var(--ag-upd-bg,rgba(37,99,235,.12));border:1px solid var(--ag-upd-border,rgba(37,99,235,.3));flex-shrink:0;pointer-events:none;}
+.ag-sidebar-update-badge[data-compact="1"]{padding:3px;border-radius:999px;}
+.ag-sidebar-update-badge[data-compact="1"] .ag-upd-badge-txt{display:none;}
+.ag-upd-dot{width:6px;height:6px;border-radius:999px;background:var(--ag-upd-accent,#2563eb);flex-shrink:0;animation:agUpdPulse 2.2s ease-in-out infinite;}
+.ag-nav-upd-dot{margin-left:auto;display:inline-block;pointer-events:none;}
 `;
 
   let styleEl = document.getElementById(STYLE_ID);
@@ -8221,17 +8355,101 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
     }
   }
 
-  function handleIncomingPatchUpdate(info, allowAutoOpen) {
+  const SIDEBAR_BADGE_ID = 'ag-sidebar-update-badge';
+  let badgeObs = null;
+  let badgeObsTimer = null;
+
+  function shouldShowPatchUpdateBadge(info) {
+    if (window.__ag_v10_enable_patch_update === false) return false;
+    const upd = info || window.__ag_v10_last_patch_update;
+    if (!upd || !upd.ok || !upd.hasUpdate) return false;
+    const prefs = getPatchUpdPrefs();
+    if (prefs.autoCheck === false) return false;
+    if (prefs.ignoredVersion && (prefs.ignoredVersion === upd.latestVersion || prefs.ignoredVersion === upd.latestTag)) {
+      return false;
+    }
+    return true;
+  }
+
+  function syncPatchUpdateBadges() {
+    const show = shouldShowPatchUpdateBadge();
+    const en = isEn();
+
+    const settingsBtn = document.querySelector('[data-testid="settings-button"]');
+    if (settingsBtn) {
+      let badge = document.getElementById(SIDEBAR_BADGE_ID);
+      if (show) {
+        if (!badge) {
+          badge = document.createElement('span');
+          badge.id = SIDEBAR_BADGE_ID;
+          badge.className = 'ag-sidebar-update-badge';
+          badge.setAttribute('data-ag-no-i18n', '1');
+          const dot = document.createElement('span');
+          dot.className = 'ag-upd-dot';
+          const txt = document.createElement('span');
+          txt.className = 'ag-upd-badge-txt';
+          badge.appendChild(dot);
+          badge.appendChild(txt);
+        }
+        const txtEl = badge.querySelector('.ag-upd-badge-txt');
+        const wantTxt = en ? 'New' : '新版';
+        if (txtEl && txtEl.textContent !== wantTxt) txtEl.textContent = wantTxt;
+        let isCompact = false;
+        try {
+          const w = settingsBtn.getBoundingClientRect?.().width || 0;
+          if (w > 0 && w < 120) isCompact = true;
+        } catch (_) {}
+        if (isCompact) badge.setAttribute('data-compact', '1');
+        else badge.removeAttribute('data-compact');
+        if (badge.parentElement !== settingsBtn) settingsBtn.appendChild(badge);
+      } else if (badge) {
+        badge.remove();
+      }
+    } else if (!show) {
+      document.getElementById(SIDEBAR_BADGE_ID)?.remove?.();
+    }
+
+    const navAppear =
+      document.querySelector('[data-testid="settings-nav-item-Appearance"]') ||
+      document.querySelector('[data-testid="settings-nav-item-appearance"]');
+    if (navAppear) {
+      let navDot = navAppear.querySelector('[data-ag-patch-nav-dot="1"]');
+      if (show) {
+        if (!navDot) {
+          navDot = document.createElement('span');
+          navDot.className = 'ag-upd-dot ag-nav-upd-dot';
+          navDot.setAttribute('data-ag-patch-nav-dot', '1');
+          navDot.setAttribute('data-ag-no-i18n', '1');
+          navAppear.appendChild(navDot);
+        }
+      } else if (navDot) {
+        navDot.remove();
+      }
+    }
+
+    if (show) {
+      if (!badgeObs && typeof MutationObserver === 'function' && document.body) {
+        badgeObs = new MutationObserver(() => {
+          if (badgeObsTimer) return;
+          badgeObsTimer = setTimeout(() => {
+            badgeObsTimer = null;
+            syncPatchUpdateBadges();
+          }, 120);
+        });
+        badgeObs.observe(document.body, { childList: true, subtree: true });
+      }
+    } else if (badgeObs) {
+      try { badgeObs.disconnect(); } catch (_) {}
+      badgeObs = null;
+      if (badgeObsTimer) { clearTimeout(badgeObsTimer); badgeObsTimer = null; }
+    }
+  }
+
+  function handleIncomingPatchUpdate(info) {
     if (!info || !info.ok) return;
     window.__ag_v10_last_patch_update = info;
     document.dispatchEvent(new CustomEvent('__ag_v10_patch_update_status', { detail: JSON.stringify(info) }));
-    if (!allowAutoOpen || !info.hasUpdate) return;
-    const prefs = getPatchUpdPrefs();
-    if (prefs.autoCheck === false) return;
-    if (prefs.ignoredVersion && (prefs.ignoredVersion === info.latestVersion || prefs.ignoredVersion === info.latestTag)) return;
-    if (window.__ag_v10_update_modal_shown_once) return;
-    window.__ag_v10_update_modal_shown_once = true;
-    openPatchUpdateModal(info, { manual: false });
+    syncPatchUpdateBadges();
   }
 
   const onOpenPatchUpdateModal = (ev) => {
@@ -8245,8 +8463,11 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
   const onPatchUpdateAvailableEv = (ev) => {
     try {
       const d = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
-      handleIncomingPatchUpdate(d, true);
+      handleIncomingPatchUpdate(d);
     } catch (_) {}
+  };
+  const onPatchUpdatePrefsSyncEv = () => {
+    syncPatchUpdateBadges();
   };
   const onPatchUpdateProgressEv = (ev) => {
     try {
@@ -8254,25 +8475,46 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
       if (activeUpdateModalControls) activeUpdateModalControls.onProgress(d);
     } catch (_) {}
   };
+  const onPatchUpdateModuleSyncEv = (ev) => {
+    try {
+      const d = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+      if (d && typeof d.enabled === 'boolean') {
+        window.__ag_v10_enable_patch_update = d.enabled;
+        if (!d.enabled) closePatchUpdateModal();
+        syncPatchUpdateBadges();
+      }
+    } catch (_) {}
+  };
   document.addEventListener('__ag_v10_open_patch_update_modal', onOpenPatchUpdateModal);
   document.addEventListener('__ag_v10_patch_update_available', onPatchUpdateAvailableEv);
+  document.addEventListener('__ag_v10_patch_update_prefs_sync', onPatchUpdatePrefsSyncEv);
+  document.addEventListener('__ag_v10_lang_changed', onPatchUpdatePrefsSyncEv);
+  document.addEventListener('__ag_v10_patch_update_module_sync', onPatchUpdateModuleSyncEv);
   document.addEventListener('__ag_v10_patch_update_progress', onPatchUpdateProgressEv);
   const patchCheckBootTimer = setTimeout(() => {
-    if (window.__ag_v10_update_modal_shown_once) return;
+    if (window.__ag_v10_enable_patch_update === false) return;
     const prefs = getPatchUpdPrefs();
     if (prefs.autoCheck === false) return;
     void invokePatchUpd('v10:patch-update:check', { force: false }, 15000).then((res) => {
-      handleIncomingPatchUpdate(res, true);
+      handleIncomingPatchUpdate(res);
     });
-  }, 6000);
+  }, 5500);
   cleanups.push(() => {
     clearTimeout(patchCheckBootTimer);
+    if (badgeObsTimer) { clearTimeout(badgeObsTimer); badgeObsTimer = null; }
+    if (badgeObs) { try { badgeObs.disconnect(); } catch (_) {} badgeObs = null; }
     document.removeEventListener('__ag_v10_open_patch_update_modal', onOpenPatchUpdateModal);
     document.removeEventListener('__ag_v10_patch_update_available', onPatchUpdateAvailableEv);
+    document.removeEventListener('__ag_v10_patch_update_prefs_sync', onPatchUpdatePrefsSyncEv);
+    document.removeEventListener('__ag_v10_lang_changed', onPatchUpdatePrefsSyncEv);
+    document.removeEventListener('__ag_v10_patch_update_module_sync', onPatchUpdateModuleSyncEv);
     document.removeEventListener('__ag_v10_patch_update_progress', onPatchUpdateProgressEv);
+    document.getElementById(SIDEBAR_BADGE_ID)?.remove?.();
+    document.querySelectorAll('[data-ag-patch-nav-dot="1"]').forEach((n) => n.remove());
     closePatchUpdateModal();
   });
   window.__agOpenPatchUpdateModal = openPatchUpdateModal;
+  window.__agSyncPatchUpdateBadges = syncPatchUpdateBadges;
 
   window.__ag_native_mw_cleanup = () => {
     while (cleanups.length) {

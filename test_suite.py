@@ -1583,7 +1583,9 @@ const updRowMock = makeEl('div', null, {
   attrs: { 'data-ag-patch-update-row': '1', 'data-ag-enhance-ui': '1' },
   children: [
     makeEl('span', 'U', { attrs: { 'data-ag-patch-update-label': '1' } }),
+    makeEl('span', '', { attrs: { 'data-ag-patch-update-pill': '1' } }),
     makeEl('span', 'US', { attrs: { 'data-ag-patch-update-sub': '1' } }),
+    makeEl('button', 'Skip', { attrs: { 'data-ag-patch-update-skip': '1' } }),
     makeEl('button', 'Check', { attrs: { 'data-ag-patch-update-btn': '1' } }),
     makeEl('button', 'On', { attrs: { 'data-ag-patch-update-val': 'on' } }),
     makeEl('button', 'Off', { attrs: { 'data-ag-patch-update-val': 'off' } })
@@ -1595,19 +1597,33 @@ window.__ag_set_ui_lang_fn('target', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Patch update row label in ZH', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, '汉化增强补丁更新');
 assertEq('Patch update check btn when idle (ZH)', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, '检查更新');
+assertEq('Patch update row hasUpdate=false when idle', updRowMock.getAttribute('data-has-update'), 'false');
 
 document.dispatchEvent({
   type: '__ag_v10_patch_update_status',
   detail: JSON.stringify({ ok: true, hasUpdate: true, latestVersion: '1.7.0', latestDisplay: 'v1.7.0' })
 });
 assertTrue('Patch update sub reflects v1.7.0 in ZH', updRowMock.querySelector('[data-ag-patch-update-sub="1"]').textContent.includes('发现新版本 v1.7.0'));
+assertEq('Patch update pill reflects 新版 v1.7.0', updRowMock.querySelector('[data-ag-patch-update-pill="1"]').textContent, '新版 v1.7.0');
+assertEq('Patch update row marks data-has-update=true', updRowMock.getAttribute('data-has-update'), 'true');
 assertEq('Patch update button switches to 立即更新…', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, '立即更新…');
 
 window.__ag_set_ui_lang_fn('en', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Patch update row label in EN', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, 'Patch Updates');
+assertEq('Patch update pill reflects New v1.7.0 in EN', updRowMock.querySelector('[data-ag-patch-update-pill="1"]').textContent, 'New v1.7.0');
 assertEq('Patch update button switches to Update Now… in EN', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, 'Update Now…');
 window.__ag_set_ui_lang_fn('target', false);
+
+const uiW = document.getElementById('ag-ui-widgets')?.textContent || '';
+assertTrue(
+  '5-theme adaptive update palette tokens in #ag-ui-widgets',
+  uiW.includes('--ag-upd-accent: #2563EB') &&
+  uiW.includes('--ag-upd-accent: #C86D51') &&
+  uiW.includes('--ag-upd-accent: #D97757') &&
+  uiW.includes('--ag-upd-accent: #76A7B5') &&
+  uiW.includes('--ag-upd-accent: #E28566')
+);
 
 window.__agSetPatchUpdatePrefs({ autoCheck: false, ignoredVersion: '1.6.1' });
 const savedUpdRaw = __memDiskStorage['ag.patch.updatePrefs'];
@@ -1618,6 +1634,14 @@ const restoredUpd = window.__agReadPatchUpdatePrefs();
 assertEq('Simulated restart restored autoCheck=false', restoredUpd.autoCheck, false);
 assertEq('Simulated restart restored ignoredVersion=1.6.1', restoredUpd.ignoredVersion, '1.6.1');
 window.__ag_v10_last_patch_update = null;
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
+  modules: Object.assign({}, __userBundleMock.modules || {}, { patchUpdateCheck: false })
+}));
+assertEq('patchUpdateCheck=false hides settings update row for private overlay', updRowMock.style.display, 'none');
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
+  modules: Object.assign({}, __userBundleMock.modules || {}, { patchUpdateCheck: true })
+}));
+assertEq('patchUpdateCheck=true restores settings update row visibility', updRowMock.style.display, '');
 updRowMock.remove();
 
 if (failures > 0) {
