@@ -6,7 +6,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目以 **GNU GPL-3.0 开源协议**发布，在持续演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 与 [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) 与 [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview) 的精选特性，并全新原生重写了**对话内联 Diff 预览**、**Omni 侧边栏预览**与**桌面氛围特效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
+面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目以 **GNU GPL-3.0 开源协议**发布，在持续演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 与 [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) 的精选特性，并全新原生重写了**对话内联 Diff 预览**、**Omni 侧边栏预览**与**桌面氛围特效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
 
 ---
 
@@ -118,23 +118,6 @@
 
 <p align="center">
   <img src="docs/images/next-prompt-ghost.jpg" alt="下一句提示词预测 Ghost Bar" width="760"/>
-</p>
-
----
-
-### 9. File Preview 全格式侧边栏预览插件（`v1.6.11` 新增）
-
-集成了开源插件 [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview)（`v0.5.6`，MIT 协议），执行 `python3 antigravity_patcher.py install` 时会自动同步部署至 `~/.gemini/config/plugins/file-preview/`，与原生 **Omni 侧边栏预览**（代码 / Markdown / 目录）形成完美互补：
-
-- **支持格式**：
-  - **办公文档**：`.pptx`（PPT 幻灯片，单页/滚动、缩略图、全文搜索）、`.docx`（Word 保留分页/表格与跨 run 搜索）、`.xlsx` / `.xls` / `.csv` / `.tsv`（多 Sheet、公式栏、复制与合并单元格高亮）。
-  - **大体积 PDF 与音视频**：`.pdf`（上限 `1 GB`）、`.mp4` / `.webm`（上限 `4 GB`）、`.mp3` / `.wav` / `.m4a` / `.ogg` / `.flac`（上限 `1 GB`），通过本地 HTTP Range 分片流式加载突破 `>20MB` 限制。
-  - **全格式图片与网页**：`.png` / `.jpg` / `.webp` / `.gif` / `.svg`（沙箱隔离）/ `.avif` 等缩放大图，以及 `.html` / `.htm`（安全沙箱 / 交互模式 / 源码三视图）。
-- **打开方式**：重启 Antigravity 后，在右侧边栏点击 **`+` → `Plugins` → `File Preview`**、输入 `/file-preview`，或直接在工作区点击对应后缀文件即可预览。
-
-<p align="center">
-  <img src="upstream_file_preview/assets/screenshots/preview-ppt-light.png" alt="File Preview 浅色模式 PPT 预览" width="380"/>
-  <img src="upstream_file_preview/assets/screenshots/preview-ppt-dark.png" alt="File Preview 深色模式 PPT 预览" width="380"/>
 </p>
 
 ---
