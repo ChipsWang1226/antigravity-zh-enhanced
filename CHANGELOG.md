@@ -6,6 +6,32 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.11] - 2026-12-05 (`20261205-v1.6.11`)
+
+### ✨ 小更新：集成 File Preview 全格式侧边栏预览插件（Added）
+
+- **集成 [`rimesekai/antigravity-file-preview`](https://github.com/rimesekai/antigravity-file-preview)（`v0.5.6`，MIT 协议）**：
+  - 将预构建轻量运行时纳入 `upstream_file_preview/`，并在执行 `python3 antigravity_patcher.py install` 时通过 `ensure_file_preview_plugin()` 自动同步部署至 `~/.gemini/config/plugins/file-preview/`（不修改个人 `i18n.override.json` 与 `patch_user/`）。
+  - 与补丁原生 **Omni 侧边栏预览**（代码 / Markdown / 目录）完全互补：新增对 `.pptx`、`.docx`、`.xlsx`/`.xls`/`.csv`/`.tsv`、大体积 `.pdf`（1GB）、音视频（HTTP Range 流式加载）、全格式图片及 `.html`（沙箱 / 交互 / 源码三视图）的高保真侧边栏预览支持。
+  - 同步更新 `THIRD_PARTY_NOTICES.md`、`README.md` 与 `README_EN.md` 开源署名与目录说明。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.10...v1.6.11](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.10...v1.6.11)
+
+---
+
 ## [v1.6.10] - 2026-12-04 (`20261204-v1.6.10`)
 
 > **版本递进规则调整说明**：自 `v1.6.10` 起采用分级递进规则——修 Bug 或局部体验微调递增第三位 `+1`（`1.6.10 → 1.6.11`），新增功能或成批特性跳至下一个整十（`1.6.11 → 1.6.20`），重大跨版本适配递增第二位 `+0.1`；历史版本 `v1.6.1` 及之前保持原貌。

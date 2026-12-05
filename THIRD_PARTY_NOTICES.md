@@ -43,6 +43,14 @@ This repository as a combined work is licensed under the **GNU General Public Li
 - **License**: MIT License (see `upstream_ghang/LICENSE`)
 - **Scope**: Persistent sidebar & titlebar model quota bar and remote metrics fallback plugin.
 
+### 2.4 `rimesekai/antigravity-file-preview`
+- **Repository**: <https://github.com/rimesekai/antigravity-file-preview>
+- **Author**: `rimesekai`
+- **Copyright**: `Copyright (c) 2026 rimesekai`
+- **License**: MIT License (see `upstream_file_preview/LICENSE`)
+- **Snapshot Location**: `upstream_file_preview/` (`v0.5.6` prebuilt Sidecar plugin bundle)
+- **Scope**: Optional Antigravity Aux Pane Sidecar plugin for high-fidelity preview of `.pptx`, `.docx`, `.xlsx`/`.xls`/`.csv`/`.tsv`, large `.pdf`/audio/video via local HTTP Range streaming, images, and `.html` files (`~/.gemini/config/plugins/file-preview/`).
+
 ---
 
 ## 3. Preserved MIT License Text
@@ -56,6 +64,7 @@ Copyright (c) 2026 月上寒 / LLYSH-HANNARI (antigravity-Codex-Claude-effort-sl
 Copyright (c) 2026 0DNANCY (agy-claude-style)
 Copyright (c) 2026 chimney / @wp3171216237 (dsh-TUI)
 Copyright (c) 2026 Microqian2th (dsh-codex-effort-slider)
+Copyright (c) 2026 rimesekai (antigravity-file-preview)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

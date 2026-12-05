@@ -46,6 +46,8 @@ ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
 UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
 UPSTREAM_PRISM_DIR = os.path.join(WORKSPACE_DIR, "upstream_prism")
 UPSTREAM_EFFORT_DIR = os.path.join(WORKSPACE_DIR, "upstream_effort_slider")
+UPSTREAM_FILE_PREVIEW_DIR = os.path.join(WORKSPACE_DIR, "upstream_file_preview")
+FILE_PREVIEW_PLUGIN_DIR = os.path.expanduser("~/.gemini/config/plugins/file-preview")
 
 APP_PATH = "/Applications/Antigravity.app"
 RESOURCES_DIR = os.path.join(APP_PATH, "Contents", "Resources")
@@ -970,6 +972,43 @@ def ensure_rehydrate_hook() -> None:
     atomic_write_text(HOOKS_CONFIG_PATH, json.dumps(cfg, ensure_ascii=False, indent=2) + "\n")
 
 
+def ensure_file_preview_plugin() -> None:
+    """将内置的 rimesekai/antigravity-file-preview (MIT) 侧边栏插件同步至 ~/.gemini/config/plugins/file-preview/。"""
+    manifest_src = os.path.join(UPSTREAM_FILE_PREVIEW_DIR, "plugin.json")
+    if not os.path.isdir(UPSTREAM_FILE_PREVIEW_DIR) or not os.path.isfile(manifest_src):
+        return
+    required_entries = (
+        "plugin.json",
+        "assets",
+        "rules",
+        "skills",
+        "sidecars",
+        "dist",
+        "README.md",
+        "README.en.md",
+        "LICENSE",
+    )
+    os.makedirs(FILE_PREVIEW_PLUGIN_DIR, exist_ok=True)
+    for entry in required_entries:
+        src_path = os.path.join(UPSTREAM_FILE_PREVIEW_DIR, entry)
+        dst_path = os.path.join(FILE_PREVIEW_PLUGIN_DIR, entry)
+        if not os.path.exists(src_path):
+            continue
+        if os.path.isdir(src_path):
+            if os.path.exists(dst_path):
+                shutil.rmtree(dst_path, ignore_errors=True)
+            shutil.copytree(src_path, dst_path)
+        else:
+            shutil.copy2(src_path, dst_path)
+    try:
+        with open(manifest_src, "r", encoding="utf-8") as f:
+            ver = json.load(f).get("version", "")
+    except Exception:
+        ver = ""
+    ver_label = f" v{ver}" if ver else ""
+    print(f"✔ 已同步安装 File Preview 侧边栏预览插件{ver_label} -> {FILE_PREVIEW_PLUGIN_DIR}")
+
+
 def ensure_user_dir(install_quota_bar: bool = True) -> None:
     """初始化 ~/.gemini/antigravity/patch_user/ 与配额条/个人定制层，并平滑迁移旧 v10_user 数据。"""
     os.makedirs(USER_DIR, exist_ok=True)
@@ -1470,6 +1509,7 @@ def install(sync_mirror: bool = True) -> bool:
         source_asar = BACKUP_PATH
 
     ensure_user_dir(install_quota_bar=True)
+    ensure_file_preview_plugin()
     injection_content = generate_injection_script()
 
     with tempfile.TemporaryDirectory(prefix="ag_patch_asar_") as tmp_dir:

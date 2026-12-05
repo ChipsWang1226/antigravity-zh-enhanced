@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.10)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.11)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -107,6 +107,7 @@ Embeds backend capabilities directly into Antigravity's main process (`dist/patc
   - Theme-aware Chinese context menus for chats, images, links, and file pills (**Preview in Side Pane**, **Insert as `@Mention`**, quick-open in Cursor/editor/browser);
   - **Inline Diff Preview (`v10:inline-diff:read`)**: Click file change badges (`+N -M`) in chat to expand/collapse workspace `git diff` inline;
   - **Omni Side-Pane Preview (`v10:omni:rpc`)**: Context menu or **`⌥ Option + Click`** previews Markdown/images/code/paths in the native right side pane (with slide-over drawer fallback) while blocking `.env`, SSH keys, and sensitive system paths.
+  - **File Preview Side-Pane Plugin (`v0.5.6`)**: Automatically deployed to `~/.gemini/config/plugins/file-preview/` during patch installation, complementing Omni with high-fidelity previews for `.pptx`, `.docx`, `.xlsx`/`.xls`/`.csv`, large `.pdf`/audio/video (HTTP Range streaming), images, and sandboxed `.html`.
 
 ---
 
@@ -228,6 +229,7 @@ python3 test_suite.py
 ├── upstream_ghang/               # Upstream quota bar & remote metrics snapshot (MIT)
 ├── upstream_prism/               # Upstream desktop pixel mascot rig & artwork (GPL-3.0)
 ├── upstream_effort_slider/       # Upstream original Codex/Claude effort slider (MIT)
+├── upstream_file_preview/        # Upstream prebuilt File Preview Sidecar plugin (MIT)
 ├── patch_user/                   # Preset theme & quota bar config (optional standalone use)
 ├── assets/                       # Built patch assets
 │   ├── dictionary.json           # 4,113 merged static entries
@@ -258,6 +260,7 @@ Open-sourced under the [**GNU General Public License v3.0 (GPL-3.0-only)**](LICE
 - [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) (MIT) — Original Codex / Claude reasoning effort slider (see [`upstream_effort_slider/LICENSE`](upstream_effort_slider/LICENSE))
 - [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (MIT) — Theme system, WeakMap bilingual switching, metrics pill, Token Analytics, context menu, and extended dictionary (see [`upstream_chuanban/LICENSE`](upstream_chuanban/LICENSE))
 - [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) (MIT) — Persistent quota bar and remote metrics plugin (see [`upstream_ghang/LICENSE`](upstream_ghang/LICENSE))
+- [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview) (MIT) — Side-pane local file preview plugin for PPT/Word/Excel/PDF/media/images/HTML (see [`upstream_file_preview/LICENSE`](upstream_file_preview/LICENSE))
 - Thanks also to `0DNANCY/agy-claude-style`, `wp3171216237/dsh-TUI`, `Microqian2th/dsh-codex-effort-slider`, and the early base localization dictionary maintainers and community contributors (see [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); if any attribution is missing, please feel free to open an issue).
 
 ---

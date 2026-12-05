@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.10)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.11)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -107,6 +107,7 @@
   - 对话区、图片、链接与文件胶囊提供自适应 5 套主题的中文右键菜单，集成「**在右侧边栏预览**」「**作为 `@引用` 填入输入框**」及 Cursor / 本地编辑器 / 浏览器快捷打开；
   - **对话内联 Diff 预览（`v10:inline-diff:read`）**：点击对话中的文件变更徽章（`+N -M`）即可原地折叠/展开代码对比；
   - **Omni 侧边栏与路径预览（`v10:omni:rpc`）**：右键或 **`⌥ Option + 点击`** 文件胶囊即可在原生右侧边栏（含滑出抽屉兜底）安全预览 Markdown / 图片 / 代码与目录，严格拦截 `.env`、SSH 密钥与敏感系统路径。
+  - **File Preview 全格式侧边栏预览插件（`v0.5.6`）**：安装补丁时自动同步部署至 `~/.gemini/config/plugins/file-preview/`，与 Omni 互补支持 `.pptx`、`.docx`、`.xlsx`/`.xls`/`.csv`、大体积 `.pdf` / 音视频（HTTP Range 流式加载）、全格式图片及 `.html` 沙箱预览。
 
 ---
 
@@ -228,6 +229,7 @@ python3 test_suite.py
 ├── upstream_ghang/               # 上游配额条与远程指标插件快照（MIT 协议留档）
 ├── upstream_prism/               # 上游桌面像素宠物引擎与美术资源（GPL-3.0 协议留档）
 ├── upstream_effort_slider/       # 上游原版 Codex/Claude 推理等级滑块（MIT 协议留档）
+├── upstream_file_preview/        # 上游全格式侧边栏预览插件预构建产物（MIT 协议留档）
 ├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
 │   ├── dictionary.json           # 4,113 条最终融合静态词典
@@ -258,6 +260,7 @@ python3 test_suite.py
 - [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)（MIT）— 原版 Codex / Claude 推理等级滑块（协议见 [`upstream_effort_slider/LICENSE`](upstream_effort_slider/LICENSE)）
 - [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)（MIT）— 主题配色体系、WeakMap 双语切换思路、指标胶囊、Token 统计、右键菜单与增补词库（协议见 [`upstream_chuanban/LICENSE`](upstream_chuanban/LICENSE)）
 - [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)（MIT）— 常驻模型配额条与远程指标插件（协议见 [`upstream_ghang/LICENSE`](upstream_ghang/LICENSE)）
+- [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview)（MIT）— 侧边栏全格式本地文件预览插件（PPT / Word / Excel / PDF / 音视频 / 图片 / HTML；协议见 [`upstream_file_preview/LICENSE`](upstream_file_preview/LICENSE)）
 - 同时感谢 `0DNANCY/agy-claude-style`、`wp3171216237/dsh-TUI`、`Microqian2th/dsh-codex-effort-slider` 以及早期基础汉化词库整理者与社区贡献者们提供的灵感与基础积累（详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)；如有遗漏署名或需要补充出处，欢迎通过 Issue 联系补充）。
 
 ---
