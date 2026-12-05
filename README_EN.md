@@ -6,7 +6,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0+ on macOS, licensed under **GNU GPL-3.0**. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project integrates and adapts selected features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch), [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui), [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism), and [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider), along with cleanly rewritten native **Inline Diff Preview**, **Omni Side-Pane Preview**, and **Ambient Seasonal Effects** — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
+An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0+ on macOS, licensed under **GNU GPL-3.0**. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project integrates and adapts selected features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch), [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui), [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism), and [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider), and [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview), along with cleanly rewritten native **Inline Diff Preview**, **Omni Side-Pane Preview**, and **Ambient Seasonal Effects** — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
 
 ---
 
@@ -118,6 +118,23 @@ Embeds backend capabilities directly into Antigravity's main process (`dist/patc
 
 <p align="center">
   <img src="docs/images/next-prompt-ghost.jpg" alt="Next-Prompt Prediction Ghost Bar" width="760"/>
+</p>
+
+---
+
+### 9. File Preview Side-Pane Plugin (New in `v1.6.11`)
+
+Bundles [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview) (`v0.5.6`, MIT License), automatically deployed to `~/.gemini/config/plugins/file-preview/` when running `python3 antigravity_patcher.py install` to complement the native **Omni Side-Pane Preview** (code / Markdown / directories):
+
+- **Supported Formats**:
+  - **Office Documents**: `.pptx` (slides, thumbnails, full-text search), `.docx` (paginated layout & cross-run search), `.xlsx` / `.xls` / `.csv` / `.tsv` (multi-sheet tabs, formula bar, merged-cell highlighting).
+  - **Large PDF & Media**: `.pdf` (up to `1 GB`), `.mp4` / `.webm` (up to `4 GB`), `.mp3` / `.wav` / `.m4a` / `.ogg` / `.flac` (up to `1 GB`) via local HTTP Range streaming, bypassing the `>20MB` cap.
+  - **Images & HTML**: `.png` / `.jpg` / `.webp` / `.gif` / `.svg` (sandboxed) / `.avif`, plus `.html` / `.htm` with Sandbox / Interactive / Source views.
+- **How to Open**: Restart Antigravity, click **`+` → `Plugins` → `File Preview`** in the right sidebar, type `/file-preview`, or click any supported file in your workspace.
+
+<p align="center">
+  <img src="upstream_file_preview/assets/screenshots/preview-ppt-light.png" alt="File Preview Light Mode" width="380"/>
+  <img src="upstream_file_preview/assets/screenshots/preview-ppt-dark.png" alt="File Preview Dark Mode" width="380"/>
 </p>
 
 ---
