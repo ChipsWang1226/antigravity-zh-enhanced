@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.11)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.12)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -22,7 +22,7 @@
 
 ### 1. 深度混合模式汉化 & Antigravity 2.38.0 全量适配
 
-- **4,113 条混合模式静态词典 + 485 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单。
+- **4,266 条混合模式静态词典 + 503 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，并全面补齐 Antigravity 2.38.0 派生对话（Fork / Git Worktree）、审批与侧边栏菜单、插件面板、受限模式及配额/听写等全部漏翻细节（见 [`CHANGELOG.md`](CHANGELOG.md)）。
 - **完整适配 Antigravity 2.38.0（含 2.37.0 补漏）**：全面补全定时自动化运行模式（`同对话/新对话`）、Account 隐私遮蔽（`隐藏昵称与邮箱`）与企业组织名、Browser 按站点 Cookie 管理与 Chrome 导入、Permissions 企业预设 V2、Environments「网络密钥 / 环境变量」整页与弹窗、Models `API Keys`、App 权限、限时雪花与 `Hide snow`、排队消息说明、Review 200 行分页（`显示更多`）、Live Voice 通话评分以及模型选择器分组/升级/低配额提示。
 - **原生客户端修复与更新自适应**：内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、14 处 macOS 原生菜单/托盘汉化、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
 
@@ -219,7 +219,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.6.10）
+├── version.json                  # 版本信息文件（当前 v1.6.12）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
@@ -232,8 +232,8 @@ python3 test_suite.py
 ├── upstream_file_preview/        # 上游全格式侧边栏预览插件预构建产物（MIT 协议留档）
 ├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 4,113 条最终融合静态词典
-│   ├── dynamic_regex.json        # 485 条首字符分桶动态正则模板
+│   ├── dictionary.json           # 4,266 条最终融合静态词典
+│   ├── dynamic_regex.json        # 503 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / Inline Diff / Omni 网关 / 热更新模块
 │   ├── runtime_template.js       # 渲染进程运行时引擎模板

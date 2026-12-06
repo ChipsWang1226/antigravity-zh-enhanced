@@ -1938,5 +1938,77 @@
   [
     "^·\\s*Expires\\s+(.+?)\\s*\\(([0-9]+)d left\\)$",
     "· 有效期至 $1（剩余 $2 天）"
+  ],
+  [
+    "^Show all \\(([0-9,]+)\\)$",
+    "显示全部 ($1)"
+  ],
+  [
+    "^Hide non-admin \\(([0-9,]+)\\)$",
+    "隐藏非管理员 ($1)"
+  ],
+  [
+    "^Reset \\(([0-9,]+) cleared\\)$",
+    "重置（已清除 $1 项）"
+  ],
+  [
+    "^Import cookies from Chrome \\(([^\\n]+)\\)$",
+    "从 Chrome 导入 Cookie ($1)"
+  ],
+  [
+    "^No messages matching [“\"]([^\\n]+)[”\"]$",
+    "未找到匹配“$1”的消息"
+  ],
+  [
+    "^No settings match [“\"]([^\\n]+)[”\"]$",
+    "没有匹配“$1”的设置项"
+  ],
+  [
+    "^A personal skill named ([^\\n]+) already exists\\. Replace it with the selected folder\\?$",
+    "名为 $1 的个人技能已存在。是否使用所选文件夹替换？"
+  ],
+  [
+    "^Always isn't offered for ([^\\n]+): it can reach your messages, files or the web\\.$",
+    "不对 $1 提供“始终允许”选项：它可能访问您的消息、文件或网络。"
+  ],
+  [
+    "^You're in control — the agent has stopped\\. Finish in ([^\\n]+)$",
+    "已由您接管控制 — 智能体已停止。请在 $1 中完成操作"
+  ],
+  [
+    "^Available AI credits:\\s*([^\\n]+)$",
+    "可用 AI 积分：$1"
+  ],
+  [
+    "^Branch ([^\\n]+) no longer exists$",
+    "分支 $1 已不存在"
+  ],
+  [
+    "^Are you sure you want to delete the hook \"([^\\n]+)\"\\?$",
+    "确定要删除钩子“$1”吗？"
+  ],
+  [
+    "^Always allow ([^\\n]+) \\(still asks before deleting or sending\\)$",
+    "始终允许 $1（删除或发送前仍会询问）"
+  ],
+  [
+    "^Allowed in ([^\\n]+)$",
+    "已在 $1 中允许"
+  ],
+  [
+    "^Already saved in ([^\\n]+)$",
+    "已保存在 $1"
+  ],
+  [
+    "^Copied link to ([^\\n]+)$",
+    "已复制 $1 的链接"
+  ],
+  [
+    "^Copy link to ([^\\n]+)$",
+    "复制 $1 的链接"
+  ],
+  [
+    "^Select model, current ([^\\n]+)$",
+    "选择模型，当前为 $1"
   ]
 ]

@@ -6,6 +6,35 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.12] - 2026-12-06 (`20261206-v1.6.12`)
+
+### 🌐 2.38.0 界面漏翻全面补齐（Localization Completeness）
+
+本次更新直接对照官方 Antigravity `2.38.0` 完整前端包逐项排查，补齐所有遗漏的界面文案（静态词典由 `4,113` 条增至 **`4,266` 条**，动态正则由 `485` 条增至 **`503` 条**；严格保留混合模式英文豁免）：
+
+- **派生对话（Fork / Git Worktree）菜单与提示**：补齐 `Fork in Current Folder`、`Fork in New Git Worktree`、工作树说明弹窗及历史回退/工作区快照提示。
+- **对话交互、审批与侧边栏操作**：补齐 `Approve & proceed` / `Approve & run` / `Deny & Stop` / `Take control`、计划评论与编辑、话题回复与链接复制、父级/关联对话跳转、消息页内搜索、`Move Up/Down`、`Hide from Sidebar`、`Select Sidebar Item 1–9` 等。
+- **项目创建、受限模式与远程环境**：补齐新建项目/SSH/CitC 引导提示、`This project is in Restricted Mode`、`Environment paused`、`Available Locally/in Remote` 及各搜索框占位符。
+- **插件面板、技能、智能体与权限**：补齐 `Add Skill`、`UI plugins`、`Start Plugin`、面板启停提示、`Personal/Team Agents`、`Live browser`、`Open System Browser`、锁屏提示、`Computer app access` 等。
+- **配额、API 密钥、反馈与听写**：补齐 `Manage API Key`、`Using your Gemini API key`、`AI Credits`、`Gemini quota restored to 100%!`、`Seasonal touches`、`Voice dictation error`、`Feedback is not available here` 及 18 条动态正则模板（`Show all (N)`、`Hide non-admin (N)`、`Reset (N cleared)`、`Import cookies from Chrome (...)`、`No messages/settings matching ...`、`Select model, current ...` 等）。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.11...v1.6.12](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.11...v1.6.12)
+
+---
+
 ## [v1.6.11] - 2026-12-05 (`20261205-v1.6.11`)
 
 ### ✨ 小更新：集成 File Preview 全格式侧边栏预览插件（Added）

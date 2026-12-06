@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.11)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.12)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -22,7 +22,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ### 1. Hybrid Localization & Full Antigravity 2.38.0 Coverage
 
-- **4,113 Hybrid Static Entries + 485 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills.
+- **4,266 Hybrid Static Entries + 503 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills, with complete Antigravity 2.38.0 UI coverage including Fork / Git Worktree menus, approval & sidebar actions, plugin panels, Restricted Mode, and quota/dictation prompts (see [`CHANGELOG.md`](CHANGELOG.md)).
 - **Full Antigravity `2.38.0` (& `2.37.0` gap) Adaptation**: Covers Scheduled Automations run modes (`Same conversation each run` / `New conversation each run`), Account privacy masking (`Hide name and email`) & org names, Browser per-site Cookie management & Chrome import, Enterprise Permissions V2, Environments (`Network secrets` & `Environment variables`), Models (`API Keys`), App permissions, Frost/Snow `Hide snow`, Queued Messages copy updates, Review 200-item `Show more` pagination, Live Voice rating feedback, and Model Selector / quota upgrade prompts.
 - **Native Client Fixes & Auto-Repatch**: Includes TanStack Router settings deadlock healing, double-zoom shortcut guard, 14 native macOS tray/menu localizations, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
 
@@ -219,7 +219,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.6.10)
+├── version.json                  # Version metadata (current v1.6.12)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
@@ -232,8 +232,8 @@ python3 test_suite.py
 ├── upstream_file_preview/        # Upstream prebuilt File Preview Sidecar plugin (MIT)
 ├── patch_user/                   # Preset theme & quota bar config (optional standalone use)
 ├── assets/                       # Built patch assets
-│   ├── dictionary.json           # 4,113 merged static entries
-│   ├── dynamic_regex.json        # 485 bucketed dynamic regex templates
+│   ├── dictionary.json           # 4,266 merged static entries
+│   ├── dynamic_regex.json        # 503 bucketed dynamic regex templates
 │   ├── theme.css                 # Three-stage theme & component stylesheet
 │   ├── patch_backend.js          # Zero-CDP Electron main-process backend (SQLite, Inline Diff, Omni gateway)
 │   ├── runtime_template.js       # Renderer runtime template
