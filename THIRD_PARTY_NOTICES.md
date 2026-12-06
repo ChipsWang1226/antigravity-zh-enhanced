@@ -51,6 +51,14 @@ This repository as a combined work is licensed under the **GNU General Public Li
 - **Snapshot Location**: `upstream_file_preview/` (`v0.5.6` prebuilt Sidecar plugin bundle)
 - **Scope**: Optional Antigravity Aux Pane Sidecar plugin for high-fidelity preview of `.pptx`, `.docx`, `.xlsx`/`.xls`/`.csv`/`.tsv`, large `.pdf`/audio/video via local HTTP Range streaming, images, and `.html` files (`~/.gemini/config/plugins/file-preview/`).
 
+### 2.5 `yunjuanyunshu114-byte/antigravity-observer`
+- **Repository**: <https://github.com/yunjuanyunshu114-byte/antigravity-observer>
+- **Author**: `yunjuanyunshu114-byte`
+- **Copyright**: `Copyright (c) 2026 yunjuanyunshu114-byte`
+- **License**: MIT License (see `upstream_neko/LICENSE`)
+- **Snapshot Location**: `upstream_neko/` (`assets/frames/*.webp`, `assets/skins/heterochromia/*.webp`, `assets/sounds/*.wav`)
+- **Scope & Modifications (2026-12-06)**: Bundled the Gemini Neko 5-frame skin artwork (Purple & Heterochromia) and offline WAV sound effects (`boing`, `nya`, `duck`, `combo_chime`, `review_alert`). The Neko corner assistant widget, cross-project confirmation/waiting alert, and Context Observer modal (`System / Tools / Chat` breakdown, active `SKILL.md`, heaviest steps, frequent files) were cleanly rewritten on top of `antigravity-zh-enhanced`'s zero-Sidecar Electron IPC backend (`patch_backend.js`) and `runtime_template.js` without duplicate quota/token bars.
+
 ---
 
 ## 3. Preserved MIT License Text
@@ -65,6 +73,7 @@ Copyright (c) 2026 0DNANCY (agy-claude-style)
 Copyright (c) 2026 chimney / @wp3171216237 (dsh-TUI)
 Copyright (c) 2026 Microqian2th (dsh-codex-effort-slider)
 Copyright (c) 2026 rimesekai (antigravity-file-preview)
+Copyright (c) 2026 yunjuanyunshu114-byte (antigravity-observer)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

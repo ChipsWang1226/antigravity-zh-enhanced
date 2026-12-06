@@ -46,6 +46,7 @@ ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
 UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
 UPSTREAM_PRISM_DIR = os.path.join(WORKSPACE_DIR, "upstream_prism")
 UPSTREAM_EFFORT_DIR = os.path.join(WORKSPACE_DIR, "upstream_effort_slider")
+UPSTREAM_NEKO_DIR = os.path.join(WORKSPACE_DIR, "upstream_neko")
 UPSTREAM_FILE_PREVIEW_DIR = os.path.join(WORKSPACE_DIR, "upstream_file_preview")
 FILE_PREVIEW_PLUGIN_DIR = os.path.expanduser("~/.gemini/config/plugins/file-preview")
 
@@ -71,6 +72,26 @@ RUNTIME_ASSETS = (
 RUNTIME_UPSTREAM_GHANG = ("quota-bar.css", "quota-bar.js", "remote-metrics.js")
 RUNTIME_UPSTREAM_PRISM = ("dual-mascot-rig.js", "mascot-hop-transition.js")
 RUNTIME_UPSTREAM_EFFORT = ("client.js",)
+RUNTIME_UPSTREAM_NEKO = (
+    os.path.join("assets", "frames", "idle.webp"),
+    os.path.join("assets", "frames", "eat.webp"),
+    os.path.join("assets", "frames", "grin.webp"),
+    os.path.join("assets", "frames", "xd.webp"),
+    os.path.join("assets", "frames", "wait.webp"),
+    os.path.join("assets", "skins", "heterochromia", "idle.webp"),
+    os.path.join("assets", "skins", "heterochromia", "eat.webp"),
+    os.path.join("assets", "skins", "heterochromia", "grin.webp"),
+    os.path.join("assets", "skins", "heterochromia", "xd.webp"),
+    os.path.join("assets", "skins", "heterochromia", "wait.webp"),
+    os.path.join("assets", "sounds", "boing_press.wav"),
+    os.path.join("assets", "sounds", "boing_release.wav"),
+    os.path.join("assets", "sounds", "nya_press.wav"),
+    os.path.join("assets", "sounds", "nya_release.wav"),
+    os.path.join("assets", "sounds", "duck_press.wav"),
+    os.path.join("assets", "sounds", "duck_release.wav"),
+    os.path.join("assets", "sounds", "combo_chime.wav"),
+    os.path.join("assets", "sounds", "review_alert.wav"),
+)
 FONTS_DIR = os.path.expanduser("~/Library/Fonts")
 HOOKS_CONFIG_PATH = os.path.expanduser("~/.gemini/config/hooks.json")
 REHYDRATE_HOOK_KEY = "ag-post-compact-rehydrate"
@@ -1418,6 +1439,8 @@ def sync_runtime_mirror() -> bool:
         required_files.append((os.path.join(UPSTREAM_PRISM_DIR, fn), os.path.join("upstream_prism", fn), False))
     for fn in RUNTIME_UPSTREAM_EFFORT:
         required_files.append((os.path.join(UPSTREAM_EFFORT_DIR, fn), os.path.join("upstream_effort_slider", fn), False))
+    for fn in RUNTIME_UPSTREAM_NEKO:
+        required_files.append((os.path.join(UPSTREAM_NEKO_DIR, fn), os.path.join("upstream_neko", fn), False))
 
     missing = [src for src, _, _ in required_files if not os.path.isfile(src)]
     if missing:
@@ -1844,6 +1867,7 @@ def verify() -> bool:
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_ghang", fn) for fn in RUNTIME_UPSTREAM_GHANG)
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_prism", fn) for fn in RUNTIME_UPSTREAM_PRISM)
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_effort_slider", fn) for fn in RUNTIME_UPSTREAM_EFFORT)
+    mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_neko", fn) for fn in RUNTIME_UPSTREAM_NEKO)
     missing_mirror = [p for p in mirror_required if not os.path.isfile(p)]
     if missing_mirror:
         print(f"❌ 4d. 本地更新自愈镜像缺失文件: {missing_mirror}")

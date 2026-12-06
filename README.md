@@ -2,11 +2,11 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.12)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.20)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目以 **GNU GPL-3.0 开源协议**发布，在持续演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism) 与 [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) 的精选特性，并全新原生重写了**对话内联 Diff 预览**、**Omni 侧边栏预览**与**桌面氛围特效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
+面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目以 **GNU GPL-3.0 开源协议**发布，在持续演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)、[LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider) 与 [yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer) 的精选特性，并全新原生重写了 **Gemini 猫娘挂件**、**上下文深度观察窗**、**上下文圆环弹窗增强**、**对话内联 Diff 预览**、**Omni 侧边栏预览**与**桌面氛围特效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
 
 ---
 
@@ -22,7 +22,7 @@
 
 ### 1. 深度混合模式汉化 & Antigravity 2.38.0 全量适配
 
-- **4,266 条混合模式静态词典 + 503 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，并全面补齐 Antigravity 2.38.0 派生对话（Fork / Git Worktree）、审批与侧边栏菜单、插件面板、受限模式及配额/听写等全部漏翻细节（见 [`CHANGELOG.md`](CHANGELOG.md)）。
+- **4,273 条混合模式静态词典 + 503 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，全面补齐 Antigravity 2.38.0 界面细节与 Markdown Toast 提示框（`Conversation Archived` 等），并保留 `Fork` 等常用开发术语原汁英文（见 [`CHANGELOG.md`](CHANGELOG.md)）。
 - **完整适配 Antigravity 2.38.0（含 2.37.0 补漏）**：全面补全定时自动化运行模式（`同对话/新对话`）、Account 隐私遮蔽（`隐藏昵称与邮箱`）与企业组织名、Browser 按站点 Cookie 管理与 Chrome 导入、Permissions 企业预设 V2、Environments「网络密钥 / 环境变量」整页与弹窗、Models `API Keys`、App 权限、限时雪花与 `Hide snow`、排队消息说明、Review 200 行分页（`显示更多`）、Live Voice 通话评分以及模型选择器分组/升级/低配额提示。
 - **原生客户端修复与更新自适应**：内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、14 处 macOS 原生菜单/托盘汉化、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
 
@@ -61,7 +61,20 @@
 
 ---
 
-### 5. 桌面氛围特效（Ambient Effects）+ 3 档飘落范围（`v1.6.10` 新增）
+### 5. Gemini 猫娘挂件 & 上下文深度观察窗（`v1.6.20` 新增）
+
+- **Gemini 猫娘（功能看板娘，独立于像素宠物）**：集成来自 `yunjuanyunshu114-byte/antigravity-observer` 的 MIT 五帧立绘与离线音效资源，并通过补丁零 Sidecar 原生后端驱动：
+  - 支持 **经典紫瞳 / 粉金异瞳** 双皮肤与 5 帧状态差分（待机 / 思考吃大米 / 被戳 `><` / 彩蛋呲牙笑 / 待确认提醒），支持拖拽停靠四角、尺寸与不透明度调节、自定义每帧图片/台词（支持 `{ctx_pct}` / `{model}` 变量）及多套音效或本地音频导入；
+  - **跨项目待确认提醒**：自动感知跨项目对话的权限审批、终端命令、提问或产物审查等等待状态，弹出提醒气泡并播放提示音。
+- **上下文深度观察窗**：右键点击猫娘打开「🔍 上下文深度观察窗」，支持切换任意历史会话查看 **System / Tools / Chat 精准 Token 构成**、**缓存命中率与 `tok/s`**、**活跃窗口工具消耗**、**已加载 `SKILL.md` 与压缩摘要**、**最重步骤 Top 5** 及 **高频读写文件 Top 5**。
+
+| Gemini 猫娘挂件与动态气泡 | 上下文深度观察窗（全局构成与 Top 5 拆解） |
+| :---: | :---: |
+| <img src="docs/images/neko-assistant.jpg" alt="Gemini 猫娘挂件" width="320"/> | <img src="docs/images/context-observer.jpg" alt="上下文深度观察窗" width="460"/> |
+
+---
+
+### 6. 桌面氛围特效（Ambient Effects）+ 3 档飘落范围（`v1.6.10` 新增）
 
 - 在「**系统设置 → 外观设置 → 智能增强工具 → 桌面氛围特效**」中提供 4 套四季动态氛围效果，并与像素宠物实时联动留下交互足迹：
   - **❄️ 初雪冰霜**：飘雪粒子、积雪霜角与像素宠物踩雪脚印；
@@ -76,7 +89,7 @@
 
 ---
 
-### 6. 原版推理等级滑块（Codex / Claude Effort Slider）
+### 7. 原版推理等级滑块（Codex / Claude Effort Slider）
 
 - 集成原版 `LLYSH-HANNARI` 推理等级滑块并完成 4 项性能专项优化（`requestAnimationFrame` Fiber 快照缓存、作用域限定 DOM 监听、移除高耗星光粒子模糊重绘、`contain: layout style`），右键滑条可自定义动画与刻度样式。
 
@@ -86,14 +99,19 @@
 
 ---
 
-### 7. 零 CDP 原生主进程后端（实时指标 · 配额监控 · Token 成本 · 预览工具）
+### 8. 零 CDP 原生主进程后端（实时指标 · 圆环收敛 · 配额监控 · Token 成本 · 预览工具）
 
 将原本依赖外部 Node 守护进程与 CDP 调试端口的能力直接内嵌至 Antigravity 主进程模块（`dist/patch_backend.js`，复用 Electron 内置 `node:sqlite`），随客户端启停、零额外端口或后台残留：
 
-- **实时指标胶囊 & 悬浮详情卡（`metrics`）**：在输入框模型栏同行展示 `TPS · TTFT · 上下文进度圆环 · Out`，悬停即可查看当轮明细。
+- **上下文圆环弹窗增强（`contextRingEnhance`，`v1.6.20` 新增）**：默认开启（可在「智能增强工具」随时切换）。开启后自动隐藏底栏胶囊上的小圆环与独立悬浮 Tooltip，并将官方圆环弹窗内的 `Usage` / 配额区域隐藏，把 **实时性能指标** 与可折叠的 **「✦ 深度拆解」**（工具消耗、已加载技能、最重步骤 Top 5）直接收敛进官方上下文圆环弹窗，按会话 `cascadeId` 独立缓存、清爽不重复。
+- **实时指标胶囊 & 悬浮详情卡（`metrics`）**：在输入框模型栏同行展示 `TPS · TTFT · Out`（关闭圆环弹窗增强时恢复圆环与悬停详情卡）。
 - **常驻模型配额监控（`quota-bar` + `remote-metrics`）**：顶栏胶囊（`#ag-titlebar-quota-pill`）与侧栏配额条实时展示各配额池剩余额度与重置倒计时，每轮对话结束 1 秒后自动无损刷新（`0 Token` 消耗），并支持 `10s / 20s / 25s / 30s / 60s` 闲置刷新频率切换。
 
-| 模型配额详情与重置倒计时 | 实时性能指标悬浮卡 |
+| 上下文圆环弹窗增强（收敛性能指标） | 展开「✦ 深度拆解」明细 |
+| :---: | :---: |
+| <img src="docs/images/context-ring-popup.jpg" alt="上下文圆环弹窗增强" width="410"/> | <img src="docs/images/context-ring-breakdown.jpg" alt="上下文圆环深度拆解" width="410"/> |
+
+| 模型配额详情与重置倒计时 | 实时性能指标悬浮卡（关闭圆环收敛时） |
 | :---: | :---: |
 | <img src="docs/images/quota-popup.png" alt="模型配额详情" width="380"/> | <img src="docs/images/metrics-card.png" alt="实时性能指标卡" width="440"/> |
 
@@ -111,7 +129,7 @@
 
 ---
 
-### 8. 压缩后防失忆 Hook & 下一句提示词预测 Ghost Bar
+### 9. 压缩后防失忆 Hook & 下一句提示词预测 Ghost Bar
 
 - **压缩后上下文防失忆 Hook（`rehydrate_after_compact.py`）**：自动增量注册至 `~/.gemini/config/hooks.json` 的 `PreInvocation` Hook（`ag-post-compact-rehydrate`），长对话触发上下文压缩（`CHECKPOINT`）后自动脱敏并恢复需求时间线、近期交互、读写文件清单与 `task.md`。
 - **下一句提示词预测 Ghost Bar（`nextPrompt`）**：在空输入框上方以半透明虚线提示条预测下一句提示词（默认零消耗本地上下文引擎，亦可在 `~/.gemini/antigravity/patch_user/config.json` 配置 `nextPrompt.geminiApiKey` 或 `GEMINI_API_KEY` 启用官方 Gemini API 语义预测），具备 8 重安全门控，按 **`Tab`** 或点击 **「Tab 填入」** **仅填入不自动发送**，`Esc` / `×` 立即关闭。
@@ -128,7 +146,7 @@
 
 - **沙盒模式按钮**：`Turbo`、`Auto`、`Auto (Preview)` 严格保持英文。
 - **右上角操作按钮**：`Open IDE` 保持英文。
-- **品牌与专有名词保护**：`Drive`、`Google Drive`、模型名称（如 `Orchestrator (Neon)`、`Gemini 3.8 Flash (Medium)`）及思考档位（`Minimal`、`Low`、`Medium`、`High`、`Extra High`）保持英文；`Add Context (+)` 菜单及模型配额弹窗内的常用操作与限额词条（`用量`、`每周限额`、`5 小时限额`、`添加上下文`等）已支持汉化。
+- **品牌与专有名词保护**：`Drive`、`Google Drive`、`Fork`、模型名称（如 `Orchestrator (Neon)`、`Gemini 3.8 Flash (Medium)`）及思考档位（`Minimal`、`Low`、`Medium`、`High`、`Extra High`）保持英文；`Add Context (+)` 菜单及模型配额弹窗内的常用操作与限额词条（`用量`、`每周限额`、`5 小时限额`、`添加上下文`等）已支持汉化。
 - **用户内容与专用标识保护**：用户项目名、macOS 系统目录（`Documents`、`Downloads`）、代码块、终端、输入框正文、配额条 (`[data-ag-quota-ui]`) 及独立字体面板 (`[data-ag-font-ui]`) 全部豁免，同时保留紧凑相对时间样式（如 `5m 前`）。
 
 ---
@@ -152,7 +170,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.6.10 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.6.20 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
@@ -219,20 +237,21 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.6.12）
+├── version.json                  # 版本信息文件（当前 v1.6.20）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
-│   ├── base_dictionary.json      # 3,149 条基础混合模式词库
+│   ├── base_dictionary.json      # 3,148 条基础混合模式词库
 │   └── base_regex.json           # 434 条基础动态正则模板
 ├── upstream_chuanban/            # 上游主题与规则快照（MIT 协议留档）
 ├── upstream_ghang/               # 上游配额条与远程指标插件快照（MIT 协议留档）
 ├── upstream_prism/               # 上游桌面像素宠物引擎与美术资源（GPL-3.0 协议留档）
 ├── upstream_effort_slider/       # 上游原版 Codex/Claude 推理等级滑块（MIT 协议留档）
 ├── upstream_file_preview/        # 上游全格式侧边栏预览插件预构建产物（MIT 协议留档）
+├── upstream_neko/                # 上游 Gemini 猫娘五帧皮肤与离线 WAV 音效资源（MIT 协议留档）
 ├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 4,266 条最终融合静态词典
+│   ├── dictionary.json           # 4,273 条最终融合静态词典
 │   ├── dynamic_regex.json        # 503 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / Inline Diff / Omni 网关 / 热更新模块
@@ -261,6 +280,7 @@ python3 test_suite.py
 - [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)（MIT）— 主题配色体系、WeakMap 双语切换思路、指标胶囊、Token 统计、右键菜单与增补词库（协议见 [`upstream_chuanban/LICENSE`](upstream_chuanban/LICENSE)）
 - [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)（MIT）— 常驻模型配额条与远程指标插件（协议见 [`upstream_ghang/LICENSE`](upstream_ghang/LICENSE)）
 - [rimesekai/antigravity-file-preview](https://github.com/rimesekai/antigravity-file-preview)（MIT）— 侧边栏全格式本地文件预览插件（PPT / Word / Excel / PDF / 音视频 / 图片 / HTML；协议见 [`upstream_file_preview/LICENSE`](upstream_file_preview/LICENSE)）
+- [yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer)（MIT）— Gemini 猫娘五帧立绘、双皮肤与离线音效资源及上下文观察设计参考（协议见 [`upstream_neko/LICENSE`](upstream_neko/LICENSE)）
 - 同时感谢 `0DNANCY/agy-claude-style`、`wp3171216237/dsh-TUI`、`Microqian2th/dsh-codex-effort-slider` 以及早期基础汉化词库整理者与社区贡献者们提供的灵感与基础积累（详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)；如有遗漏署名或需要补充出处，欢迎通过 Issue 联系补充）。
 
 ---

@@ -6,6 +6,48 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.20] - 2026-12-06 (`20261206-v1.6.20`)
+
+### ✨ 新增功能（New Features）
+
+- **Gemini 猫娘挂件（`nekoAssistant`）**：参考并致敬 [`yunjuanyunshu114-byte/antigravity-observer`](https://github.com/yunjuanyunshu114-byte/antigravity-observer)（MIT 协议立绘与音效资源已纳入 `upstream_neko/`），基于本补丁零 Sidecar 主进程 IPC（`v10:addon:neko:*`）原生重写，与桌面像素宠物独立共存：
+  - **五帧状态差分与双皮肤**：内置经典紫瞳（`purple`）与粉金异瞳（`heterochromia`）双皮肤，覆盖 `idle`（待机）、`eat`（AI 思考中吃大米）、`xd`（戳一戳 `><`）、`grin`（连戳 3 次或思考完成彩蛋呲牙笑）、`wait`（待确认提醒）五种姿态；支持逐帧替换为本地图片或恢复默认。
+  - **自由拖拽停靠、互动气泡与离线音效**：支持拖拽吸附四角、大小（64–180px）与不透明度调节、摸头次数持久化（`patCount`）、自定义气泡台词（支持 `{ctx_pct}` / `{ctx_used}` / `{ctx_max}` / `{model}` 变量）及尺寸/字体/自动收起时间设置；内置 `boing` / `nya` / `duck` 三套离线 WAV 音效、`combo_chime` 与 `review_alert`，并支持导入本地自定义音频。
+  - **跨项目待确认提醒**：结合 Language Server Hub（`GetAllCascadeTrajectories`）与页面 DOM 双通道实时感知提问、终端命令、网页打开、权限请求、子代理批准及产物审查等等待状态，弹出醒目确认提醒气泡并播放提示音。
+- **上下文深度观察窗（`contextObserver`）**：右键点击猫娘打开「🔍 上下文深度观察窗」，可切换历史会话并实时查看：
+  - 轮次 / 步数、上下文占用（Token 与百分比）、精准缓存命中率、实时生成速度（`tok/s`）与首字延迟（`TTFT`）；
+  - 服务端上下文精准构成（`System / Tools / Chat` 进度条）、活跃窗口工具消耗分类估算、已加载 `SKILL.md` 与压缩摘要估算、最重步骤 Top 5 及高频读写文件 Top 5。
+- **上下文圆环弹窗增强（`contextRingEnhance`）**：在「**设置 → 外观设置 → 智能增强工具**」新增独立开关（默认开启）：
+  - 开启时自动隐藏底栏胶囊上的小圆环与独立悬浮 Tooltip，并将官方圆环弹窗内的 `Usage` / 配额区域隐藏，把 **实时性能指标** 与可折叠的 **「✦ 深度拆解」** 直接收敛进官方上下文弹窗中；
+  - `main` 世界指标同步新增按 `cascadeId` 隔离的 `window.__ag_metrics_by_id` 缓存，切换会话时指标不再串台。
+
+### 🌐 汉化策略与修复（Localization & Fixes）
+
+- **`Fork` 术语保留英文**：将 `"Fork"` 纳入 `STRICT_EXEMPT_KEYS` 全局严格豁免列表，并将关联词条与动态正则统一为保留 `Fork` 的表述（如 `Fork 对话`、`在当前工作区中 Fork`、`正在创建 Fork...`、`Fork 自 $1`）。
+- **Toast Markdown 提示框汉化修复**：放行 `[data-testid="toast-notification"]` 内的 `[data-markdown-root]` 文本节点汉化（保留内层 `code`/`pre`/`style` 及聊天区 `[data-markdown-root]` 豁免不受影响），并补全内联图标拆分片段的上下文匹配（`View archived in the sidebar (` + `Customize Sidebar).` / `menu).`）及项目归档、Git Push 链接等 Toast 文案（静态词典增至 **`4,273` 条**）。
+
+### 📜 开源合规与验证（Notices & Verification）
+
+- 更新 `NOTICE`、`THIRD_PARTY_NOTICES.md`、`antigravity_patcher.py`（`RUNTIME_UPSTREAM_NEKO` 运行镜像同步与 `verify()` 完整性校验）、`README.md` 与 `README_EN.md`；
+- `test_suite.py` 新增猫娘与上下文观察分析后端单测、上下文圆环弹窗收敛 JSC 测试、`Fork` 英文保留断言与 Toast Markdown 汉化回归测试，全量验证 100% 通过。
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.12...v1.6.20](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.12...v1.6.20)
+
+---
+
 ## [v1.6.12] - 2026-12-06 (`20261206-v1.6.12`)
 
 ### 🌐 2.38.0 界面漏翻全面补齐（Localization Completeness）

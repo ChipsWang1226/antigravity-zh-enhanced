@@ -668,6 +668,9 @@ const v10ExtraArea = makeEl('div', null, {
     makeEl('span', 'Checking availability...'),
     makeEl('span', 'Build on Google\u2019s developer platforms, including Android, Chrome, Gemini, and Google Cloud.'),
     makeEl('span', 'Custom Test Word'),
+    makeEl('span', 'Fork'),
+    makeEl('span', 'Fork in Current Folder'),
+    makeEl('span', 'Fork in New Git Worktree'),
   ]
 });
 
@@ -853,7 +856,7 @@ assertTrue('Textarea placeholder translated', inputEl.getAttribute('placeholder'
 
 // --- 2. V10 Incremental Entries, Normalization, Model Preservation ---
 assertEq('V10 Ask /btw', v10ExtraArea.childNodes[0].childNodes[0].textContent, '支线提问 (/btw)');
-assertEq('V10 Fork in Current Workspace', v10ExtraArea.childNodes[1].childNodes[0].textContent, '在当前工作区中分叉');
+assertEq('V10 Fork in Current Workspace', v10ExtraArea.childNodes[1].childNodes[0].textContent, '在当前工作区中 Fork');
 assertEq('V10 Live chat (V9 preserved)', v10ExtraArea.childNodes[2].childNodes[0].textContent, '实时对话');
 assertEq('V10 Workspace + Worktree (V9 preserved)', v10ExtraArea.childNodes[3].childNodes[0].textContent, '工作区 + 工作树');
 assertEq('V10 Swarm Worker', v10ExtraArea.childNodes[4].childNodes[0].textContent, '蜂群协作者');
@@ -870,6 +873,9 @@ assertEq('V10 Loading...', v10ExtraArea.childNodes[14].childNodes[0].textContent
 assertEq('V10 Ellipsis swap Adding… -> Adding...', v10ExtraArea.childNodes[15].childNodes[0].textContent, '正在添加...');
 assertEq('V10 Ellipsis swap Checking availability... -> …', v10ExtraArea.childNodes[16].childNodes[0].textContent, '正在检查可用性…');
 assertEq('V10 Curly apostrophe normalization', v10ExtraArea.childNodes[17].childNodes[0].textContent, '基于 Google 开发者平台构建，包括 Android、Chrome、Gemini 与 Google Cloud。');
+assertEq('V10 Fork stays English', v10ExtraArea.childNodes[19].childNodes[0].textContent, 'Fork');
+assertEq('V10 Fork in Current Folder', v10ExtraArea.childNodes[20].childNodes[0].textContent, '在当前文件夹中 Fork');
+assertEq('V10 Fork in New Git Worktree', v10ExtraArea.childNodes[21].childNodes[0].textContent, '在新的 Git 工作树中 Fork');
 
 // --- 3. [ EN | 中文 ] WeakMap Lossless Round-Trip & Dual Persistence ---
 window.__ag_set_ui_lang_fn('en', true);
@@ -1637,6 +1643,47 @@ assertEq('2.38.0 Environments modal Key', v238EnvKeyLabel.textContent, '变量�
 assertEq('2.38.0 Models API Keys', v238ApiKeys.textContent, 'API 密钥');
 assertEq('2.38.0 Models Banked Resets', v238BankedResets.textContent, '备用重置次数');
 
+// Toast Notification (isMarkdown: true) with [data-markdown-root] + split icon text nodes
+const toastStyleEl = makeEl('style', '.markdown-alert { color: red; }');
+const toastTitleP = makeEl('p', 'Conversation Archived');
+const toastTitleMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastStyleEl, toastTitleP] });
+const toastTuneIcon = makeEl('svg', null, { attrs: { 'aria-label': 'tune' } });
+const toastBodyP = makeEl('p', null, {
+  children: [mkTextNode('View archived in the sidebar ('), toastTuneIcon, mkTextNode(' Customize Sidebar).')]
+});
+const toastBodyMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastBodyP] });
+const toastFilterIcon = makeEl('svg', null, { attrs: { 'aria-label': 'filter_list' } });
+const toastBodyFilterP = makeEl('p', null, {
+  children: [mkTextNode('View archived in the sidebar ('), toastFilterIcon, mkTextNode(' menu).')]
+});
+const toastBodyFilterMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastBodyFilterP] });
+const toastInnerCode = makeEl('code', 'Conversation Archived');
+const toastPushP = makeEl('p', null, {
+  children: [mkTextNode('The branch was pushed. '), makeEl('a', 'Open a pull request', { attrs: { href: 'https://github.com/org/repo/pull/1' } })]
+});
+const toastPushMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastPushP, toastInnerCode] });
+const toastUndoBtn = makeEl('button', 'Undo', { attrs: { 'data-testid': 'toast-notification-action' } });
+const toastBox = makeEl('div', null, {
+  attrs: { 'data-testid': 'toast-notification' },
+  children: [toastTitleMd, toastBodyMd, toastBodyFilterMd, toastPushMd, toastUndoBtn]
+});
+const chatMarkdownP = makeEl('p', 'Conversation Archived');
+const chatMarkdownMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [chatMarkdownP] });
+const outsideMenuTail = makeEl('span', 'menu).');
+const toastTestWrap = makeEl('div', null, { children: [toastBox, chatMarkdownMd, outsideMenuTail] });
+bodyEl.appendChild(toastTestWrap);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [toastTestWrap] }]);
+flushMockRafs();
+assertEq('Toast markdown title translated', toastTitleP.textContent, '对话已归档');
+assertEq('Toast markdown style untouched', toastStyleEl.textContent, '.markdown-alert { color: red; }');
+assertEq('Toast markdown body customize sidebar', toastBodyP.childNodes.filter(n => n.nodeType === 3).map(n => n.nodeValue).join(''), '在侧边栏查看已归档内容（ 自定义侧边栏）。');
+assertEq('Toast markdown body filter menu', toastBodyFilterP.childNodes.filter(n => n.nodeType === 3).map(n => n.nodeValue).join(''), '在侧边栏查看已归档内容（ 菜单）。');
+assertEq('Toast markdown inner code untouched', toastInnerCode.textContent, 'Conversation Archived');
+assertEq('Toast markdown push body & link', toastPushP.childNodes[0].nodeValue + toastPushP.childNodes[1].textContent, '分支已推送。 打开拉取请求');
+assertEq('Toast action Undo translated', toastUndoBtn.textContent, '撤销');
+assertEq('Chat markdown Conversation Archived stays EN', chatMarkdownP.textContent, 'Conversation Archived');
+assertEq('Outside toast menu). stays EN', outsideMenuTail.textContent, 'menu).');
+
 // --- 4.11 Native Integrated Addons (Mascot, Effort Slider, Inline Diff, Omni) Settings & Persistence ---
 assertTrue('Native addons APIs exposed', typeof window.__agReadAddonPrefs === 'function' && typeof window.__agSetAddonPrefs === 'function' && typeof window.__agReadInlineDiff === 'function' && typeof window.__agOmniRpc === 'function' && typeof window.__agOpenOmniFile === 'function');
 const defAddons = window.__agReadAddonPrefs();
@@ -1648,8 +1695,11 @@ assertEq('Default ambientScope is column', defAddons.ambientScope, 'column');
 assertEq('Default effortSlider is true', defAddons.effortSlider, true);
 assertEq('Default inlineDiff is true', defAddons.inlineDiff, true);
 assertEq('Default omniViewer is true', defAddons.omniViewer, true);
+assertEq('Default nekoAssistant is true', defAddons.nekoAssistant, true);
+assertEq('Default contextRingEnhance is true', defAddons.contextRingEnhance, true);
+assertEq('Default data-ag-ctx-ring-enhance attr is 1', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '1');
 
-const addonMocks = ['mascot', 'ambient', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
+const addonMocks = ['mascot', 'nekoAssistant', 'contextRingEnhance', 'ambient', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
   const ch = [
     makeEl('span', 'L', { attrs: { 'data-ag-addon-label': '1' } }),
     makeEl('span', 'S', { attrs: { 'data-ag-addon-sub': '1' } }),
@@ -1657,6 +1707,7 @@ const addonMocks = ['mascot', 'ambient', 'effortSlider', 'inlineDiff', 'omniView
     makeEl('button', 'Off', { attrs: { 'data-ag-addon-val': 'off' } })
   ];
   if (k === 'mascot') ch.push(makeEl('button', 'Custom', { attrs: { 'data-ag-mascot-custom-btn': '1' } }));
+  if (k === 'nekoAssistant') ch.push(makeEl('button', 'NekoSet', { attrs: { 'data-ag-neko-settings-btn': '1' } }));
   if (k === 'ambient') {
     const sel = makeEl('select', null, {
       attrs: { 'data-ag-ambient-select': '1' },
@@ -1694,26 +1745,31 @@ subrowMocks.forEach((el) => bodyEl.appendChild(el));
 window.__ag_set_ui_lang_fn('target', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Mascot row label in ZH', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, '桌面像素宠物（Dual Mascot）');
+assertEq('Neko row label in ZH', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Gemini 猫娘（功能看板娘）');
+assertEq('ContextRingEnhance row label in ZH', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, '上下文圆环弹窗增强');
 assertEq('MascotDrag subrow label in ZH', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '宠物可拖动区域');
 assertEq('AmbientScope subrow label in ZH', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '特效飘落范围');
-assertEq('Ambient row label in ZH', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, '桌面氛围特效（Ambient Effects）');
-assertEq('Effort row label in ZH', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
-assertEq('InlineDiff row label in ZH', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
-assertEq('Omni row label in ZH', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
+assertEq('Ambient row label in ZH', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, '桌面氛围特效（Ambient Effects）');
+assertEq('Effort row label in ZH', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
+assertEq('InlineDiff row label in ZH', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
+assertEq('Omni row label in ZH', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
 window.__ag_set_ui_lang_fn('en', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Mascot row label in EN', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, 'Desktop Pixel Pets');
+assertEq('Neko row label in EN', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Gemini Neko Assistant');
+assertEq('ContextRingEnhance row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Context Ring Popup Enhance');
 assertEq('MascotDrag subrow label in EN', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Pet Drag Area');
 assertEq('AmbientScope subrow label in EN', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Ambient Effect Area');
-assertEq('Ambient row label in EN', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Ambient Seasonal Effects');
-assertEq('Effort row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
-assertEq('InlineDiff row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
-assertEq('Omni row label in EN', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
+assertEq('Ambient row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Ambient Seasonal Effects');
+assertEq('Effort row label in EN', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
+assertEq('InlineDiff row label in EN', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
+assertEq('Omni row label in EN', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
 window.__ag_set_ui_lang_fn('target', false);
 
-window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', mascotDrag: 'window', ambient: 'sakura', ambientScope: 'official', effortSlider: false, inlineDiff: false, omniViewer: false });
+window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', mascotDrag: 'window', nekoAssistant: false, contextRingEnhance: false, ambient: 'sakura', ambientScope: 'official', effortSlider: false, inlineDiff: false, omniViewer: false });
+assertEq('data-ag-ctx-ring-enhance attr toggles to 0 when disabled', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '0');
 const savedAddonRaw = __memDiskStorage['ag.patch.addons'];
-assertTrue('Addon prefs persisted to Electron IPC disk storage', !!savedAddonRaw && JSON.parse(savedAddonRaw).mascot === 'r:k1,c1+m' && JSON.parse(savedAddonRaw).mascotDrag === 'window' && JSON.parse(savedAddonRaw).ambient === 'sakura' && JSON.parse(savedAddonRaw).ambientScope === 'official' && JSON.parse(savedAddonRaw).effortSlider === false);
+assertTrue('Addon prefs persisted to Electron IPC disk storage', !!savedAddonRaw && JSON.parse(savedAddonRaw).mascot === 'r:k1,c1+m' && JSON.parse(savedAddonRaw).mascotDrag === 'window' && JSON.parse(savedAddonRaw).nekoAssistant === false && JSON.parse(savedAddonRaw).contextRingEnhance === false && JSON.parse(savedAddonRaw).ambient === 'sakura' && JSON.parse(savedAddonRaw).ambientScope === 'official' && JSON.parse(savedAddonRaw).effortSlider === false);
 
 // Simulated restart wipes localStorage and verifies ag.patch.addons restores from Electron IPC disk storage
 for (const k of Object.keys(localStorage)) delete localStorage[k];
@@ -1721,6 +1777,9 @@ __runV10BootAgain();
 const restoredAddons = window.__agReadAddonPrefs();
 assertEq('Simulated restart restored mascot custom roster', restoredAddons.mascot, 'r:k1,c1+m');
 assertEq('Simulated restart restored mascotDrag=window', restoredAddons.mascotDrag, 'window');
+assertEq('Simulated restart restored nekoAssistant=false', restoredAddons.nekoAssistant, false);
+assertEq('Simulated restart restored contextRingEnhance=false', restoredAddons.contextRingEnhance, false);
+assertEq('Simulated restart restored data-ag-ctx-ring-enhance=0', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '0');
 assertEq('Simulated restart restored ambient=sakura', restoredAddons.ambient, 'sakura');
 assertEq('Simulated restart restored ambientScope=official', restoredAddons.ambientScope, 'official');
 assertEq('Simulated restart restored effortSlider=false', restoredAddons.effortSlider, false);
@@ -1975,7 +2034,7 @@ function _pbClearInterval() {}
 function _pbSetImmediate(fn) { fn(); }
 function _pbTextDecoder() {}
 _pbTextDecoder.prototype.decode = () => '';
-const _pbBuffer = { from: () => ({ toString: () => '' }), allocUnsafe: () => ({}) };
+const _pbBuffer = { from: () => ({ toString: () => '' }), allocUnsafe: () => ({}), byteLength: (s) => String(s || '').length };
 const _pbDialogs = [];
 const _pbMemFiles = {
   '/tmp/mockhome/.gemini/config/hooks.json': JSON.stringify({ 'my-custom-lint': { enabled: true } })
@@ -2152,6 +2211,30 @@ if (!parsedDiff || parsedDiff.additions !== 1 || parsedDiff.deletions !== 1 || p
 }
 if (typeof _pbTest.AgOmniPreviewServer !== 'function' || typeof _pbTest.readAgInlineDiff !== 'function' || typeof _pbTest.resolveAgLocalPath !== 'function') {
   throw new Error('Native inline-diff / omni backend exports missing');
+}
+// Neko Assistant & Context Deep Observer Backend Tests
+if (typeof _pbTest.nekoNormalizePrefs !== 'function' || typeof _pbTest.nekoClassifyWaitingStep !== 'function' || typeof _pbTest.nekoAnalyzeTranscript !== 'function') {
+  throw new Error('Neko / Context Observer backend exports missing');
+}
+const np = _pbTest.nekoNormalizePrefs({ size: 999, skin: 'heterochromia', bubbleAutoHideSec: 15, customDialogues: ['hi', 'hi', ''] });
+if (np.size !== 180 || np.skin !== 'heterochromia' || np.bubbleAutoHideSec !== 15 || np.customDialogues.length !== 1) {
+  throw new Error('nekoNormalizePrefs failed: ' + JSON.stringify(np));
+}
+if (_pbTest.nekoClassifyWaitingStep({ step: { case: 'askQuestion' } }).kind !== 'question' || _pbTest.nekoClassifyWaitingStep({ step: { case: 'runCommand' } }).kind !== 'command') {
+  throw new Error('nekoClassifyWaitingStep classification failed');
+}
+const skRes = _pbTest.nekoExtractSkillFromPath('/Users/test/.agents/skills/my-skill/SKILL.md');
+if (!skRes || skRes.skillName !== 'my-skill' || skRes.relFile !== 'SKILL.md') {
+  throw new Error('nekoExtractSkillFromPath failed: ' + JSON.stringify(skRes));
+}
+_pbMemFiles['/tmp/mockhome/.gemini/antigravity/brain/11111111-2222-3333-4444-555555555555/.system_generated/logs/transcript.jsonl'] = [
+  JSON.stringify({ step_index: 0, type: 'USER_INPUT', content: '<USER_REQUEST>hello</USER_REQUEST>' }),
+  JSON.stringify({ step_index: 1, type: 'PLANNER_RESPONSE', input_tokens: 1000, cache_read_tokens: 4000, output_tokens: 200, tool_calls: [{ name: 'read_file', args: { Path: '/Users/test/app/src/index.ts' } }] }),
+  JSON.stringify({ step_index: 2, type: 'GENERIC', content: 'console.log(1);' })
+].join('\\n');
+const trRes = _pbTest.nekoAnalyzeTranscript('11111111-2222-3333-4444-555555555555');
+if (!trRes.exists || trRes.rounds !== 1 || trRes.steps !== 3 || trRes.contextTokens !== 5000 || trRes.cacheHitPct !== 80 || trRes.topFiles.length !== 1) {
+  throw new Error('nekoAnalyzeTranscript failed: ' + JSON.stringify(trRes));
 }
 print('NATIVE_ADDONS_BACKEND_OK');
 
@@ -2557,8 +2640,68 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
     assert "GNU GENERAL PUBLIC LICENSE" in license_txt and "Version 3" in license_txt, "LICENSE 必须为 GNU GPL-3.0"
     notice_txt = open(os.path.join(repo_root, "NOTICE"), "r", encoding="utf-8").read()
     tpn_txt = open(os.path.join(repo_root, "THIRD_PARTY_NOTICES.md"), "r", encoding="utf-8").read()
-    for req_attr in ("RMvdesi/obsidian-prism", "LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider"):
+    for req_attr in ("RMvdesi/obsidian-prism", "LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider", "yunjuanyunshu114-byte/antigravity-observer"):
         assert req_attr in notice_txt and req_attr in tpn_txt, f"NOTICE / THIRD_PARTY_NOTICES.md 缺少署名: {req_attr}"
+    for req_neko_file in (
+        os.path.join(repo_root, "upstream_neko", "LICENSE"),
+        os.path.join(repo_root, "upstream_neko", "assets", "frames", "idle.webp"),
+        os.path.join(repo_root, "upstream_neko", "assets", "skins", "heterochromia", "idle.webp"),
+        os.path.join(repo_root, "upstream_neko", "assets", "sounds", "review_alert.wav"),
+    ):
+        assert os.path.isfile(req_neko_file), f"缺少 upstream_neko 资源文件: {req_neko_file}"
+
+    rt_tpl_txt = open(os.path.join(repo_root, "assets", "runtime_template.js"), "r", encoding="utf-8").read()
+    theme_css_txt = open(os.path.join(repo_root, "assets", "theme.css"), "r", encoding="utf-8").read()
+    for req_rt in ("isContextRingEnhanced", "showMetricsTooltipForPill", "initContextRingEnhancer", "ag-ctx-ring-converged-box"):
+        assert req_rt in rt_tpl_txt, f"assets/runtime_template.js 缺少上下文圆环收敛逻辑: {req_rt}"
+    for req_css in (
+        ":is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-",
+        'html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-ctx-ring',
+    ):
+        assert req_css in theme_css_txt, f"assets/theme.css 缺少极简胶囊/圆环弹窗样式: {req_css}"
+
+    mw_marker = "const nativeCode = \""
+    mw_pos = rt_tpl_txt.index(mw_marker) + len("const nativeCode = ")
+    mw_end = rt_tpl_txt.index(";\n", mw_pos)
+    native_mw_js = json.loads(rt_tpl_txt[mw_pos:mw_end])
+    pill_fn_start = rt_tpl_txt.index("  function isContextRingEnhanced() {")
+    pill_fn_end = rt_tpl_txt.index("\n  function createPillElement()", pill_fn_start)
+    pill_tt_snippet = rt_tpl_txt[pill_fn_start:pill_fn_end]
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf_mw:
+        tf_mw.write(
+            f"new Function({json.dumps(native_mw_js)});\n"
+            "var ttAttrs = { 'data-visible': '1' };\n"
+            "var ttMock = { innerHTML: '', style: {}, offsetWidth: 400, offsetHeight: 220,\n"
+            "  getAttribute: function(k){ return ttAttrs[k] || ''; },\n"
+            "  setAttribute: function(k,v){ ttAttrs[k] = String(v); }\n"
+            "};\n"
+            "var docAttr = { 'data-ag-ctx-ring-enhance': '1' };\n"
+            "var window = { innerWidth: 1200, innerHeight: 800, __ag_active_tooltip_pill: 'old' };\n"
+            "var document = { documentElement: { getAttribute: function(k){ return docAttr[k] || null; } },\n"
+            "  getElementById: function(id){ return id === 'ag-live-metrics-tooltip' ? ttMock : null; }\n"
+            "};\n"
+            "var pillTooltipMap = new WeakMap();\n"
+            "function isWeakMapInstance(v){ return v instanceof WeakMap; }\n"
+            "function ensureMetricsTooltip(){ return ttMock; }\n"
+            "var pill = { isConnected: true, getBoundingClientRect: function(){ return { left: 20, top: 600 }; } };\n"
+            "pillTooltipMap.set(pill, '<div class=\"ag-tt-hdr\">Test</div>');\n"
+            + pill_tt_snippet + "\n"
+            "showMetricsTooltipForPill(pill);\n"
+            "if (ttAttrs['data-visible'] !== '0' || window.__ag_active_tooltip_pill !== null) throw new Error('Tooltip not suppressed when enhanced');\n"
+            "docAttr['data-ag-ctx-ring-enhance'] = '0';\n"
+            "showMetricsTooltipForPill(pill);\n"
+            "if (ttAttrs['data-visible'] !== '1' || window.__ag_active_tooltip_pill !== pill) throw new Error('Tooltip not restored when disabled');\n"
+            "print('CTX_RING_CONVERGE_JSC_OK');\n"
+        )
+        tmp_mw_path = tf_mw.name
+    try:
+        res_mw = subprocess.run([JSC_PATH, tmp_mw_path], capture_output=True, text=True)
+        assert res_mw.returncode == 0 and "CTX_RING_CONVERGE_JSC_OK" in res_mw.stdout, (
+            f"上下文圆环弹窗/悬浮卡抑制 JSC 测试失败: {res_mw.stdout} {res_mw.stderr}"
+        )
+    finally:
+        os.unlink(tmp_mw_path)
+    print("CTX_RING_CONVERGE_JSC_OK")
 
     hop_src = open(os.path.join(repo_root, "upstream_prism", "mascot-hop-transition.js"), "r", encoding="utf-8").read()
     rig_src = open(os.path.join(repo_root, "upstream_prism", "dual-mascot-rig.js"), "r", encoding="utf-8").read()

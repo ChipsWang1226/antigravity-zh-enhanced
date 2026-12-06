@@ -589,7 +589,7 @@
   ],
   [
     "^Forked from ([^\\n]+)$",
-    "复刻自 $1"
+    "Fork 自 $1"
   ],
   [
     "^Publish ([^\\n]+) to origin$",

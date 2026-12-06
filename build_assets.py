@@ -60,6 +60,8 @@ STRICT_EXEMPT_KEYS = {
     # 品牌条目（Add Context 菜单词条与模型配额弹窗词条已放开汉化）
     "Drive",
     "Google Drive",
+    # Git / 对话分支术语保留原词
+    "Fork",
     # macOS 系统目录与易误伤单体词 / 型号 / 品牌词
     "Documents",
     "Downloads",
@@ -409,13 +411,13 @@ SUPPLEMENTAL_PATCH_DICT = {
     "Org recommended": "组织推荐",
     "Org required": "组织强制",
     "No settings match": "没有匹配的设置项：",
-    # Antigravity 2.38.0 派生对话（Fork / Git Worktree）菜单与提示
-    "Fork in Current Folder": "在当前文件夹中派生",
-    "Fork in New Git Worktree": "在新的 Git 工作树中派生",
+    # Antigravity 2.38.0 Fork 对话（Fork / Git Worktree）菜单与提示
+    "Fork in Current Folder": "在当前文件夹中 Fork",
+    "Fork in New Git Worktree": "在新的 Git 工作树中 Fork",
     "Keeps working in this folder. Nothing is copied.": "继续在当前文件夹中工作，不会复制任何文件。",
     "Rewinds the conversation only. Files in this folder stay as they are now.": "仅回退对话进度，当前文件夹中的文件保持现状。",
     "Creates a git worktree of this repository, with a working copy of its own.": "为此仓库创建一个独立的 Git 工作树（Worktree），拥有各自的工作副本。",
-    "Creating git worktree for the forked conversation...": "正在为派生对话创建 Git 工作树…",
+    "Creating git worktree for the forked conversation...": "正在为 Fork 对话创建 Git 工作树…",
     "Keeps working in this workspace. Nothing is copied.": "继续在当前工作区中工作，不会复制任何文件。",
     "Rewinds the conversation only. Files in this workspace stay as they are now.": "仅回退对话进度，当前工作区中的文件保持现状。",
     "Shares this repository, with a working copy of its own. Uncommitted changes stay behind.": "共享此仓库但拥有独立的工作副本，未提交的更改不会带入。",
@@ -573,6 +575,14 @@ SUPPLEMENTAL_PATCH_DICT = {
     "7 days": "7 天",
     "14 days": "14 天",
     "21 days": "21 天",
+    "Project archived": "项目已归档",
+    "Folder archived": "文件夹已归档",
+    "Failed to archive project": "归档项目失败",
+    "Failed to archive folder": "归档文件夹失败",
+    "The branch was pushed.": "分支已推送。",
+    "Open a pull request": "打开拉取请求",
+    "The change was pushed to Gerrit.": "更改已推送到 Gerrit。",
+    "Open the change": "打开更改",
 }
 
 SUPPLEMENTAL_REGEX_PATTERNS = [
@@ -1111,8 +1121,22 @@ html[data-ag-theme-mode="dark"]:not([data-ag-preset="native"])[data-ag-dark-pres
   border-color: rgba(255, 255, 255, 0.18);
   background: rgba(255, 255, 255, 0.08);
 }
+html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) {
+  cursor: default !important;
+}
+html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-ctx-ring {
+  display: none !important;
+}
+html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-ring-after {
+  margin-left: 0 !important;
+}
 /* __AG_V15_ENHANCE_CSS_END__ */
 """
+    assert "#ag-live-metrics-tooltip .ag-tt-" in css_text, "upstream theme.css 缺少 .ag-tt- 样式规则"
+    css_text = css_text.replace(
+        "#ag-live-metrics-tooltip .ag-tt-",
+        ":is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-",
+    )
     css_text = css_text.rstrip() + "\n" + v15_enhance_css.lstrip()
 
     qb_css_path = os.path.join(UPSTREAM_GHANG_DIR, "quota-bar.css")
@@ -1226,6 +1250,7 @@ const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
 const http = require('node:http');
+const https = require('node:https');
 const { performance } = require('node:perf_hooks');
 const { execFile, spawn, spawnSync } = require('node:child_process');
 const { pathToFileURL, fileURLToPath } = require('node:url');
@@ -2275,7 +2300,7 @@ function initPatchBackend() {
   if (global.__patchBackendInitialized) return;
   global.__patchBackendInitialized = true;
 
-  const { ipcMain, webContents } = require('electron');
+  const { ipcMain, webContents, app, shell, dialog, BrowserWindow } = require('electron');
   readUserBundle();
   try {
     setupAdhocMacUpdaterBridge(require('electron'));
@@ -2556,6 +2581,87 @@ function initPatchBackend() {
       return await srv.handleRpc(req.action || '', req);
     } catch (err) {
       return { ok: false, error: String((err && err.message) || err || 'omni_error') };
+    }
+  });
+
+  // 原生 Gemini 猫娘挂件 & 上下文深度观察窗 IPC (v10:addon:neko:*)
+  ipcMain.handle('v10:addon:neko:boot', async () => {
+    try {
+      const prefs = nekoLoadPrefs();
+      const assets = nekoLoadBootAssets(prefs);
+      return {
+        ok: true,
+        prefs,
+        frames: assets.frames,
+        defaultFrames: assets.defaultFrames,
+        builtinSkins: assets.builtinSkins,
+        sounds: assets.sounds,
+        customAudio: assets.customAudio,
+      };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_boot_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:save-prefs', async (_event, rawPatch) => {
+    try {
+      const patch = typeof rawPatch === 'string' ? JSON.parse(rawPatch) : rawPatch;
+      const saved = nekoSavePrefs(patch && typeof patch === 'object' ? patch : {});
+      return { ok: true, prefs: saved };
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_save_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:get-state', async (_event, rawPayload) => {
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : (rawPayload || {});
+      return await nekoGetState(req.convId || '', Boolean(req.force));
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_state_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:pick-frame', async (event, rawPayload) => {
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : (rawPayload || {});
+      return await nekoPickFrameDialog(dialog, BrowserWindow, event && event.sender, req.frameKey || 'idle');
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_pick_frame_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:reset-frames', async (_event, rawPayload) => {
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : (rawPayload || {});
+      return nekoResetFrames(req.frameKey || '');
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_reset_frames_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:pick-audio', async (event) => {
+    try {
+      return await nekoPickAudioDialog(dialog, BrowserWindow, event && event.sender);
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_pick_audio_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:list-conversations', async () => {
+    try {
+      return { ok: true, conversations: await nekoListConversations() };
+    } catch (err) {
+      return { ok: false, conversations: [], error: String((err && err.message) || err || 'neko_list_error') };
+    }
+  });
+
+  ipcMain.handle('v10:addon:neko:get-breakdown', async (_event, rawPayload) => {
+    try {
+      const req = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : (rawPayload || {});
+      return await nekoGetContextBreakdown(req.convId || '');
+    } catch (err) {
+      return { ok: false, error: String((err && err.message) || err || 'neko_breakdown_error') };
     }
   });
 
@@ -3475,48 +3581,6 @@ class AgOmniPreviewServer {
   }
 }
 
-module.exports = {
-  initPatchBackend,
-  _test: {
-    readUserBundle,
-    parseConversationMetrics,
-    runTokenAnalyticsQuery,
-    detectInstalledExternalEditors,
-    detectCustomUserFonts,
-    redactPredictionText,
-    parseTaskChecklistMd,
-    sanitizeNextPromptSuggestion,
-    predictNextPromptLocal,
-    readRehydrateHookEnabled,
-    setRehydrateHookEnabled,
-    OFFICIAL_GOOGLE_CODESIGN_REQ,
-    resolveRunningMacAppPath,
-    readAutoRepatchEnabled,
-    resolveAutoRepatchScriptPath,
-    buildMacPostQuitUpdateScript,
-    setupAdhocMacUpdaterBridge,
-    readAgInlineDiff,
-    isAgSensitivePath,
-    resolveAgLocalPath,
-    parseAgUnifiedDiff,
-    AgOmniPreviewServer,
-    parsePatchSemver,
-    comparePatchSemver,
-    normalizePatchTag,
-    isAllowedPatchDownloadUrl,
-    extractTagArchiveCandidates,
-    normalizePatchReleaseInfo,
-    parseGithubReleaseAtom,
-    buildPatchSelfUpdateShellScript,
-    LOCAL_ENDPOINT,
-    USER_DIR,
-    CACHE_DIR,
-    RUNTIME_DIR,
-    RUNTIME_PATCHER_PATH,
-    AUTO_REPATCH_LOG_PATH,
-    hasSqlite: Boolean(DatabaseSync)
-  }
-};
 """
 
     patch_updater_slice = r"""
@@ -3858,6 +3922,1232 @@ function findExtractedPatchRepoRoot(extractDir) {
 }
 """
 
+    neko_backend_slice = r"""
+// ============================================================================
+// 原生 Gemini 猫娘挂件 & 上下文深度观察窗后端引擎 (Zero-Sidecar, MIT Assets)
+// ============================================================================
+const NEKO_PREFS_PATH = path.join(USER_DIR, 'neko_prefs.json');
+const NEKO_CUSTOM_DIR = path.join(USER_DIR, 'neko_custom');
+const NEKO_BRAIN_DIR = path.join(GEMINI_DIR, 'brain');
+const NEKO_DAEMON_DIR = path.join(GEMINI_DIR, 'daemon');
+const NEKO_PROJECTS_DIR = path.join(os.homedir(), '.gemini', 'config', 'projects');
+const NEKO_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const NEKO_SENDER_UUID_RE = /\bsender=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?![/a-z0-9_-])/i;
+const NEKO_TRUNCATED_RE = /<truncated\s+(\d+)\s+bytes>/gi;
+const NEKO_SKILL_RE = /\/skills\/([^/]+)\/(.+)$/i;
+const NEKO_FRAME_KEYS = ['idle', 'eat', 'grin', 'xd', 'wait'];
+const NEKO_BUILTIN_SKINS = ['purple', 'heterochromia'];
+const NEKO_SOUND_FILES = [
+  'boing_press',
+  'boing_release',
+  'nya_press',
+  'nya_release',
+  'duck_press',
+  'duck_release',
+  'combo_chime',
+  'review_alert',
+];
+const NEKO_AUDIO_MIMES = {
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+  '.webm': 'audio/webm',
+};
+const NEKO_IMAGE_MIMES = {
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+};
+const NEKO_DEFAULT_ANCHOR = { v: 2, hAnchor: 'right', hDist: 0, vAnchor: 'bottom', vDist: 0 };
+const NEKO_DEFAULT_PREFS = {
+  prefsVersion: 2,
+  size: 112,
+  bubbleScale: 1,
+  bubbleFontScale: 1,
+  bubbleAutoHideSec: 8,
+  opacity: 1,
+  soundEnabled: true,
+  soundSet: 'boing',
+  volume: 0.78,
+  customAudioPath: '',
+  completionEasterEgg: true,
+  completionSound: false,
+  reviewAlertEnabled: true,
+  reviewAlertSound: true,
+  skin: 'purple',
+  anchor: NEKO_DEFAULT_ANCHOR,
+  patCount: 0,
+  customDialogues: [],
+  customFrames: { idle: '', eat: '', grin: '', xd: '', wait: '' },
+};
+
+function nekoNormalizeAnchor(raw) {
+  if (!raw || typeof raw !== 'object') return { ...NEKO_DEFAULT_ANCHOR };
+  const hAnchor = raw.hAnchor === 'left' ? 'left' : 'right';
+  const vAnchor = raw.vAnchor === 'top' ? 'top' : 'bottom';
+  const hDist = Number.isFinite(Number(raw.hDist)) ? Math.max(0, Math.min(4000, Math.round(Number(raw.hDist)))) : 0;
+  const vDist = Number.isFinite(Number(raw.vDist)) ? Math.max(0, Math.min(4000, Math.round(Number(raw.vDist)))) : 0;
+  return { v: 2, hAnchor, hDist, vAnchor, vDist };
+}
+
+function nekoNormalizeDialogues(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    const txt = String(item ?? '').trim().slice(0, 120);
+    if (!txt || seen.has(txt)) continue;
+    seen.add(txt);
+    out.push(txt);
+    if (out.length >= 60) break;
+  }
+  return out;
+}
+
+function nekoNormalizeCustomFrames(raw) {
+  const out = { idle: '', eat: '', grin: '', xd: '', wait: '' };
+  if (!raw || typeof raw !== 'object') return out;
+  for (const k of NEKO_FRAME_KEYS) {
+    out[k] = typeof raw[k] === 'string' ? raw[k] : '';
+  }
+  return out;
+}
+
+function nekoNormalizePrefs(raw) {
+  const m = { ...NEKO_DEFAULT_PREFS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  const clamp = (v, lo, hi, def) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : def);
+  const bAuto = Number(m.bubbleAutoHideSec);
+  const autoHide = Number.isFinite(bAuto) ? (bAuto <= 0 ? 0 : Math.max(3, Math.min(60, Math.round(bAuto)))) : 8;
+  return {
+    prefsVersion: 2,
+    size: clamp(m.size, 64, 180, 112),
+    bubbleScale: Math.round(clamp(m.bubbleScale, 0.65, 1.6, 1) * 100) / 100,
+    bubbleFontScale: Math.round(clamp(m.bubbleFontScale, 0.75, 1.6, 1) * 100) / 100,
+    bubbleAutoHideSec: autoHide,
+    opacity: clamp(m.opacity, 0.35, 1, 1),
+    soundEnabled: m.soundEnabled !== false,
+    soundSet: ['boing', 'nya', 'duck', 'custom'].includes(m.soundSet) ? m.soundSet : 'boing',
+    volume: clamp(m.volume, 0, 1, 0.78),
+    customAudioPath: typeof m.customAudioPath === 'string' ? m.customAudioPath : '',
+    completionEasterEgg: m.completionEasterEgg !== false,
+    completionSound: Boolean(m.completionSound),
+    reviewAlertEnabled: m.reviewAlertEnabled !== false,
+    reviewAlertSound: m.reviewAlertSound !== false,
+    skin: NEKO_BUILTIN_SKINS.includes(m.skin) ? m.skin : 'purple',
+    anchor: nekoNormalizeAnchor(m.anchor),
+    patCount: Number.isFinite(Number(m.patCount)) ? Math.max(0, Math.floor(Number(m.patCount))) : 0,
+    customDialogues: nekoNormalizeDialogues(m.customDialogues),
+    customFrames: nekoNormalizeCustomFrames(m.customFrames),
+  };
+}
+
+function nekoLoadPrefs() {
+  return nekoNormalizePrefs(readJsonSafe(NEKO_PREFS_PATH, {}));
+}
+
+function nekoSavePrefs(patch) {
+  const next = nekoNormalizePrefs({ ...nekoLoadPrefs(), ...(patch && typeof patch === 'object' ? patch : {}) });
+  try {
+    fs.mkdirSync(USER_DIR, { recursive: true });
+    const tmp = `${NEKO_PREFS_PATH}.tmp.${process.pid}.${Date.now()}`;
+    atomicWriteTextFileSync(tmp, NEKO_PREFS_PATH, JSON.stringify(next, null, 2));
+  } catch {}
+  return next;
+}
+
+function nekoReadBase64File(absPath, maxBytes = 8 * 1024 * 1024) {
+  try {
+    if (!absPath || !fs.existsSync(absPath)) return '';
+    const st = fs.statSync(absPath);
+    if (!st.isFile() || st.size <= 0 || st.size > maxBytes) return '';
+    return fs.readFileSync(absPath).toString('base64');
+  } catch {
+    return '';
+  }
+}
+
+function nekoReadImageDataUrl(absPath, maxBytes = 6 * 1024 * 1024) {
+  if (!absPath) return '';
+  const mime = NEKO_IMAGE_MIMES[path.extname(absPath).toLowerCase()];
+  if (!mime) return '';
+  const b64 = nekoReadBase64File(absPath, maxBytes);
+  return b64 ? `data:${mime};base64,${b64}` : '';
+}
+
+function nekoGetAssetRoots() {
+  const roots = [];
+  const pushIfExists = (dir) => {
+    try {
+      if (dir && fs.existsSync(path.join(dir, 'frames', 'idle.webp'))) roots.push(dir);
+    } catch {}
+  };
+  pushIfExists(path.join(RUNTIME_DIR, 'upstream_neko', 'assets'));
+  const meta = readJsonSafe(path.join(RUNTIME_DIR, 'runtime_meta.json'), null);
+  if (meta && typeof meta.sourceWorkspace === 'string' && meta.sourceWorkspace) {
+    pushIfExists(path.join(meta.sourceWorkspace, 'upstream_neko', 'assets'));
+  }
+  pushIfExists(path.resolve(__dirname, '..', 'upstream_neko', 'assets'));
+  return roots;
+}
+
+function nekoResolveBundledFile(...segments) {
+  for (const root of nekoGetAssetRoots()) {
+    const cand = path.join(root, ...segments);
+    try {
+      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+    } catch {}
+  }
+  return '';
+}
+
+function nekoLoadBootAssets(prefs) {
+  const builtinSkins = { purple: {}, heterochromia: {} };
+  for (const k of NEKO_FRAME_KEYS) {
+    const pUrl = nekoReadImageDataUrl(nekoResolveBundledFile('frames', `${k}.webp`), 2 * 1024 * 1024);
+    if (pUrl) builtinSkins.purple[k] = pUrl;
+    const hUrl = nekoReadImageDataUrl(nekoResolveBundledFile('skins', 'heterochromia', `${k}.webp`), 2 * 1024 * 1024);
+    if (hUrl) builtinSkins.heterochromia[k] = hUrl;
+    else if (pUrl) builtinSkins.heterochromia[k] = pUrl;
+  }
+  const skin = prefs && NEKO_BUILTIN_SKINS.includes(prefs.skin) ? prefs.skin : 'purple';
+  const defaultFrames = {};
+  const frames = {};
+  const cf = (prefs && prefs.customFrames) || {};
+  for (const k of NEKO_FRAME_KEYS) {
+    const defUrl = builtinSkins[skin][k] || builtinSkins.purple[k] || '';
+    if (defUrl) defaultFrames[k] = defUrl;
+    const customUrl = cf[k] ? nekoReadImageDataUrl(cf[k], 6 * 1024 * 1024) : '';
+    frames[k] = customUrl || defUrl || '';
+  }
+  const sounds = {};
+  for (const s of NEKO_SOUND_FILES) {
+    const b64 = nekoReadBase64File(nekoResolveBundledFile('sounds', `${s}.wav`), 2 * 1024 * 1024);
+    if (b64) sounds[s] = b64;
+  }
+  let customAudio = null;
+  if (prefs && prefs.customAudioPath) {
+    const ext = path.extname(prefs.customAudioPath).toLowerCase();
+    const mime = NEKO_AUDIO_MIMES[ext] || '';
+    const b64 = mime ? nekoReadBase64File(prefs.customAudioPath, 8 * 1024 * 1024) : '';
+    if (b64) customAudio = { path: prefs.customAudioPath, name: path.basename(prefs.customAudioPath), mime, b64 };
+  }
+  return { frames, defaultFrames, builtinSkins, sounds, customAudio };
+}
+
+function nekoIsPidAlive(pid) {
+  const n = Number(pid);
+  if (!Number.isFinite(n) || n <= 0) return false;
+  try {
+    process.kill(n, 0);
+    return true;
+  } catch (e) {
+    return Boolean(e && e.code === 'EPERM');
+  }
+}
+
+let nekoHubCache = { info: null, checkedAt: 0 };
+function nekoDiscoverLiveHubDaemon() {
+  const now = Date.now();
+  if (nekoHubCache.info && now - nekoHubCache.checkedAt < 8000 && nekoIsPidAlive(nekoHubCache.info.pid)) {
+    return nekoHubCache.info;
+  }
+  try {
+    if (!fs.existsSync(NEKO_DAEMON_DIR)) return null;
+    const files = fs.readdirSync(NEKO_DAEMON_DIR)
+      .filter((n) => n.startsWith('hub_') && n.endsWith('.json'))
+      .map((n) => {
+        const fp = path.join(NEKO_DAEMON_DIR, n);
+        try { return { fp, mtimeMs: fs.statSync(fp).mtimeMs }; } catch { return null; }
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mtimeMs - a.mtimeMs);
+    for (const f of files) {
+      const info = readJsonSafe(f.fp, null);
+      if (info && info.csrfToken && (info.httpPort || info.httpsPort) && nekoIsPidAlive(info.pid)) {
+        nekoHubCache = { info, checkedAt: now };
+        return info;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+function nekoHttpJson({ port, reqPath, headers = {}, body = null, useHttps = false, timeoutMs = 2200 }) {
+  return new Promise((resolve) => {
+    const mod = useHttps ? https : http;
+    const req = mod.request(
+      {
+        hostname: '127.0.0.1',
+        port: Number(port),
+        path: reqPath,
+        method: 'POST',
+        headers: { Accept: 'application/json', ...headers },
+        timeout: timeoutMs,
+        ...(useHttps ? { rejectUnauthorized: false } : {}),
+      },
+      (res) => {
+        const chunks = [];
+        res.on('data', (c) => chunks.push(c));
+        res.on('end', () => {
+          const raw = Buffer.concat(chunks).toString('utf8').trim();
+          if (res.statusCode < 200 || res.statusCode >= 300) {
+            return resolve({ ok: false, status: res.statusCode });
+          }
+          try { resolve({ ok: true, data: raw ? JSON.parse(raw) : {} }); } catch { resolve({ ok: false }); }
+        });
+      }
+    );
+    req.on('timeout', () => { req.destroy(); resolve({ ok: false }); });
+    req.on('error', () => resolve({ ok: false }));
+    if (body !== null) req.write(typeof body === 'string' ? body : JSON.stringify(body));
+    req.end();
+  });
+}
+
+async function nekoCallLs(method, bodyObj = {}) {
+  const hub = nekoDiscoverLiveHubDaemon();
+  if (!hub) return null;
+  const headers = { 'Content-Type': 'application/json', 'x-codeium-csrf-token': hub.csrfToken };
+  const reqPath = `/exa.language_server_pb.LanguageServerService/${method}`;
+  if (hub.httpPort) {
+    const r = await nekoHttpJson({ port: hub.httpPort, reqPath, headers, body: bodyObj, useHttps: false });
+    if (r.ok) return r.data;
+  }
+  if (hub.httpsPort) {
+    const r = await nekoHttpJson({ port: hub.httpsPort, reqPath, headers, body: bodyObj, useHttps: true });
+    if (r.ok) return r.data;
+  }
+  return null;
+}
+
+let nekoModelMapCache = { map: new Map(), fetchedAt: 0 };
+async function nekoGetModelLabelMap(force = false) {
+  const now = Date.now();
+  if (!force && nekoModelMapCache.map.size > 0 && now - nekoModelMapCache.fetchedAt < 300000) {
+    return nekoModelMapCache.map;
+  }
+  try {
+    const res = await nekoCallLs('GetCascadeModelConfigData', {});
+    const configs = res && Array.isArray(res.clientModelConfigs) ? res.clientModelConfigs : [];
+    if (configs.length > 0) {
+      const m = new Map();
+      for (const cfg of configs) {
+        if (!cfg || !cfg.label) continue;
+        const lbl = String(cfg.label).trim();
+        const mId = cfg.modelOrAlias && (cfg.modelOrAlias.model || cfg.modelOrAlias.alias);
+        if (mId) m.set(String(mId).trim(), lbl);
+        const slug = lbl.toLowerCase().replace(/\s*\([^)]*\)\s*/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        if (slug && !m.has(slug)) m.set(slug, lbl);
+      }
+      nekoModelMapCache = { map: m, fetchedAt: now };
+    }
+  } catch {}
+  return nekoModelMapCache.map;
+}
+
+let nekoProjectsReg = new Map();
+let nekoProjectsScan = { dirMtimeMs: -1, checkedAt: 0 };
+function nekoExtractLabelFromUri(uri) {
+  if (!uri || typeof uri !== 'string') return '';
+  let p = uri.trim();
+  try {
+    if (/^file:\/\//i.test(p)) {
+      p = decodeURIComponent(new URL(p).pathname || '');
+      if (/^\/[a-zA-Z]:/.test(p)) p = p.slice(1);
+    } else {
+      p = decodeURIComponent(p);
+    }
+  } catch {}
+  p = p.replace(/[\\/]+$/, '');
+  return p ? (path.basename(p) || p) : '';
+}
+
+function nekoLoadProjectsRegistry() {
+  const now = Date.now();
+  if (now - nekoProjectsScan.checkedAt < 2500 && nekoProjectsReg.size > 0) return nekoProjectsReg;
+  nekoProjectsScan.checkedAt = now;
+  try {
+    if (!fs.existsSync(NEKO_PROJECTS_DIR)) return nekoProjectsReg;
+    const st = fs.statSync(NEKO_PROJECTS_DIR);
+    if (st.mtimeMs === nekoProjectsScan.dirMtimeMs && nekoProjectsReg.size > 0) return nekoProjectsReg;
+    nekoProjectsScan.dirMtimeMs = st.mtimeMs;
+    const next = new Map();
+    for (const f of fs.readdirSync(NEKO_PROJECTS_DIR)) {
+      if (!f.toLowerCase().endsWith('.json')) continue;
+      const pid = f.slice(0, -5).toLowerCase();
+      if (!NEKO_UUID_RE.test(pid)) continue;
+      const raw = readJsonSafe(path.join(NEKO_PROJECTS_DIR, f), null);
+      if (!raw || typeof raw !== 'object') continue;
+      let fbLabel = '';
+      const resList = raw.projectResources && Array.isArray(raw.projectResources.resources) ? raw.projectResources.resources : [];
+      for (const r of resList) {
+        if (!r || typeof r !== 'object') continue;
+        fbLabel = nekoExtractLabelFromUri(r.folderUri || (r.gitFolder && r.gitFolder.folderUri) || '');
+        if (fbLabel) break;
+      }
+      const name = (typeof raw.name === 'string' && raw.name.trim()) || fbLabel || '';
+      next.set(pid, { id: pid, name });
+    }
+    nekoProjectsReg = next;
+  } catch {}
+  return nekoProjectsReg;
+}
+
+function nekoCollectWorkspaceUris(summary) {
+  const uris = [];
+  if (!summary || typeof summary !== 'object') return uris;
+  if (Array.isArray(summary.workspaces)) {
+    for (const w of summary.workspaces) {
+      if (w && typeof w.workspaceFolderAbsoluteUri === 'string') uris.push(w.workspaceFolderAbsoluteUri);
+    }
+  }
+  const tm = summary.trajectoryMetadata;
+  if (tm && typeof tm === 'object') {
+    if (Array.isArray(tm.workspaceUris)) {
+      for (const u of tm.workspaceUris) if (typeof u === 'string') uris.push(u);
+    }
+    if (Array.isArray(tm.workspaces)) {
+      for (const w of tm.workspaces) if (w && typeof w.workspaceFolderAbsoluteUri === 'string') uris.push(w.workspaceFolderAbsoluteUri);
+    }
+  }
+  return uris;
+}
+
+function nekoResolveProjectName(projectId, wsUris, fallbackTitle) {
+  const cleanProj = typeof projectId === 'string' ? projectId.trim().toLowerCase() : '';
+  if (cleanProj) {
+    const hit = nekoLoadProjectsRegistry().get(cleanProj);
+    if (hit && hit.name) return hit.name;
+  }
+  if (Array.isArray(wsUris)) {
+    for (const u of wsUris) {
+      const lbl = nekoExtractLabelFromUri(u);
+      if (lbl) return lbl;
+    }
+  }
+  const fb = typeof fallbackTitle === 'string' ? fallbackTitle.trim() : '';
+  return fb || '当前项目';
+}
+
+function nekoClassifyWaitingStep(ws) {
+  const stepObj = ws && ws.step && typeof ws.step === 'object' ? ws.step : {};
+  if (stepObj.case === 'askQuestion' || stepObj.askQuestion) return { kind: 'question', label: '提问等待回答' };
+  if (stepObj.case === 'runCommand' || stepObj.runCommand) return { kind: 'command', label: '终端命令待确认' };
+  if (stepObj.case === 'openBrowserUrl' || stepObj.openBrowserUrl) return { kind: 'browser', label: '打开网页待确认' };
+  const ri = stepObj.requestedInteraction || (stepObj.value && stepObj.value.requestedInteraction) || (ws && ws.requestedInteraction);
+  const inter = (ri && ri.interaction) || ri;
+  if (inter && (inter.case === 'permission' || inter.permission)) return { kind: 'permission', label: '权限请求待确认' };
+  return { kind: 'review', label: '审查需求待确认' };
+}
+
+let nekoWaitingCache = { fetchedAt: 0, summaries: null, waitingProjects: [] };
+async function nekoFetchWaitingProjects(force = false) {
+  const now = Date.now();
+  if (!force && nekoWaitingCache.summaries && now - nekoWaitingCache.fetchedAt < 1100) {
+    return { summaries: nekoWaitingCache.summaries, waitingProjects: nekoWaitingCache.waitingProjects };
+  }
+  const trajRes = await nekoCallLs('GetAllCascadeTrajectories', { excludeSubtrajectories: true });
+  const summaries = trajRes && trajRes.trajectorySummaries && typeof trajRes.trajectorySummaries === 'object'
+    ? trajRes.trajectorySummaries
+    : null;
+  if (!summaries) {
+    return { summaries: nekoWaitingCache.summaries || null, waitingProjects: [] };
+  }
+  const waitingProjects = [];
+  for (const [rawId, summary] of Object.entries(summaries)) {
+    const cleanId = String(rawId || '').trim().toLowerCase();
+    if (!NEKO_UUID_RE.test(cleanId) || !summary || typeof summary !== 'object') continue;
+    if (summary.killed || summary.latestExecutorTerminationReason === 'EXECUTOR_TERMINATION_REASON_USER_CANCELED') continue;
+    const st = String(summary.status || '');
+    const activeStatus = st === 'CASCADE_RUN_STATUS_RUNNING' || st === 'CASCADE_RUN_STATUS_BUSY' || Boolean(summary.hasActiveChildren);
+    if (!activeStatus || !Array.isArray(summary.waitingSteps) || summary.waitingSteps.length === 0) continue;
+    const ws0 = summary.waitingSteps[0] || {};
+    const stepIndex = Number.isFinite(Number(ws0.stepIndex)) ? Number(ws0.stepIndex) : 0;
+    const { kind, label } = nekoClassifyWaitingStep(ws0);
+    const tm = summary.trajectoryMetadata && typeof summary.trajectoryMetadata === 'object' ? summary.trajectoryMetadata : {};
+    const projectId = typeof tm.projectId === 'string' && NEKO_UUID_RE.test(tm.projectId.trim()) ? tm.projectId.trim().toLowerCase() : '';
+    const wsUris = nekoCollectWorkspaceUris(summary);
+    const convTitle = (summary.annotations && typeof summary.annotations.title === 'string' && summary.annotations.title.trim())
+      || (typeof summary.summary === 'string' && summary.summary.trim()) || '';
+    const projectName = nekoResolveProjectName(projectId, wsUris, convTitle);
+    const updatedAtMs = summary.lastModifiedTime ? (Date.parse(summary.lastModifiedTime) || now) : now;
+    waitingProjects.push({ key: `${cleanId}:${stepIndex}`, convId: cleanId, projectId, projectName, convTitle, kind, label, stepIndex, updatedAtMs });
+  }
+  waitingProjects.sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+  nekoWaitingCache = { fetchedAt: now, summaries, waitingProjects };
+  return { summaries, waitingProjects };
+}
+
+function nekoParseDurationMs(val) {
+  if (typeof val === 'number' && Number.isFinite(val)) return val;
+  if (typeof val !== 'string') return 0;
+  const m = /^([\d.]+)s$/i.exec(val.trim());
+  if (!m) return 0;
+  const sec = parseFloat(m[1]);
+  return Number.isFinite(sec) && sec > 0 ? Math.round(sec * 1000) : 0;
+}
+
+function nekoCalcMedian(arr) {
+  if (!arr || arr.length === 0) return 0;
+  const sorted = [...arr].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const raw = sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  return Math.round(raw * 10) / 10;
+}
+
+const nekoGenMetaCache = new Map();
+async function nekoFetchGeneratorSummary(convId, stepsHint = 0, force = false) {
+  const now = Date.now();
+  const cached = nekoGenMetaCache.get(convId);
+  if (!force && cached && now - cached.ts < 3000 && cached.steps === stepsHint) return cached.data;
+  const [gmRes, modelMap] = await Promise.all([
+    nekoCallLs('GetCascadeTrajectoryGeneratorMetadata', {
+      cascadeId: convId,
+      generatorMetadataOffset: 0,
+      includeMessages: false,
+    }),
+    nekoGetModelLabelMap(force),
+  ]);
+  const list = gmRes && Array.isArray(gmRes.generatorMetadata) ? gmRes.generatorMetadata : [];
+  let maxContextTokens = 0;
+  let estimatedTokensUsed = 0;
+  let modelLabel = '';
+  let ttftMs = 0;
+  const speedSamples = [];
+  const fallbackSamples = [];
+  let tokenBreakdown = null;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const item = list[i];
+    const cm = item && item.chatModel;
+    if (!cm) continue;
+    if (!modelLabel) {
+      const mEnum = (item.plannerConfig && item.plannerConfig.requestedModel && (item.plannerConfig.requestedModel.model || item.plannerConfig.requestedModel.alias)) || cm.model || '';
+      const rawLbl = cm.modelDisplayName || (item.plannerConfig && item.plannerConfig.modelName) || cm.responseModel || '';
+      modelLabel = (mEnum && modelMap.get(String(mEnum))) || (rawLbl && modelMap.get(String(rawLbl).toLowerCase())) || rawLbl || mEnum || '';
+    }
+    const cwm = cm.chatStartMetadata && cm.chatStartMetadata.contextWindowMetadata;
+    if (cwm) {
+      if (!maxContextTokens && Number(cwm.maxContextTokens) > 0) maxContextTokens = Number(cwm.maxContextTokens);
+      if (!estimatedTokensUsed && Number(cwm.estimatedTokensUsed) > 0) estimatedTokensUsed = Number(cwm.estimatedTokensUsed);
+      if (!tokenBreakdown && cwm.tokenBreakdown && Array.isArray(cwm.tokenBreakdown.groups)) {
+        tokenBreakdown = {
+          totalTokens: Number(cwm.tokenBreakdown.totalTokens) || estimatedTokensUsed,
+          groups: cwm.tokenBreakdown.groups.map((g) => ({
+            name: g.name || '',
+            type: g.type || '',
+            numTokens: Number(g.numTokens) || 0,
+            children: Array.isArray(g.children)
+              ? g.children.slice(0, 12).map((c) => ({ name: c.name || '', numTokens: Number(c.numTokens) || 0 }))
+              : [],
+          })),
+        };
+      }
+    }
+    const sm = nekoParseDurationMs(cm.streamingDuration);
+    const usage = cm.usage || {};
+    const respOut = Number(usage.responseOutputTokens) || 0;
+    const thinkOut = Number(usage.thinkingOutputTokens) || 0;
+    const ot = respOut > 0 ? respOut : (thinkOut === 0 ? (Number(usage.outputTokens) || 0) : 0);
+    if (sm > 0 && ot > 0) {
+      const spd = Math.round((ot / (sm / 1000)) * 10) / 10;
+      if (spd > 0 && spd <= 600) {
+        if (sm >= 800 && speedSamples.length < 5) speedSamples.push(spd);
+        else if (sm >= 450 && fallbackSamples.length < 3) fallbackSamples.push(spd);
+      }
+    }
+    if (!ttftMs) ttftMs = nekoParseDurationMs(cm.timeToFirstToken);
+    if (maxContextTokens > 0 && speedSamples.length >= 5 && modelLabel) break;
+  }
+  const tokPerSec = speedSamples.length > 0 ? nekoCalcMedian(speedSamples) : nekoCalcMedian(fallbackSamples);
+  const out = { maxContextTokens, estimatedTokensUsed, modelLabel, ttftMs, tokPerSec, tokenBreakdown };
+  setBoundedMap(nekoGenMetaCache, convId, { ts: now, steps: stepsHint, data: out }, 32);
+  return out;
+}
+
+function nekoCleanUserPrompt(rawContent) {
+  if (!rawContent || typeof rawContent !== 'string') return '';
+  let text = rawContent;
+  const reqMatch = /<USER_REQUEST>\s*([\s\S]*?)\s*<\/USER_REQUEST>/i.exec(text);
+  if (reqMatch) {
+    text = reqMatch[1];
+  } else {
+    const sysMsgMatch = /^The following is a <SYSTEM_MESSAGE>[\s\S]*?<SYSTEM_MESSAGE[^>]*>\s*([\s\S]*?)\s*<\/SYSTEM_MESSAGE>/i.exec(text);
+    if (sysMsgMatch && sysMsgMatch[1].trim()) {
+      text = sysMsgMatch[1];
+    } else {
+      text = text
+        .replace(/<ADDITIONAL_METADATA>[\s\S]*?<\/ADDITIONAL_METADATA>/gi, '')
+        .replace(/<USER_SETTINGS_CHANGE>[\s\S]*?<\/USER_SETTINGS_CHANGE>/gi, '')
+        .replace(/<EPHEMERAL_MESSAGE>[\s\S]*?<\/EPHEMERAL_MESSAGE>/gi, '');
+    }
+  }
+  return text.replace(/\r\n/g, '\n').trim();
+}
+
+function nekoEstimateRawUtf8Bytes(str) {
+  if (!str || typeof str !== 'string') return 0;
+  let total = Buffer.byteLength(str, 'utf8');
+  if (str.includes('<truncated ')) {
+    NEKO_TRUNCATED_RE.lastIndex = 0;
+    let m;
+    while ((m = NEKO_TRUNCATED_RE.exec(str)) !== null) {
+      const extra = parseInt(m[1], 10);
+      if (Number.isFinite(extra) && extra > 0) total += extra;
+    }
+  }
+  return total;
+}
+
+function nekoCleanArgStr(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val !== 'string') return String(val);
+  let s = val.trim();
+  if (s.startsWith('"') && s.endsWith('"') && s.length >= 2) {
+    try {
+      const parsed = JSON.parse(s);
+      if (typeof parsed === 'string') return parsed;
+    } catch {}
+  }
+  if (s.startsWith('"')) s = s.slice(1);
+  if (s.endsWith('"')) s = s.slice(0, -1);
+  return s.replace(/\\"/g, '"').replace(/\\\\/g, '\\').replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t');
+}
+
+function nekoExtractToolFilePath(args) {
+  if (!args || typeof args !== 'object') return '';
+  const raw = args.Path ?? args.AbsolutePath ?? args.TargetFile ?? args.DirectoryPath ?? args.SearchPath ?? args.SearchDirectory ?? args.path ?? '';
+  const cleaned = nekoCleanArgStr(raw).trim();
+  return cleaned ? cleaned.replace(/\\\\/g, '/').replace(/\\/g, '/') : '';
+}
+
+function nekoExtractSkillFromPath(normPath) {
+  if (!normPath) return null;
+  const m = NEKO_SKILL_RE.exec(normPath);
+  return m ? { skillName: m[1], relFile: m[2] } : null;
+}
+
+function nekoClassifyToolCat(toolName) {
+  if (['read_file', 'view_file', 'view_file_outline', 'view_code_item', 'grep_search', 'find_by_name', 'list_dir'].includes(toolName)) {
+    return 'file_reads_search';
+  }
+  if (['run_command', 'manage_task', 'command_status', 'send_command_input', 'read_terminal', 'schedule'].includes(toolName)) {
+    return 'terminal_tasks';
+  }
+  if (['edit_file', 'write_file', 'replace_file_content', 'multi_replace_file_content', 'delete_file'].includes(toolName)) {
+    return 'code_edits_writes';
+  }
+  return 'subagents_mcp';
+}
+
+function nekoFormatToolTarget(toolName, args) {
+  const safe = args && typeof args === 'object' ? args : {};
+  const normPath = nekoExtractToolFilePath(safe);
+  if (toolName === 'read_file' || toolName === 'view_file') {
+    const sk = nekoExtractSkillFromPath(normPath);
+    let label = sk ? `${sk.skillName}/${sk.relFile}` : (normPath.split('/').filter(Boolean).pop() || normPath || toolName);
+    const sL = nekoCleanArgStr(safe.StartLine ?? safe.start_line ?? '').trim();
+    const eL = nekoCleanArgStr(safe.EndLine ?? safe.end_line ?? '').trim();
+    if (sL && eL) label += ` (L${sL}-${eL})`;
+    else if (sL) label += ` (L${sL}+)`;
+    else if (eL) label += ` (L1-${eL})`;
+    return label;
+  }
+  if (['edit_file', 'write_file', 'replace_file_content', 'multi_replace_file_content', 'delete_file'].includes(toolName)) {
+    return normPath.split('/').filter(Boolean).pop() || normPath || toolName;
+  }
+  if (toolName === 'run_command') {
+    const cmd = nekoCleanArgStr(safe.CommandLine ?? safe.command ?? safe.toolSummary ?? '').replace(/\s+/g, ' ').trim();
+    return cmd ? (cmd.length > 64 ? cmd.slice(0, 61) + '...' : cmd) : 'run_command';
+  }
+  if (toolName === 'grep_search') {
+    const q = nekoCleanArgStr(safe.Query ?? safe.query ?? '').replace(/\s+/g, ' ').trim();
+    const base = normPath ? normPath.split('/').filter(Boolean).pop() : '';
+    const qPart = q ? `"${q.length > 36 ? q.slice(0, 33) + '...' : q}"` : 'grep';
+    return base ? `${qPart} in ${base}` : qPart;
+  }
+  if (toolName === 'call_mcp_tool') {
+    return [nekoCleanArgStr(safe.ServerName ?? '').trim(), nekoCleanArgStr(safe.ToolName ?? '').trim()].filter(Boolean).join(' / ') || 'call_mcp_tool';
+  }
+  if (toolName === 'invoke_subagent') {
+    return nekoCleanArgStr(safe.Role ?? safe.role ?? safe.TypeName ?? safe.type_name ?? '').trim() || 'subagent';
+  }
+  for (const val of Object.values(safe)) {
+    const cleaned = nekoCleanArgStr(val).replace(/\s+/g, ' ').trim();
+    if (cleaned) return cleaned.length > 50 ? cleaned.slice(0, 47) + '...' : cleaned;
+  }
+  return toolName;
+}
+
+function nekoEstimateToolArgsBytes(args) {
+  if (!args || typeof args !== 'object') return 0;
+  let total = 0;
+  for (const [k, v] of Object.entries(args)) {
+    total += Buffer.byteLength(k, 'utf8');
+    if (typeof v === 'string') total += nekoEstimateRawUtf8Bytes(nekoCleanArgStr(v));
+    else if (v !== null && v !== undefined) total += nekoEstimateRawUtf8Bytes(JSON.stringify(v));
+  }
+  return total;
+}
+
+function nekoAnalyzeTranscript(convId) {
+  const tp = path.join(NEKO_BRAIN_DIR, convId, '.system_generated', 'logs', 'transcript.jsonl');
+  const categoriesMap = {
+    file_reads_search: { id: 'file_reads_search', label: '文件读取与检索', labelEn: 'File Reads & Search', count: 0, bytes: 0 },
+    terminal_tasks: { id: 'terminal_tasks', label: '终端命令与任务', labelEn: 'Terminal & Tasks', count: 0, bytes: 0 },
+    code_edits_writes: { id: 'code_edits_writes', label: '代码编辑与写入', labelEn: 'Code Edits & Writes', count: 0, bytes: 0 },
+    subagents_mcp: { id: 'subagents_mcp', label: '子代理与 MCP 工具', labelEn: 'Subagents & MCP', count: 0, bytes: 0 },
+  };
+  const activeSkillsMap = new Map();
+  const activeToolSteps = [];
+  const activeFilesMap = new Map();
+  let rounds = 0;
+  let stepsMax = 0;
+  let totalIn = 0;
+  let totalCache = 0;
+  let totalOut = 0;
+  let contextTokens = 0;
+  let compactions = 0;
+  let isThinking = false;
+  let activePromptsCount = 0;
+  let activePlannerStepsCount = 0;
+  let activeToolCallsCount = 0;
+  let userMessagesBytes = 0;
+  let assistantTextBytes = 0;
+  let checkpointSummaryBytes = 0;
+  let firstPlannerTotal = 0;
+  let firstPlannerCacheRead = 0;
+  let lastPlannerTotal = 0;
+
+  if (!fs.existsSync(tp)) {
+    return {
+      exists: false,
+      rounds: 0,
+      steps: 0,
+      inputTokens: 0,
+      cacheReadTokens: 0,
+      outputTokens: 0,
+      totalTokens: 0,
+      contextTokens: 0,
+      compactions: 0,
+      cacheHitPct: null,
+      isThinking: false,
+      activeSkills: [],
+      categories: Object.values(categoriesMap).map((c) => ({ ...c, estTokens: 0 })),
+      heaviestSteps: [],
+      topFiles: [],
+      checkpointSummaryEstTokens: 0,
+      activePromptsCount: 0,
+      activePlannerStepsCount: 0,
+      activeToolCallsCount: 0,
+      userMessagesBytes: 0,
+      assistantTextBytes: 0,
+      baseTokens: 0,
+      cachedSystemPrefixTokens: 0,
+      activeGrowthTokens: 0,
+    };
+  }
+
+  let st = null;
+  const stepsByIdx = new Map();
+  const unindexedSteps = [];
+  try {
+    st = fs.statSync(tp);
+    const lines = fs.readFileSync(tp, 'utf8').split('\n');
+    let lastStepType = '';
+    let lastStepStatus = '';
+    let lastHasTools = false;
+    for (const ln of lines) {
+      const s = ln.trim();
+      if (!s || s.length < 2) continue;
+      let obj;
+      try { obj = JSON.parse(s); } catch { continue; }
+      if (!obj || typeof obj !== 'object') continue;
+      const t = obj.type || '';
+      lastStepType = t;
+      lastStepStatus = obj.status || '';
+      lastHasTools = Array.isArray(obj.tool_calls) && obj.tool_calls.length > 0;
+      if (typeof obj.step_index === 'number') {
+        if (obj.step_index + 1 > stepsMax) stepsMax = obj.step_index + 1;
+        const prev = stepsByIdx.get(obj.step_index);
+        if (prev) {
+          stepsByIdx.set(obj.step_index, {
+            ...prev,
+            ...obj,
+            content: (typeof obj.content === 'string' && obj.content.length > 0) ? obj.content : (prev.content || ''),
+            tool_calls: (Array.isArray(obj.tool_calls) && obj.tool_calls.length > 0) ? obj.tool_calls : (prev.tool_calls || []),
+            input_tokens: (typeof obj.input_tokens === 'number' && obj.input_tokens > 0) ? obj.input_tokens : (prev.input_tokens || 0),
+            cache_read_tokens: (typeof obj.cache_read_tokens === 'number' && obj.cache_read_tokens > 0) ? obj.cache_read_tokens : (prev.cache_read_tokens || 0),
+            output_tokens: (typeof obj.output_tokens === 'number' && obj.output_tokens > 0) ? obj.output_tokens : (prev.output_tokens || 0),
+          });
+        } else {
+          stepsByIdx.set(obj.step_index, obj);
+        }
+      } else {
+        unindexedSteps.push(obj);
+      }
+    }
+    isThinking = Boolean(
+      st &&
+        Date.now() - st.mtimeMs < 180000 &&
+        (lastStepStatus === 'RUNNING' ||
+          lastStepType === 'USER_INPUT' ||
+          lastStepType === 'GENERIC' ||
+          (lastStepType === 'PLANNER_RESPONSE' && lastHasTools))
+    );
+  } catch {}
+
+  const steps = [...[...stepsByIdx.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]), ...unindexedSteps];
+  let lastCheckpointIdx = -1;
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (step.type === 'CHECKPOINT') {
+      lastCheckpointIdx = i;
+      compactions += 1;
+    } else if (step.type === 'USER_INPUT') {
+      rounds += 1;
+    } else if (step.type === 'PLANNER_RESPONSE') {
+      const iTok = Number(step.input_tokens) || 0;
+      const cTok = Number(step.cache_read_tokens) || 0;
+      const oTok = Number(step.output_tokens) || 0;
+      totalIn += iTok;
+      totalCache += cTok;
+      totalOut += oTok;
+      if (iTok + cTok > 0) contextTokens = iTok + cTok;
+    }
+  }
+  if (lastCheckpointIdx >= 0 && steps[lastCheckpointIdx]) {
+    checkpointSummaryBytes = nekoEstimateRawUtf8Bytes(steps[lastCheckpointIdx].content || '');
+  }
+
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    const type = step.type || '';
+    const isActive = i > lastCheckpointIdx;
+    const content = typeof step.content === 'string' ? step.content : '';
+
+    if (isActive && type === 'USER_INPUT') {
+      const cleaned = nekoCleanUserPrompt(content);
+      if (cleaned) {
+        activePromptsCount += 1;
+        userMessagesBytes += nekoEstimateRawUtf8Bytes(cleaned);
+      }
+      continue;
+    }
+    if (isActive && type === 'SYSTEM_MESSAGE' && i > 0) {
+      const sysBytes = nekoEstimateRawUtf8Bytes(content);
+      if (sysBytes > 0) {
+        const catKey = NEKO_SENDER_UUID_RE.test(content) ? 'subagents_mcp' : 'terminal_tasks';
+        categoriesMap[catKey].count += 1;
+        categoriesMap[catKey].bytes += sysBytes;
+      }
+      continue;
+    }
+    if (type !== 'PLANNER_RESPONSE') continue;
+
+    const toolCalls = Array.isArray(step.tool_calls) ? step.tool_calls : [];
+    if (isActive) {
+      activePlannerStepsCount += 1;
+      if (content) assistantTextBytes += nekoEstimateRawUtf8Bytes(content);
+      const stepTot = (Number(step.input_tokens) || 0) + (Number(step.cache_read_tokens) || 0);
+      if (stepTot > 0) {
+        if (firstPlannerTotal === 0) {
+          firstPlannerTotal = stepTot;
+          firstPlannerCacheRead = Number(step.cache_read_tokens) || 0;
+        }
+        lastPlannerTotal = stepTot;
+      }
+    }
+    if (!isActive || toolCalls.length === 0) continue;
+
+    const turnGenerics = [];
+    for (let j = i + 1; j < steps.length; j++) {
+      const nt = steps[j].type || '';
+      if (nt === 'PLANNER_RESPONSE' || nt === 'CHECKPOINT' || nt === 'USER_INPUT') break;
+      if (nt === 'GENERIC') turnGenerics.push(steps[j]);
+    }
+    let filteredGenerics = turnGenerics;
+    let extraSubagentBytes = 0;
+    if (turnGenerics.length > toolCalls.length) {
+      filteredGenerics = [];
+      for (const g of turnGenerics) {
+        const gc = typeof g.content === 'string' ? g.content : '';
+        if (gc.startsWith('Created the following subagent') && turnGenerics.length - filteredGenerics.length > toolCalls.length - filteredGenerics.length) {
+          extraSubagentBytes += nekoEstimateRawUtf8Bytes(gc);
+        } else {
+          filteredGenerics.push(g);
+        }
+      }
+    }
+
+    for (let k = 0; k < toolCalls.length; k++) {
+      const tc = toolCalls[k];
+      if (!tc || typeof tc !== 'object') continue;
+      const toolName = typeof tc.name === 'string' && tc.name.trim() ? tc.name.trim() : 'unknown';
+      const args = tc.args && typeof tc.args === 'object' ? tc.args : {};
+      const matchedG = k < filteredGenerics.length ? filteredGenerics[k] : null;
+      const argBytes = nekoEstimateToolArgsBytes(args);
+      let outputBytes = matchedG ? nekoEstimateRawUtf8Bytes(matchedG.content || '') : 0;
+      if (toolName === 'invoke_subagent' && extraSubagentBytes > 0) {
+        outputBytes += extraSubagentBytes;
+        extraSubagentBytes = 0;
+      }
+      const totalBytes = argBytes + outputBytes;
+      const normPath = nekoExtractToolFilePath(args);
+      const skillInfo = (toolName === 'read_file' || toolName === 'view_file') ? nekoExtractSkillFromPath(normPath) : null;
+
+      if (skillInfo) {
+        const ex = activeSkillsMap.get(skillInfo.skillName);
+        if (ex) {
+          ex.count += 1;
+          ex.bytes += totalBytes;
+          if (!ex.files.includes(skillInfo.relFile)) ex.files.push(skillInfo.relFile);
+        } else {
+          activeSkillsMap.set(skillInfo.skillName, { name: skillInfo.skillName, files: [skillInfo.relFile], count: 1, bytes: totalBytes });
+        }
+      } else {
+        const catId = nekoClassifyToolCat(toolName);
+        categoriesMap[catId].count += 1;
+        categoriesMap[catId].bytes += totalBytes;
+      }
+
+      activeToolCallsCount += 1;
+      activeToolSteps.push({
+        stepIndex: typeof step.step_index === 'number' ? step.step_index : i,
+        tool: toolName,
+        target: nekoFormatToolTarget(toolName, args),
+        bytes: totalBytes,
+        estTokens: Math.round(totalBytes / 4),
+      });
+
+      const isRead = toolName === 'read_file' || toolName === 'view_file';
+      const isEdit = ['edit_file', 'write_file', 'replace_file_content', 'multi_replace_file_content'].includes(toolName);
+      if (!skillInfo && normPath && (isRead || isEdit)) {
+        const fKey = process.platform === 'win32' ? normPath.toLowerCase() : normPath;
+        const parts = normPath.split('/').filter(Boolean);
+        const label = parts.length >= 2 ? `${parts[parts.length - 2]}/${parts[parts.length - 1]}` : (parts[parts.length - 1] || normPath);
+        const exF = activeFilesMap.get(fKey);
+        if (exF) {
+          if (isRead) exF.readCount += 1;
+          if (isEdit) exF.editCount += 1;
+          exF.totalCount += 1;
+          exF.bytes += totalBytes;
+        } else {
+          activeFilesMap.set(fKey, { path: normPath, label, readCount: isRead ? 1 : 0, editCount: isEdit ? 1 : 0, totalCount: 1, bytes: totalBytes });
+        }
+      }
+    }
+  }
+
+  const totalTokens = totalIn + totalCache + totalOut;
+  const denom = totalIn + totalCache;
+  const cacheHitPct = denom > 0 ? Math.min(100, Math.round((totalCache / denom) * 1000) / 10) : null;
+  if (rounds === 0 && stepsMax > 0) rounds = 1;
+  const curTok = lastPlannerTotal > 0 ? lastPlannerTotal : contextTokens;
+  const baseTokens = firstPlannerTotal > 0 ? Math.min(firstPlannerTotal, curTok || firstPlannerTotal) : curTok;
+
+  return {
+    exists: true,
+    rounds,
+    steps: stepsMax,
+    inputTokens: totalIn,
+    cacheReadTokens: totalCache,
+    outputTokens: totalOut,
+    totalTokens,
+    contextTokens: curTok,
+    compactions,
+    cacheHitPct,
+    isThinking,
+    activeSkills: [...activeSkillsMap.values()].map((s) => ({ ...s, estTokens: Math.round(s.bytes / 4) })).sort((a, b) => b.bytes - a.bytes),
+    categories: Object.values(categoriesMap).map((c) => ({ ...c, estTokens: Math.round(c.bytes / 4) })),
+    heaviestSteps: activeToolSteps.sort((a, b) => b.bytes - a.bytes).slice(0, 5),
+    topFiles: [...activeFilesMap.values()].map((f) => ({ ...f, estTokens: Math.round(f.bytes / 4) })).sort((a, b) => b.bytes - a.bytes).slice(0, 5),
+    checkpointSummaryEstTokens: Math.round(checkpointSummaryBytes / 4),
+    activePromptsCount,
+    activePlannerStepsCount,
+    activeToolCallsCount,
+    userMessagesBytes,
+    assistantTextBytes,
+    baseTokens,
+    cachedSystemPrefixTokens: firstPlannerCacheRead,
+    activeGrowthTokens: Math.max(0, curTok - baseTokens),
+  };
+}
+
+async function nekoGetState(reqConvId, forceRefresh = false) {
+  const convId = reqConvId && NEKO_UUID_RE.test(String(reqConvId).trim()) ? String(reqConvId).trim().toLowerCase() : '';
+  const liveScan = await nekoFetchWaitingProjects(Boolean(forceRefresh));
+  const summaries = liveScan.summaries || {};
+  const waitingProjects = Array.isArray(liveScan.waitingProjects) ? liveScan.waitingProjects : [];
+  let conv = null;
+  if (convId) {
+    const tr = nekoAnalyzeTranscript(convId);
+    const traj = summaries[convId] || null;
+    if (traj) {
+      if (Number(traj.stepCount) > tr.steps) tr.steps = Number(traj.stepCount);
+      if (traj.status === 'CASCADE_RUN_STATUS_RUNNING') tr.isThinking = true;
+      else if (traj.status === 'CASCADE_RUN_STATUS_IDLE') tr.isThinking = false;
+    }
+    const gm = await nekoFetchGeneratorSummary(convId, tr.steps, Boolean(forceRefresh));
+    const ctxTok = Math.max(tr.contextTokens, gm.estimatedTokensUsed || 0);
+    const ctxMax = gm.maxContextTokens || 0;
+    const waitHit = waitingProjects.find((w) => w.convId === convId) || null;
+    const tm = traj && traj.trajectoryMetadata && typeof traj.trajectoryMetadata === 'object' ? traj.trajectoryMetadata : {};
+    const projId = typeof tm.projectId === 'string' ? tm.projectId.trim().toLowerCase() : '';
+    const wsUris = nekoCollectWorkspaceUris(traj);
+    const title = (traj && ((traj.annotations && traj.annotations.title) || traj.summary)) || (tr.steps > 0 ? `对话 ${convId.slice(0, 8)}` : '新对话');
+    const projectName = (waitHit && waitHit.projectName) || ((projId || wsUris.length > 0) ? nekoResolveProjectName(projId, wsUris, title) : '');
+    conv = {
+      id: convId,
+      title,
+      projectName,
+      isThinking: waitHit ? false : tr.isThinking,
+      waitState: waitHit ? waitHit.kind : '',
+      modelLabel: gm.modelLabel || '',
+      contextTokens: ctxTok,
+      contextMaxTokens: ctxMax,
+      contextPct: ctxMax > 0 ? Math.min(100, Math.round((ctxTok / ctxMax) * 1000) / 10) : (tr.steps === 0 && ctxTok === 0 ? 0 : null),
+    };
+  }
+  return { ok: true, ts: Date.now(), conv, waitingProjects };
+}
+
+async function nekoListConversations() {
+  const { summaries } = await nekoFetchWaitingProjects(false);
+  const items = [];
+  if (summaries && typeof summaries === 'object') {
+    for (const [rawId, s] of Object.entries(summaries)) {
+      const id = String(rawId || '').trim().toLowerCase();
+      if (!NEKO_UUID_RE.test(id) || !s || typeof s !== 'object') continue;
+      const mtimeMs = s.lastModifiedTime ? (Date.parse(s.lastModifiedTime) || 0) : 0;
+      const title = (s.annotations && s.annotations.title) || s.summary || `对话 ${id.slice(0, 8)}`;
+      const steps = Number(s.stepCount) || 0;
+      items.push({ id, title: String(title).trim(), steps, mtimeMs });
+    }
+  }
+  if (items.length === 0 && fs.existsSync(NEKO_BRAIN_DIR)) {
+    try {
+      for (const d of fs.readdirSync(NEKO_BRAIN_DIR, { withFileTypes: true })) {
+        if (!d.isDirectory()) continue;
+        const id = d.name.toLowerCase();
+        if (!NEKO_UUID_RE.test(id)) continue;
+        const tp = path.join(NEKO_BRAIN_DIR, id, '.system_generated', 'logs', 'transcript.jsonl');
+        try {
+          const st = fs.statSync(tp);
+          if (st.isFile()) items.push({ id, title: `对话 ${id.slice(0, 8)}`, steps: 0, mtimeMs: st.mtimeMs });
+        } catch {}
+      }
+    } catch {}
+  }
+  items.sort((a, b) => (b.mtimeMs || 0) - (a.mtimeMs || 0));
+  return items.slice(0, 20).map((it) => {
+    const tr = nekoAnalyzeTranscript(it.id);
+    return {
+      id: it.id,
+      title: it.title,
+      rounds: tr.rounds,
+      steps: Math.max(it.steps, tr.steps),
+    };
+  });
+}
+
+async function nekoGetContextBreakdown(reqConvId) {
+  const convId = typeof reqConvId === 'string' ? reqConvId.trim().toLowerCase() : '';
+  if (!NEKO_UUID_RE.test(convId)) {
+    return {
+      ok: true,
+      id: '',
+      title: '',
+      modelLabel: '',
+      currentTokens: 0,
+      observedCeiling: 0,
+      compactCount: 0,
+      rounds: 0,
+      steps: 0,
+      tokPerSec: 0,
+      ttftMs: 0,
+      cacheHitPct: null,
+      totalInputTokens: 0,
+      totalCacheReadTokens: 0,
+      totalOutputTokens: 0,
+      totalTokens: 0,
+      serverTokenBreakdown: null,
+      categories: [],
+      activeSkills: [],
+      heaviestSteps: [],
+      topFiles: [],
+      checkpointSummaryEstTokens: 0,
+      activePromptsCount: 0,
+      activePlannerStepsCount: 0,
+      activeToolCallsCount: 0,
+    };
+  }
+  const [liveScan, tr] = await Promise.all([
+    nekoFetchWaitingProjects(false),
+    Promise.resolve(nekoAnalyzeTranscript(convId)),
+  ]);
+  const traj = liveScan && liveScan.summaries ? liveScan.summaries[convId] : null;
+  const steps = Math.max(tr.steps, traj ? Number(traj.stepCount) || 0 : 0);
+  const gm = await nekoFetchGeneratorSummary(convId, steps, true);
+  const currentTokens = Math.max(tr.contextTokens, gm.estimatedTokensUsed || 0);
+  const observedCeiling = gm.maxContextTokens || 0;
+  const title = (traj && ((traj.annotations && traj.annotations.title) || traj.summary)) || `对话 ${convId.slice(0, 8)}`;
+  return {
+    ok: true,
+    id: convId,
+    title,
+    modelLabel: gm.modelLabel || '',
+    currentTokens,
+    observedCeiling,
+    compactCount: tr.compactions,
+    rounds: tr.rounds,
+    steps,
+    tokPerSec: gm.tokPerSec || 0,
+    ttftMs: gm.ttftMs || 0,
+    cacheHitPct: tr.cacheHitPct,
+    totalInputTokens: tr.inputTokens,
+    totalCacheReadTokens: tr.cacheReadTokens,
+    totalOutputTokens: tr.outputTokens,
+    totalTokens: tr.totalTokens,
+    serverTokenBreakdown: gm.tokenBreakdown || null,
+    categories: tr.categories,
+    activeSkills: tr.activeSkills,
+    heaviestSteps: tr.heaviestSteps,
+    topFiles: tr.topFiles,
+    checkpointSummaryEstTokens: tr.checkpointSummaryEstTokens,
+    activePromptsCount: tr.activePromptsCount,
+    activePlannerStepsCount: tr.activePlannerStepsCount,
+    activeToolCallsCount: tr.activeToolCallsCount,
+    baseTokens: tr.baseTokens,
+    cachedSystemPrefixTokens: tr.cachedSystemPrefixTokens,
+    activeGrowthTokens: Math.max(0, currentTokens - tr.baseTokens),
+  };
+}
+
+async function nekoPickFrameDialog(dialog, BrowserWindow, senderWc, frameKey) {
+  const key = NEKO_FRAME_KEYS.includes(frameKey) ? frameKey : 'idle';
+  if (!dialog) return { ok: false, error: 'Dialog unavailable' };
+  const win = BrowserWindow && senderWc ? BrowserWindow.fromWebContents(senderWc) : null;
+  const labelMap = { idle: '主形象', eat: '思考(吃大米)差分', xd: '戳一下(><)差分', grin: '彩蛋(呲牙笑)差分', wait: '确认/审查差分' };
+  const res = await dialog.showOpenDialog(win || undefined, {
+    title: `选择自定义${labelMap[key] || '形象'}图片 (PNG / WebP / JPG / GIF)`,
+    filters: [{ name: '图片文件', extensions: ['png', 'webp', 'jpg', 'jpeg', 'gif'] }],
+    properties: ['openFile'],
+  });
+  if (!res || res.canceled || !Array.isArray(res.filePaths) || res.filePaths.length === 0) {
+    return { ok: false, canceled: true };
+  }
+  const srcPath = res.filePaths[0];
+  const ext = path.extname(srcPath).toLowerCase();
+  if (!NEKO_IMAGE_MIMES[ext]) return { ok: false, error: '不支持的图片格式' };
+  const st = fs.statSync(srcPath);
+  if (!st.isFile() || st.size <= 0 || st.size > 6 * 1024 * 1024) return { ok: false, error: '图片为空或超过 6MB 限制' };
+  fs.mkdirSync(NEKO_CUSTOM_DIR, { recursive: true });
+  for (const oldExt of Object.keys(NEKO_IMAGE_MIMES)) {
+    const oldFile = path.join(NEKO_CUSTOM_DIR, `${key}${oldExt}`);
+    if (fs.existsSync(oldFile)) {
+      try { fs.rmSync(oldFile, { force: true }); } catch {}
+    }
+  }
+  const destPath = path.join(NEKO_CUSTOM_DIR, `${key}${ext}`);
+  fs.copyFileSync(srcPath, destPath);
+  const dataUrl = nekoReadImageDataUrl(destPath, 6 * 1024 * 1024);
+  if (!dataUrl) return { ok: false, error: '读取自定义图片失败' };
+  const cur = nekoLoadPrefs();
+  const prefs = nekoSavePrefs({ customFrames: { ...(cur.customFrames || {}), [key]: destPath } });
+  return { ok: true, frameKey: key, dataUrl, prefs };
+}
+
+function nekoResetFrames(frameKey) {
+  const cur = nekoLoadPrefs();
+  const nextCf = { ...(cur.customFrames || {}) };
+  const targets = frameKey && NEKO_FRAME_KEYS.includes(frameKey) ? [frameKey] : NEKO_FRAME_KEYS;
+  for (const k of targets) {
+    if (nextCf[k] && nextCf[k].startsWith(NEKO_CUSTOM_DIR)) {
+      try { fs.rmSync(nextCf[k], { force: true }); } catch {}
+    }
+    nextCf[k] = '';
+  }
+  const prefs = nekoSavePrefs({ customFrames: nextCf });
+  const assets = nekoLoadBootAssets(prefs);
+  return { ok: true, prefs, frames: assets.frames, defaultFrames: assets.defaultFrames, builtinSkins: assets.builtinSkins };
+}
+
+async function nekoPickAudioDialog(dialog, BrowserWindow, senderWc) {
+  if (!dialog) return { ok: false, error: 'Dialog unavailable' };
+  const win = BrowserWindow && senderWc ? BrowserWindow.fromWebContents(senderWc) : null;
+  const res = await dialog.showOpenDialog(win || undefined, {
+    title: '选择 Gemini 猫娘戳一戳音效文件',
+    filters: [{ name: '音频文件', extensions: ['wav', 'mp3', 'ogg', 'm4a', 'aac', 'flac', 'webm'] }],
+    properties: ['openFile'],
+  });
+  if (!res || res.canceled || !Array.isArray(res.filePaths) || res.filePaths.length === 0) {
+    return { ok: false, canceled: true };
+  }
+  const filePath = res.filePaths[0];
+  const ext = path.extname(filePath).toLowerCase();
+  const mime = NEKO_AUDIO_MIMES[ext];
+  if (!mime) return { ok: false, error: '不支持的音频格式' };
+  const b64 = nekoReadBase64File(filePath, 8 * 1024 * 1024);
+  if (!b64) return { ok: false, error: '音频文件为空或超过 8MB 限制' };
+  const prefs = nekoSavePrefs({ customAudioPath: filePath, soundSet: 'custom', soundEnabled: true });
+  return { ok: true, prefs, customAudio: { path: filePath, name: path.basename(filePath), mime, b64 } };
+}
+
+module.exports = {
+  initPatchBackend,
+  _test: {
+    readUserBundle,
+    parseConversationMetrics,
+    runTokenAnalyticsQuery,
+    detectInstalledExternalEditors,
+    detectCustomUserFonts,
+    redactPredictionText,
+    parseTaskChecklistMd,
+    sanitizeNextPromptSuggestion,
+    predictNextPromptLocal,
+    readRehydrateHookEnabled,
+    setRehydrateHookEnabled,
+    OFFICIAL_GOOGLE_CODESIGN_REQ,
+    resolveRunningMacAppPath,
+    readAutoRepatchEnabled,
+    resolveAutoRepatchScriptPath,
+    buildMacPostQuitUpdateScript,
+    setupAdhocMacUpdaterBridge,
+    readAgInlineDiff,
+    isAgSensitivePath,
+    resolveAgLocalPath,
+    parseAgUnifiedDiff,
+    AgOmniPreviewServer,
+    parsePatchSemver,
+    comparePatchSemver,
+    normalizePatchTag,
+    isAllowedPatchDownloadUrl,
+    extractTagArchiveCandidates,
+    normalizePatchReleaseInfo,
+    parseGithubReleaseAtom,
+    buildPatchSelfUpdateShellScript,
+    nekoNormalizePrefs,
+    nekoClassifyWaitingStep,
+    nekoExtractSkillFromPath,
+    nekoClassifyToolCat,
+    nekoFormatToolTarget,
+    nekoAnalyzeTranscript,
+    LOCAL_ENDPOINT,
+    USER_DIR,
+    CACHE_DIR,
+    RUNTIME_DIR,
+    RUNTIME_PATCHER_PATH,
+    AUTO_REPATCH_LOG_PATH,
+    hasSqlite: Boolean(DatabaseSync)
+  }
+};
+"""
+
     backend_js = "\n".join([
         backend_header,
         helpers_slice,
@@ -3868,6 +5158,7 @@ function findExtractedPatchRepoRoot(extractDir) {
         backend_footer,
         patch_updater_slice,
         native_addons_slice,
+        neko_backend_slice,
     ])
     backend_js = backend_js.replace("__PATCH_DISPLAY__", PATCH_DISPLAY).replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID)
 
@@ -4289,6 +5580,9 @@ def build_runtime_template() -> int:
     mascot: 'crab',
     mascotLastOn: 'crab',
     mascotDrag: 'default',
+    nekoAssistant: true,
+    contextObserver: true,
+    contextRingEnhance: true,
     ambient: 'off',
     ambientLastOn: 'snow',
     ambientScope: 'column',
@@ -4317,6 +5611,9 @@ def build_runtime_template() -> int:
       mascot: m,
       mascotLastOn: mLast,
       mascotDrag,
+      nekoAssistant: src.nekoAssistant !== false,
+      contextObserver: src.contextObserver !== false,
+      contextRingEnhance: src.contextRingEnhance !== false,
       ambient,
       ambientLastOn,
       ambientScope,
@@ -4325,21 +5622,45 @@ def build_runtime_template() -> int:
       omniViewer: src.omniViewer !== false
     };
   }
+  const v10SyncAddonDomAttrs = (prefs) => {
+    try {
+      const enhanced = !prefs || prefs.contextRingEnhance !== false;
+      const docEl = typeof document !== 'undefined' ? document.documentElement : null;
+      if (docEl && typeof docEl.setAttribute === 'function') {
+        docEl.setAttribute('data-ag-ctx-ring-enhance', enhanced ? '1' : '0');
+      }
+      if (enhanced && typeof document !== 'undefined') {
+        const tt = typeof document.getElementById === 'function' ? document.getElementById('ag-live-metrics-tooltip') : null;
+        if (tt && tt.getAttribute && tt.getAttribute('data-visible') === '1') {
+          tt.setAttribute('data-visible', '0');
+        }
+        if (typeof window !== 'undefined') window.__ag_active_tooltip_pill = null;
+      }
+    } catch (e) {}
+  };
   window.__agReadAddonPrefs = () => {
     try {
       const raw = v10ReadStorage(V10_STORAGE_KEYS.addons.ls);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') return v10NormalizeAddonPrefs(parsed);
+        if (parsed && typeof parsed === 'object') {
+          const norm = v10NormalizeAddonPrefs(parsed);
+          v10SyncAddonDomAttrs(norm);
+          return norm;
+        }
       }
     } catch (e) {}
-    return v10NormalizeAddonPrefs(null);
+    const defNorm = v10NormalizeAddonPrefs(null);
+    v10SyncAddonDomAttrs(defNorm);
+    return defNorm;
   };
+  v10SyncAddonDomAttrs(window.__agReadAddonPrefs());
   window.__agSetAddonPrefs = (patch, persist = true) => {
     const cur = window.__agReadAddonPrefs();
     const next = v10NormalizeAddonPrefs(Object.assign({}, cur, patch || {}));
     if (next.mascot && next.mascot !== 'off') next.mascotLastOn = next.mascot;
     if (next.ambient && next.ambient !== 'off') next.ambientLastOn = next.ambient;
+    v10SyncAddonDomAttrs(next);
     const serialized = JSON.stringify(next);
     if (persist) {
       v10WriteStorage(V10_STORAGE_KEYS.addons.ls, serialized);
@@ -5228,6 +6549,11 @@ def build_runtime_template() -> int:
             npSub: hasApi ? `Official Gemini API (${npModel}) · Tab fills without sending` : 'Zero-cost local context engine · Tab fills without sending',
             mascotLabel: 'Desktop Pixel Pets',
             mascotCustomize: 'Customize…',
+            nekoLabel: 'Gemini Neko Assistant',
+            nekoSub: 'Interactive corner catgirl: 5-frame expressions, custom skins/lines/sounds & cross-project confirmation alerts',
+            nekoSettingsBtn: 'Widget Settings…',
+            ctxRingLabel: 'Context Ring Popup Enhance',
+            ctxRingSub: 'Hide official Usage and merge live metrics & deep breakdown into the official ring popup',
             mascotDragLabel: 'Pet Drag Area',
             mascotDragSub: 'Default keeps pets on input bar; Full Screen lets you drag anywhere and spring back',
             mascotDragOptions: [
@@ -5280,6 +6606,11 @@ def build_runtime_template() -> int:
             npSub: hasApi ? `官方 Gemini API (${npModel}) · 按 Tab 仅填入不发送` : '零消耗本地上下文引擎（可在 config.json 配官方 Key）· 仅填不发',
             mascotLabel: '桌面像素宠物（Dual Mascot）',
             mascotCustomize: '自定义数量/种类…',
+            nekoLabel: 'Gemini 猫娘（功能看板娘）',
+            nekoSub: '独立于像素宠物：五帧状态差分、紫瞳/异瞳换肤、自定义立绘台词音效与跨项目确认提醒',
+            nekoSettingsBtn: '挂件设置…',
+            ctxRingLabel: '上下文圆环弹窗增强',
+            ctxRingSub: '隐藏官方 Usage，将性能指标与深度拆解收敛进官方圆环弹窗',
             mascotDragLabel: '宠物可拖动区域',
             mascotDragSub: '默认仅在输入框附近活动；选「全屏可拖」可拖到全屏任意位置，松手弹回对话框',
             mascotDragOptions: [
@@ -5462,7 +6793,7 @@ def build_runtime_template() -> int:
           if (b.textContent !== wantTxt) b.textContent = wantTxt;
         }
       }
-      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotDrag: 'default', ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
       const ambCur = addonPrefs.ambient || 'off';
       const ambShowStyle = ambCur !== 'off' ? ambCur : (addonPrefs.ambientLastOn || 'snow');
       const ambScopeCur = addonPrefs.ambientScope || 'column';
@@ -5495,6 +6826,8 @@ def build_runtime_template() -> int:
       }
       const addonMetaMap = {
         mascot: { label: enhStr.mascotLabel, sub: summarizeMascotSpec(addonPrefs.mascot, en), on: addonPrefs.mascot !== 'off' },
+        nekoAssistant: { label: enhStr.nekoLabel, sub: enhStr.nekoSub, on: addonPrefs.nekoAssistant !== false },
+        contextRingEnhance: { label: enhStr.ctxRingLabel, sub: enhStr.ctxRingSub, on: addonPrefs.contextRingEnhance !== false },
         ambient: { label: enhStr.ambientLabel, sub: (enhStr.ambientSubMap && enhStr.ambientSubMap[ambCur]) || enhStr.ambientSubMap.off, on: ambCur !== 'off' },
         effortSlider: { label: enhStr.sliderLabel, sub: enhStr.sliderSub, on: addonPrefs.effortSlider !== false },
         inlineDiff: { label: enhStr.diffLabel, sub: enhStr.diffSub, on: addonPrefs.inlineDiff !== false },
@@ -5512,6 +6845,12 @@ def build_runtime_template() -> int:
         if (as && as.textContent !== info.sub) as.textContent = info.sub;
         const cb = ar.querySelector('[data-ag-mascot-custom-btn="1"]');
         if (cb && cb.textContent !== enhStr.mascotCustomize) cb.textContent = enhStr.mascotCustomize;
+        const nb = ar.querySelector('[data-ag-neko-settings-btn="1"]');
+        if (nb) {
+          if (nb.textContent !== enhStr.nekoSettingsBtn) nb.textContent = enhStr.nekoSettingsBtn;
+          nb.disabled = !info.on;
+          nb.style.opacity = info.on ? '' : '0.45';
+        }
         const ambSel = ar.querySelector('[data-ag-ambient-select="1"]');
         if (ambSel) {
           if (ambSel.options && ambSel.options.length === enhStr.ambientOptions.length) {
@@ -5960,6 +7299,8 @@ def build_runtime_template() -> int:
         // v1.6 Native Addon Switches (Mascot + Ambient Effects + Effort Slider + Inline Diff + Omni Preview)
         const addonDefs = [
           { key: 'mascot', isMascot: true },
+          { key: 'nekoAssistant', isNeko: true },
+          { key: 'contextRingEnhance' },
           { key: 'ambient', isAmbient: true },
           { key: 'effortSlider' },
           { key: 'inlineDiff' },
@@ -5996,6 +7337,18 @@ def build_runtime_template() -> int:
               v10DispatchCustomEvent('__ag_v10_open_mascot_modal');
             });
             aRight.appendChild(cBtn);
+          } else if (ad.isNeko) {
+            const nBtn = document.createElement('button');
+            nBtn.type = 'button';
+            nBtn.className = 'ag-font-reset-btn';
+            nBtn.setAttribute('data-ag-neko-settings-btn', '1');
+            nBtn.textContent = enhStr.nekoSettingsBtn;
+            nBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              v10DispatchCustomEvent('__ag_v10_open_neko_settings');
+            });
+            aRight.appendChild(nBtn);
           } else if (ad.isAmbient) {
             const aSel = document.createElement('select');
             aSel.className = 'ag-font-select';
@@ -6893,6 +8246,36 @@ def build_runtime_template() -> int:
   }"""
     js = must_replace(js, old_np_hook_tail, new_np_hook_tail, "np-controller-and-hook")
 
+    old_pill_tt_head = """  function showMetricsTooltipForPill(pill) {
+    if (!pill || !pill.isConnected) return;"""
+    new_pill_tt_head = """  function isContextRingEnhanced() {
+    try {
+      if (typeof document !== 'undefined' && document.documentElement && typeof document.documentElement.getAttribute === 'function') {
+        const attr = document.documentElement.getAttribute('data-ag-ctx-ring-enhance');
+        if (attr === '0') return false;
+        if (attr === '1') return true;
+      }
+      if (typeof window !== 'undefined' && typeof window.__agReadAddonPrefs === 'function') {
+        return window.__agReadAddonPrefs().contextRingEnhance !== false;
+      }
+    } catch (e) {}
+    return true;
+  }
+
+  function showMetricsTooltipForPill(pill) {
+    if (!pill || !pill.isConnected) return;
+    if (isContextRingEnhanced()) {
+      try {
+        const existingTt = typeof document !== 'undefined' && typeof document.getElementById === 'function' ? document.getElementById('ag-live-metrics-tooltip') : null;
+        if (existingTt && existingTt.getAttribute && existingTt.getAttribute('data-visible') === '1') {
+          existingTt.setAttribute('data-visible', '0');
+        }
+        if (typeof window !== 'undefined') window.__ag_active_tooltip_pill = null;
+      } catch (e) {}
+      return;
+    }"""
+    js = must_replace(js, old_pill_tt_head, new_pill_tt_head, "pill-tooltip-suppress-when-ring-enhanced")
+
     # 11. 融合 V10 汉化引擎核心：USER_I18N_OVERRIDE + EXEMPT_LOWER_SET + V9 434 动态正则桶 + 多行归一化 + isExemptSubtree
     old_dict_build = """  const RE_CURLY_APOS = /[\\u2018\\u2019]/g;
   const DICT_APOS = new Map();
@@ -7147,14 +8530,35 @@ def build_runtime_template() -> int:
       return false;
     }
 
+    function isToastMarkdownRoot(el) {
+      return !!(
+        el &&
+        el.nodeType === 1 &&
+        el.matches &&
+        el.matches('[data-markdown-root]') &&
+        typeof el.closest === 'function' &&
+        el.closest('[data-testid="toast-notification"]')
+      );
+    }
+
     function isExcludedElement(el, batchSafeSet) {
       if (!el || el.nodeType !== 1) return true;
       if (immutableTextExclCache.get(el) === true) return true;
       if (isExemptSubtree(el)) return true;
       if (batchSafeSet && batchSafeSet.has(el)) return false;
-      if (typeof el.closest === 'function' && el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
-        if (el.isConnected) immutableTextExclCache.set(el, true);
-        return true;
+      if (typeof el.closest === 'function') {
+        const immHit = el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR);
+        if (immHit) {
+          if (
+            isToastMarkdownRoot(immHit) &&
+            !(immHit.parentElement && immHit.parentElement.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR))
+          ) {
+            // Toast 通知（isMarkdown: true）使用 [data-markdown-root] 包裹标题与正文，放行其文本汉化（仍保留内层 code/pre/style 排除）
+          } else {
+            if (el.isConnected) immutableTextExclCache.set(el, true);
+            return true;
+          }
+        }
       }
       if (DYNAMIC_TEXT_EXCLUDE_SELECTOR && typeof el.closest === 'function' && el.closest(DYNAMIC_TEXT_EXCLUDE_SELECTOR)) {
         return true;
@@ -7235,6 +8639,11 @@ def build_runtime_template() -> int:
       }
       if (trimmed === 'Key' && contextEl && typeof contextEl.closest === 'function' && contextEl.closest('[data-testid="credential-modal"]')) {
         return raw.replace(trimmed, () => '变量名');
+      }
+      if (contextEl && typeof contextEl.closest === 'function' && contextEl.closest('[data-testid="toast-notification"]')) {
+        if (trimmed === 'View archived in the sidebar (') return raw.replace(trimmed, () => '在侧边栏查看已归档内容（');
+        if (trimmed === 'Customize Sidebar).') return raw.replace(trimmed, () => '自定义侧边栏）。');
+        if (trimmed === 'menu).') return raw.replace(trimmed, () => '菜单）。');
       }
 
       // 1. 无原型静态词典 O(1) 精确/归一化匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
@@ -7377,7 +8786,16 @@ def build_runtime_template() -> int:
             }
             return NodeFilter.FILTER_REJECT;
           }
-          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {"""
+          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
+            if (isToastMarkdownRoot(node) && !isExcludedElement(node)) {
+              if (
+                node.hasAttribute &&
+                (node.hasAttribute('title') || node.hasAttribute('aria-label') || node.hasAttribute('placeholder'))
+              ) {
+                translateElementAttrs(node);
+              }
+              return NodeFilter.FILTER_SKIP;
+            }"""
     js = must_replace(js, old_walker_accept, new_walker_accept, "walkerFilter-isExemptSubtree")
 
     old_scan_excl = """      if (isExcludedElement(root)) {
@@ -7798,19 +9216,22 @@ def build_runtime_template() -> int:
               try { window.__ag_rerender_quota_bar_fn(); } catch (e) {}
             }
           });
-          window.__ag_v10_addon_pending = Object.create(null);
-          window.__ag_v10_addon_seq = 0;
-          document.addEventListener('__ag_v10_addon_res', function (ev) {
-            try {
-              var msg = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
-              if (!msg || typeof msg !== 'object') return;
-              var entry = window.__ag_v10_addon_pending && window.__ag_v10_addon_pending[msg.id];
-              if (!entry) return;
-              delete window.__ag_v10_addon_pending[msg.id];
-              clearTimeout(entry.timer);
-              entry.resolve(msg.ok ? msg.result : { ok: false, error: msg.error || 'addon-ipc-error' });
-            } catch (e) {}
-          });
+          if (!window.__ag_v10_addon_pending) window.__ag_v10_addon_pending = Object.create(null);
+          if (typeof window.__ag_v10_addon_seq !== 'number') window.__ag_v10_addon_seq = 0;
+          if (!window.__ag_v10_native_res_bound) {
+            window.__ag_v10_native_res_bound = true;
+            document.addEventListener('__ag_v10_addon_res', function (ev) {
+              try {
+                var msg = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
+                if (!msg || typeof msg !== 'object') return;
+                var entry = window.__ag_v10_addon_pending && window.__ag_v10_addon_pending[msg.id];
+                if (!entry) return;
+                delete window.__ag_v10_addon_pending[msg.id];
+                clearTimeout(entry.timer);
+                entry.resolve(msg.ok ? msg.result : { ok: false, error: msg.error || 'addon-ipc-error' });
+              } catch (e) {}
+            });
+          }
         }
         var mainCtx = {
           version: patchVer,
@@ -7849,9 +9270,9 @@ def build_runtime_template() -> int:
           getAddonPrefs: function () {
             try {
               var raw = localStorage.getItem('ag-patch-addons-v1');
-              if (raw) return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, window.__ag_v10_addon_prefs_cache || {}, JSON.parse(raw));
+              if (raw) return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, window.__ag_v10_addon_prefs_cache || {}, JSON.parse(raw));
             } catch (e) {}
-            return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, window.__ag_v10_addon_prefs_cache || {});
+            return Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, window.__ag_v10_addon_prefs_cache || {});
           },
           setAddonPrefs: function (patch) {
             try {
@@ -8091,7 +9512,7 @@ def build_runtime_template() -> int:
   if (!IS_SWARM_PLUGIN_FRAME && ENABLED) {
     const runNativeMw = () => {
       const nativeCode = __AG_NATIVE_MW_ENHANCEMENTS__;
-      const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const initPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
       const initUpdPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
       const initUpdEnabled = MODULES.patchUpdateCheck !== false;
       const wrappedNative = `(function(initPrefs, initUpdPrefs, initUpdEnabled, codeStr) {
@@ -8136,7 +9557,7 @@ def build_runtime_template() -> int:
               }
             });
           };
-          window.__ag_v10_addon_prefs_cache = Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, initPrefs || {});
+          window.__ag_v10_addon_prefs_cache = Object.assign({ mascot: 'crab', mascotLastOn: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true }, initPrefs || {});
           window.__ag_v10_get_addon_prefs = function () {
             try {
               var raw = localStorage.getItem('ag-patch-addons-v1');
@@ -8289,6 +9710,27 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
 .ag-sidebar-update-badge[data-compact="1"] .ag-upd-badge-txt{display:none;}
 .ag-upd-dot{width:6px;height:6px;border-radius:999px;background:var(--ag-upd-accent,#2563eb);flex-shrink:0;animation:agUpdPulse 2.2s ease-in-out infinite;}
 .ag-nav-upd-dot{margin-left:auto;display:inline-block;pointer-events:none;}
+html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-popup="1"] [data-testid="model-quota-panel"],
+html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-popup="1"] [data-testid="model-quota-plan-footer"],
+html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-popup="1"] [data-ag-ctx-hidden-usage="1"]{display:none !important;}
+html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-surface="1"]{min-width:min(370px,92vw) !important;max-width:min(440px,94vw) !important;max-height:min(80vh,680px) !important;overflow-y:auto !important;overscroll-behavior:contain;}
+html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none !important;}
+#ag-ctx-ring-converged-box{margin-top:8px;padding-top:8px;border-top:1px solid var(--border,rgba(148,163,184,.2));font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);}
+#ag-ctx-ring-converged-box *{box-sizing:border-box;}
+#ag-ctx-ring-metrics{font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-variant-numeric:tabular-nums;font-size:11px;line-height:1.55;}
+#ag-ctx-ring-metrics .ag-tt-empty{font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);font-size:11px;color:var(--muted-foreground,#8b949e);padding:2px 0;}
+#ag-ctx-ring-bd-sec{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border,rgba(148,163,184,.22));}
+#ag-ctx-ring-bd-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--foreground,inherit);font-size:11.5px;font-weight:600;cursor:pointer;text-align:left;transition:background-color 120ms ease,border-color 120ms ease;}
+#ag-ctx-ring-bd-toggle:hover{background:color-mix(in srgb,var(--foreground,#888) 7%,transparent);border-color:var(--border,rgba(148,163,184,.2));}
+#ag-ctx-ring-bd-meta{font-size:10.5px;font-weight:500;color:var(--muted-foreground,#8b949e);font-variant-numeric:tabular-nums;margin-left:auto;}
+#ag-ctx-ring-bd-body{margin-top:6px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
+#ag-ctx-ring-bd-body[hidden]{display:none !important;}
+.ag-cr-card{padding:7px 9px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,.16));background:color-mix(in srgb,var(--foreground,#888) 4%,transparent);}
+.ag-cr-card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;margin-bottom:4px;}
+.ag-cr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.8px;line-height:1.45;padding:1.5px 0;}
+.ag-cr-mono{font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-variant-numeric:tabular-nums;}
+.ag-cr-trunc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.ag-cr-muted{font-size:10.8px;color:var(--muted-foreground,#8b949e);}
 `;
 
   let styleEl = document.getElementById(STYLE_ID);
@@ -8302,7 +9744,7 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
 
   const isEn = () => document.documentElement.getAttribute('data-ag-lang') === 'en';
   const getTheme = () => document.documentElement.getAttribute('data-ag-theme-mode') === 'light' ? 'light' : 'dark';
-  const getPrefs = () => (typeof window.__ag_v10_get_addon_prefs === 'function' ? window.__ag_v10_get_addon_prefs() : { mascot: 'crab', effortSlider: true, inlineDiff: true, omniViewer: true });
+  const getPrefs = () => (typeof window.__ag_v10_get_addon_prefs === 'function' ? window.__ag_v10_get_addon_prefs() : { mascot: 'crab', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, effortSlider: true, inlineDiff: true, omniViewer: true });
   const setPrefs = (p) => { if (typeof window.__ag_v10_set_addon_prefs === 'function') window.__ag_v10_set_addon_prefs(p); };
 
   // ── 1. Native Inline Diff UI ──────────────────────────────────────────────
@@ -9823,6 +11265,2008 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-updat
     window.removeEventListener('resize', onAmbientResize);
     unmountAllAmbient();
   });
+
+  // ── 6. Gemini Neko Assistant & Context Deep Observer (MIT Rewrite) ─────────
+  (function initNekoAndObserver() {
+    const NEKO_STYLE_ID = 'ag-neko-observer-css';
+    const NEKO_ROOT_ID = 'ag-neko-pet-root';
+    const OBS_MODAL_ID = 'ag-context-observer-modal';
+    const REVIEW_AUTO_HIDE_MS = 4000;
+    const AUDIO_IDLE_MS = 60000;
+    const RELEASE_LEAD_MS = 28;
+    const FRAME_KEYS = ['idle', 'eat', 'grin', 'xd', 'wait'];
+
+    const BUILTIN_DIALOGUES = [
+      '好猫猫... ♥',
+      '今天也要一起写厉害的代码喵！',
+      '上下文才占 {ctx_pct}%，本喵还很有精神喵！',
+      '当前在用 {model}，有需要随时叫本喵～',
+      '吃饱大米就继续干活喵！',
+      '不知道用户有什么用…反正本喵很可爱喵！',
+      '别戳太用力啦……会变笨的喵 ><',
+      '右键点我可以打开「上下文深度观察窗」和挂件设置喵～'
+    ];
+
+    const NEKO_CSS = `
+#${NEKO_ROOT_ID} {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  width: var(--gn-size, 112px);
+  height: var(--gn-size, 112px);
+  z-index: 2147483643;
+  pointer-events: none;
+  user-select: none;
+  -webkit-app-region: no-drag;
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), top 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+}
+#${NEKO_ROOT_ID}.is-panel-open { z-index: 2147483647; }
+#${NEKO_ROOT_ID}.is-dragging, #${NEKO_ROOT_ID}.is-resizing { transition: none !important; }
+#${NEKO_ROOT_ID} * { box-sizing: border-box; -webkit-app-region: no-drag; }
+#${NEKO_ROOT_ID} .gn-stage { position: relative; width: 100%; height: 100%; pointer-events: none; }
+#${NEKO_ROOT_ID} .gn-avatar-btn {
+  position: relative; width: 100%; height: 100%; padding: 0; border: 0; background: transparent;
+  pointer-events: auto; cursor: grab; outline: none !important; -webkit-tap-highlight-color: transparent;
+}
+#${NEKO_ROOT_ID} .gn-avatar-btn:focus, #${NEKO_ROOT_ID} .gn-avatar-btn:focus-visible { outline: none !important; box-shadow: none !important; }
+#${NEKO_ROOT_ID}.is-dragging .gn-avatar-btn { cursor: grabbing; }
+#${NEKO_ROOT_ID} .gn-avatar-flip {
+  width: 100%; height: 100%; transform-origin: 50% 100%;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1); pointer-events: none;
+}
+#${NEKO_ROOT_ID}.is-top .gn-avatar-flip { transform-origin: 50% 0%; }
+#${NEKO_ROOT_ID}.is-left .gn-avatar-flip { transform: scaleX(-1); }
+#${NEKO_ROOT_ID} .gn-avatar-btn.is-pressed .gn-avatar-flip {
+  transform: scaleX(1.06) scaleY(0.87) !important; transition: transform 0.07s ease-out !important;
+}
+#${NEKO_ROOT_ID}.is-left .gn-avatar-btn.is-pressed .gn-avatar-flip {
+  transform: scaleX(-1.06) scaleY(0.87) !important;
+}
+#${NEKO_ROOT_ID} .gn-avatar-anim { width: 100%; height: 100%; position: relative; pointer-events: none; animation: agGnFloat 4.4s ease-in-out infinite; }
+#${NEKO_ROOT_ID}[data-pose="eat"] .gn-avatar-anim { animation: agGnEat 0.68s ease-in-out infinite; }
+#${NEKO_ROOT_ID}[data-pose="xd"] .gn-avatar-anim { animation: agGnPoke 0.38s ease-out; }
+#${NEKO_ROOT_ID}[data-pose="grin"] .gn-avatar-anim { animation: agGnGrin 0.55s ease-in-out infinite; }
+#${NEKO_ROOT_ID}[data-pose="wait"] .gn-avatar-anim { animation: agGnWait 0.9s ease-in-out infinite; }
+@keyframes agGnFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2.5px)} }
+@keyframes agGnEat { 0%,100%{transform:translateY(0) scale(1,1)} 35%{transform:translateY(1px) scale(1.02,0.98)} 70%{transform:translateY(-2px) scale(0.99,1.02)} }
+@keyframes agGnPoke { 0%{transform:scale(1.04,0.94) rotate(-2deg)} 45%{transform:scale(0.97,1.04) rotate(2deg)} 100%{transform:scale(1,1) rotate(0)} }
+@keyframes agGnGrin { 0%,100%{transform:translateY(0) rotate(-1deg)} 50%{transform:translateY(-3px) rotate(1.5deg)} }
+@keyframes agGnWait { 0%,100%{transform:translateY(0) rotate(0)} 25%{transform:translateY(-3.5px) rotate(-1.6deg)} 50%{transform:translateY(0) rotate(0)} 75%{transform:translateY(-2.5px) rotate(1.6deg)} }
+#${NEKO_ROOT_ID} .gn-frame {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom right;
+  opacity: 0; pointer-events: none; -webkit-user-drag: none; user-select: none;
+}
+#${NEKO_ROOT_ID} .gn-frame.is-active { opacity: 1; }
+
+#${NEKO_ROOT_ID} .gn-thought-wrap {
+  position: absolute; bottom: calc(100% - 4px); right: 12px;
+  width: min(calc(222px * var(--gn-bubble-scale, 1)), calc(100vw - 24px));
+  height: calc(152px * var(--gn-bubble-scale, 1));
+  pointer-events: none; opacity: 0; transform: translateY(8px) scale(0.92); transform-origin: 76% 96%;
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.16s ease, height 0.16s ease;
+  z-index: 9;
+}
+#${NEKO_ROOT_ID}.is-left .gn-thought-wrap { right: auto; left: 12px; transform-origin: 24% 96%; }
+#${NEKO_ROOT_ID}.is-top .gn-thought-wrap { bottom: auto; top: calc(100% - 4px); transform: translateY(-8px) scale(0.92); transform-origin: 76% 4%; }
+#${NEKO_ROOT_ID}.is-top.is-left .gn-thought-wrap { transform-origin: 24% 4%; }
+#${NEKO_ROOT_ID}.is-bubble-open .gn-thought-wrap { opacity: 1; transform: translateY(0) scale(1); }
+#${NEKO_ROOT_ID}.is-panel-open .gn-thought-wrap,
+#${NEKO_ROOT_ID}.is-panel-open .gn-thought-hit { opacity: 0 !important; pointer-events: none !important; }
+#${NEKO_ROOT_ID}.is-bubble-passthrough .gn-thought-wrap,
+#${NEKO_ROOT_ID}.is-bubble-passthrough .gn-thought-wrap *,
+#${NEKO_ROOT_ID}.is-bubble-passthrough .gn-thought-hit { pointer-events: none !important; cursor: default !important; }
+#${NEKO_ROOT_ID} .gn-thought-svg {
+  width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none;
+  filter: drop-shadow(0 8px 20px rgba(15, 23, 42, 0.22)); transition: transform 0.25s ease;
+}
+#${NEKO_ROOT_ID}.is-left .gn-thought-svg { transform: scaleX(-1); }
+#${NEKO_ROOT_ID}.is-top .gn-thought-svg { transform: scaleY(-1); }
+#${NEKO_ROOT_ID}.is-top.is-left .gn-thought-svg { transform: scale(-1, -1); }
+#${NEKO_ROOT_ID}.is-review-alert .gn-thought-svg ellipse { stroke: #d97706; }
+#${NEKO_ROOT_ID} .gn-thought-hit {
+  position: absolute; left: 8%; top: 5%; width: 84%; height: 65%; border-radius: 999px;
+  pointer-events: none; cursor: pointer; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+  padding: calc(14px * var(--gn-bubble-scale, 1)) calc(12px * var(--gn-bubble-scale, 1)) calc(2px * var(--gn-bubble-scale, 1));
+  overflow: hidden; transition: opacity 0.12s ease;
+}
+#${NEKO_ROOT_ID}.is-bubble-open .gn-thought-hit { pointer-events: auto; }
+#${NEKO_ROOT_ID}.is-top .gn-thought-hit { top: 30%; }
+#${NEKO_ROOT_ID} .gn-thought-hit.is-fading { opacity: 0; }
+.gn-th-label { font-size: calc(11px * var(--gn-bubble-scale, 1) * var(--gn-bubble-font-scale, 1)); font-weight: 700; color: #3b4b8c; line-height: 1.2; }
+.gn-th-proj { font-size: calc(14px * var(--gn-bubble-scale, 1) * var(--gn-bubble-font-scale, 1)); font-weight: 900; color: #b45309; line-height: 1.25; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gn-th-sub { font-size: calc(10px * var(--gn-bubble-scale, 1) * var(--gn-bubble-font-scale, 1)); font-weight: 600; color: #5b6b88; line-height: 1.25; }
+.gn-th-line {
+  font-size: calc(13px * var(--gn-bubble-scale, 1) * var(--gn-bubble-font-scale, 1)); font-weight: 800; color: #33418c; line-height: 1.35;
+  word-break: break-word; max-width: 100%; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.gn-th-hint { margin-top: 3px; font-size: calc(9px * var(--gn-bubble-scale, 1) * var(--gn-bubble-font-scale, 1)); color: #94a3b8; font-weight: 600; }
+
+#${NEKO_ROOT_ID} .gn-panel {
+  position: absolute; bottom: calc(100% + 6px); right: 8px; width: 304px; max-width: calc(100vw - 20px);
+  max-height: min(76vh, 540px); overflow-y: auto; padding: 11px 12px; border-radius: 14px;
+  background: var(--popover, var(--card, #181a24)); color: var(--foreground, #f8fafc);
+  border: 1px solid color-mix(in srgb, var(--border, rgba(167, 139, 250, 0.35)) 80%, #8b5cf6 20%);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.44); backdrop-filter: blur(16px); z-index: 12;
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(8px) scale(0.97);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+}
+#${NEKO_ROOT_ID}.is-left .gn-panel { right: auto; left: 8px; }
+#${NEKO_ROOT_ID}.is-top .gn-panel { bottom: auto; top: calc(100% + 6px); transform: translateY(-8px) scale(0.97); }
+#${NEKO_ROOT_ID}.is-panel-open .gn-panel { opacity: 1; visibility: visible; pointer-events: auto; transform: translateY(0) scale(1); }
+.gn-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.12)) 85%, transparent); }
+.gn-card-title { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; min-width: 0; }
+.gn-state-tag { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: rgba(139,92,246,0.18); color: color-mix(in srgb, #8b5cf6 60%, var(--foreground, #e9d5ff)); border: 1px solid rgba(139,92,246,0.38); white-space: nowrap; }
+.gn-state-tag.is-eat { background: rgba(245,158,11,0.18); color: color-mix(in srgb, #f59e0b 68%, var(--foreground, #fef3c7)); border-color: rgba(245,158,11,0.42); }
+.gn-state-tag.is-xd { background: rgba(236,72,153,0.18); color: color-mix(in srgb, #ec4899 68%, var(--foreground, #fce7f3)); border-color: rgba(236,72,153,0.42); }
+.gn-state-tag.is-grin { background: rgba(16,185,129,0.18); color: color-mix(in srgb, #10b981 68%, var(--foreground, #d1fae5)); border-color: rgba(16,185,129,0.42); }
+.gn-state-tag.is-wait { background: rgba(245,158,11,0.22); color: color-mix(in srgb, #d97706 72%, var(--foreground, #fef3c7)); border-color: rgba(217,119,6,0.5); }
+.gn-card-sec { margin-top: 9px; }
+.gn-kv { padding: 7px 9px; border-radius: 8px; background: color-mix(in srgb, var(--foreground, #fff) 4%, transparent); border: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.1)) 85%, transparent); font-size: 11px; }
+.gn-card-actions { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+.gn-btn {
+  flex: 1 1 auto; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.18)) 90%, transparent);
+  background: color-mix(in srgb, var(--foreground, #fff) 6%, transparent); color: inherit;
+  font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: center; white-space: nowrap;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.gn-btn:hover { border-color: #8b5cf6; background: rgba(139, 92, 246, 0.15); }
+.gn-btn-primary { background: linear-gradient(135deg, #7c3aed, #2563eb); color: #fff; border-color: transparent; }
+.gn-btn-primary:hover { filter: brightness(1.08); background: linear-gradient(135deg, #7c3aed, #2563eb); }
+.gn-chip {
+  padding: 3px 8px; border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--border, rgba(148,163,184,0.3)) 85%, transparent);
+  background: color-mix(in srgb, var(--foreground, #fff) 5%, transparent); color: inherit;
+  font-size: 10.5px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.gn-chip:hover { border-color: #8b5cf6; }
+.gn-chip.is-active { background: var(--primary, #7c3aed); color: #fff; border-color: transparent; }
+.gn-set-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.08)) 85%, transparent); }
+.gn-set-label { display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; font-weight: 600; margin-bottom: 5px; }
+.gn-range { width: 100%; accent-color: #8b5cf6; cursor: pointer; }
+.gn-chip-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.gn-input-row { display: flex; gap: 6px; align-items: center; }
+.gn-text-input {
+  flex: 1; min-width: 0; padding: 5px 8px; border-radius: 7px;
+  border: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.22)) 90%, transparent);
+  background: color-mix(in srgb, var(--foreground, #fff) 5%, transparent); color: inherit; font-size: 11px; outline: none;
+}
+.gn-text-input:focus { border-color: #8b5cf6; }
+.gn-dialogue-list { margin-top: 6px; max-height: 92px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+.gn-dialogue-item { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 6px; border-radius: 6px; background: color-mix(in srgb, var(--foreground, #fff) 5%, transparent); font-size: 10.5px; }
+.gn-dialogue-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gn-del-btn { border: 0; background: transparent; color: var(--muted-foreground, #94a3b8); cursor: pointer; font-size: 12px; padding: 0 3px; line-height: 1; }
+.gn-del-btn:hover { color: #ef4444; }
+.gn-particle { position: fixed; z-index: 2147483645; pointer-events: none; font-size: 14px; font-weight: 700; animation: agGnParticleRise 0.92s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes agGnParticleRise { 0%{opacity:0;transform:translate(-50%,0) scale(0.6)} 20%{opacity:1;transform:translate(-50%,-10px) scale(1.12)} 100%{opacity:0;transform:translate(-50%,-48px) scale(0.88)} }
+@media (prefers-reduced-motion: reduce) { #${NEKO_ROOT_ID} .gn-avatar-anim { animation: none !important; } }
+
+#${OBS_MODAL_ID} {
+  position: fixed; inset: 0; z-index: 2147483647; background: rgba(9, 11, 20, 0.56); backdrop-filter: blur(6px);
+  display: none; align-items: center; justify-content: center; padding: 20px; -webkit-app-region: no-drag;
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+}
+#${OBS_MODAL_ID}.is-open { display: flex; }
+#${OBS_MODAL_ID} * { box-sizing: border-box; -webkit-app-region: no-drag; }
+.ag-obs-card {
+  width: min(760px, 95vw); max-height: 86vh; display: flex; flex-direction: column; border-radius: 16px;
+  background: var(--popover, var(--card, #141722)); color: var(--foreground, #f8fafc);
+  border: 1px solid color-mix(in srgb, var(--border, rgba(139,92,246,0.35)) 75%, #8b5cf6 25%);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52); overflow: hidden; pointer-events: auto;
+}
+.ag-obs-head { flex-shrink: 0; padding: 13px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.12)) 85%, transparent); }
+.ag-obs-select { max-width: 300px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border, rgba(148,163,184,.35)); background: var(--card, transparent); color: inherit; font-size: 12px; }
+.ag-obs-body { flex: 1 1 auto; min-height: 0; padding: 15px 18px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.ag-obs-body > * + * { margin-top: 12px; }
+.ag-obs-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 640px) { .ag-obs-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ag-obs-box { padding: 11px 13px; border-radius: 11px; background: color-mix(in srgb, var(--foreground, #fff) 4%, transparent); border: 1px solid color-mix(in srgb, var(--border, rgba(255,255,255,0.1)) 90%, transparent); }
+.ag-obs-box-title { font-size: 12px; font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ag-obs-kv-k { font-size: 10.5px; color: var(--muted-foreground, #94a3b8); margin-bottom: 3px; }
+.ag-obs-kv-v { font-size: 14px; font-weight: 800; }
+.ag-obs-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; padding: 3px 0; }
+.ag-obs-bar-row { margin-bottom: 7px; }
+.ag-obs-bar-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; margin-bottom: 3px; }
+.ag-obs-bar-track { height: 6px; border-radius: 999px; background: color-mix(in srgb, var(--foreground, #fff) 10%, transparent); overflow: hidden; }
+.ag-obs-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+.ag-obs-mono { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+`;
+
+    let nekoStyleEl = document.getElementById(NEKO_STYLE_ID);
+    if (!nekoStyleEl) {
+      nekoStyleEl = document.createElement('style');
+      nekoStyleEl.id = NEKO_STYLE_ID;
+      (document.head || document.documentElement).appendChild(nekoStyleEl);
+    }
+    nekoStyleEl.textContent = NEKO_CSS;
+
+    const st = {
+      booted: false,
+      disposed: false,
+      prefs: {
+        size: 112, bubbleScale: 1, bubbleFontScale: 1, bubbleAutoHideSec: 8, opacity: 1,
+        soundEnabled: true, soundSet: 'boing', volume: 0.78, customAudioPath: '',
+        completionEasterEgg: true, completionSound: false, reviewAlertEnabled: true, reviewAlertSound: true,
+        skin: 'purple', anchor: { v: 2, hAnchor: 'right', hDist: 0, vAnchor: 'bottom', vDist: 0 },
+        patCount: 0, customDialogues: [], customFrames: { idle: '', eat: '', grin: '', xd: '', wait: '' },
+      },
+      frames: {},
+      defaultFrames: {},
+      builtinSkins: { purple: {}, heterochromia: {} },
+      soundsB64: {},
+      customAudio: null,
+      activeConvId: '__init__',
+      refreshSeq: 0,
+      convState: null,
+      waitingProjects: [],
+      panelMode: '',
+      bubbleStage: 0, // 0 closed, 2 dialogue, 4 review alert
+      currentDialogue: '',
+      lastDialogueText: '',
+      pokeUntil: 0,
+      pokeTimer: null,
+      celebrateUntil: 0,
+      celebrateTimer: null,
+      pokeCombo: 0,
+      lastPokeAt: 0,
+      wasThinking: false,
+      pokeBubbleTimer: null,
+      reviewBubbleTimer: null,
+      bubbleHovered: false,
+      activeReview: null,
+      alertedReviewKeys: new Set(),
+      dismissedReviewKeys: new Set(),
+      reviewClearGrace: new Map(),
+      curPose: 'idle',
+      composing: false,
+      pollTimer: null,
+      obsModalOpen: false,
+      obsConvId: '',
+      obsConvList: [],
+      obsBreakdown: null,
+      obsLoading: false,
+    };
+
+    const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const fmtTok = (n) => {
+      const v = Number(n) || 0;
+      if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+      if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
+      return String(Math.round(v));
+    };
+    const pctCol = (p) => (p >= 85 ? '#ef4444' : (p >= 60 ? '#f59e0b' : '#3b82f6'));
+    const isVis = (el) => {
+      if (!el || typeof el.getBoundingClientRect !== 'function') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+    const qVisAll = (sel, root = document) => Array.from((root || document).querySelectorAll(sel)).filter(isVis);
+    const fVis = (sel, root = document) => qVisAll(sel, root)[0] || null;
+
+    function detectConvId() {
+      const lp = (window.location && window.location.pathname) || '';
+      const lh = (window.location && window.location.hash) || '';
+      const um = (`${lp} ${lh}`).match(/\/c\/([0-9a-f-]{8,})/i);
+      const urlId = um ? um[1].toLowerCase() : '';
+      const views = qVisAll('[data-testid="conversation-view"]');
+      const av = views.length > 0 ? ((urlId && views.find((v) => (v.getAttribute('data-cascade-id') || '').trim().toLowerCase() === urlId)) || views[views.length - 1]) : null;
+      if (av) {
+        const attr = (av.getAttribute('data-cascade-id') || '').trim();
+        if (/^[0-9a-f-]{8,}$/i.test(attr)) return attr.toLowerCase();
+      }
+      const ib = fVis('[data-testid="agent-input-box"]') || document.querySelector('[data-testid="agent-input-box"]');
+      const anc = ib && ib.closest ? ib.closest('[data-cascade-id]') : null;
+      if (anc && isVis(anc)) {
+        const a = (anc.getAttribute('data-cascade-id') || '').trim();
+        if (/^[0-9a-f-]{8,}$/i.test(a)) return a.toLowerCase();
+      }
+      return urlId;
+    }
+
+    const detectDomBusy = () => Boolean(document.querySelector('[data-tooltip-id="input-send-button-cancel-tooltip"]'));
+    const isThinkingNow = () => detectDomBusy() || Boolean(st.convState && st.convState.isThinking);
+
+    // Web Audio engine (idle suspend + IME safe)
+    let audioCtx = null;
+    let audioSuspendTimer = null;
+    const decodedAudio = Object.create(null);
+    const decodingAudio = Object.create(null);
+    let lastPressPlay = { startedAt: 0, duration: 0 };
+
+    function suspendAudioNow() {
+      if (audioSuspendTimer) { clearTimeout(audioSuspendTimer); audioSuspendTimer = null; }
+      if (audioCtx && audioCtx.state === 'running') { try { audioCtx.suspend(); } catch {} }
+    }
+    function armAudioIdle() {
+      if (audioSuspendTimer) clearTimeout(audioSuspendTimer);
+      audioSuspendTimer = setTimeout(() => { audioSuspendTimer = null; suspendAudioNow(); }, AUDIO_IDLE_MS);
+    }
+    function getAudioCtx(create = true) {
+      if (!st.prefs.soundEnabled) return null;
+      if (!audioCtx && create) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        try { audioCtx = new AC({ latencyHint: 'interactive' }); } catch { return null; }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch {} }
+      if (audioCtx) armAudioIdle();
+      return audioCtx;
+    }
+    function decodeSoundKey(key, b64) {
+      if (!key || !b64) return Promise.resolve(null);
+      if (decodedAudio[key]) return Promise.resolve(decodedAudio[key]);
+      if (decodingAudio[key]) return decodingAudio[key];
+      const ctx = getAudioCtx(true);
+      if (!ctx) return Promise.resolve(null);
+      try {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        decodingAudio[key] = new Promise((resolve) => {
+          ctx.decodeAudioData(bytes.buffer, (buf) => { decodedAudio[key] = buf; delete decodingAudio[key]; resolve(buf); }, () => { delete decodingAudio[key]; resolve(null); });
+        });
+        return decodingAudio[key];
+      } catch { return Promise.resolve(null); }
+    }
+    function warmSounds() {
+      if (!st.prefs.soundEnabled || st.composing) return;
+      const set = st.prefs.soundSet || 'boing';
+      if (set === 'custom' && st.customAudio && st.customAudio.b64) void decodeSoundKey('custom', st.customAudio.b64);
+      else {
+        const s = ['boing', 'nya', 'duck'].includes(set) ? set : 'boing';
+        if (st.soundsB64[`${s}_press`]) void decodeSoundKey(`${s}_press`, st.soundsB64[`${s}_press`]);
+        if (st.soundsB64[`${s}_release`]) void decodeSoundKey(`${s}_release`, st.soundsB64[`${s}_release`]);
+      }
+      if (st.soundsB64.combo_chime) void decodeSoundKey('combo_chime', st.soundsB64.combo_chime);
+      if (st.soundsB64.review_alert) void decodeSoundKey('review_alert', st.soundsB64.review_alert);
+    }
+    function playBuffer(buf, delaySec = 0) {
+      const ctx = getAudioCtx(true);
+      if (!ctx || !buf) return false;
+      const vol = Math.max(0, Math.min(1, Number(st.prefs.volume) ?? 0.78));
+      if (vol <= 0.001) return true;
+      try {
+        const g = ctx.createGain();
+        g.gain.value = vol;
+        g.connect(ctx.destination);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(g);
+        src.start(delaySec > 0 ? ctx.currentTime + delaySec : 0);
+        return true;
+      } catch { return false; }
+    }
+    function playOsc(kind) {
+      const ctx = getAudioCtx(true);
+      if (!ctx) return;
+      try {
+        const now = ctx.currentTime;
+        const vol = Math.max(0, Math.min(1, Number(st.prefs.volume) ?? 0.78)) * 0.22;
+        if (vol <= 0.001) return;
+        const notes = kind === 'alert' ? [880, 1108.73, 1318.51] : [kind === 'press' ? 340 : 520];
+        notes.forEach((freq, idx) => {
+          const t0 = now + idx * 0.095;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t0);
+          if (kind !== 'alert') osc.frequency.exponentialRampToValueAtTime(kind === 'press' ? 240 : 860, t0 + 0.08);
+          gain.gain.setValueAtTime(0.001, t0);
+          gain.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.13);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t0); osc.stop(t0 + 0.14);
+        });
+      } catch {}
+    }
+    function playSoundKey(key, b64, delaySec = 0, fallback = 'release') {
+      if (!st.prefs.soundEnabled) return;
+      const vol = Math.max(0, Math.min(1, Number(st.prefs.volume) ?? 0.78));
+      if (vol <= 0.001) return;
+      if (decodedAudio[key]) { playBuffer(decodedAudio[key], delaySec); return; }
+      if (b64) {
+        decodeSoundKey(key, b64).then((buf) => { if (buf) playBuffer(buf, 0); else playOsc(fallback); });
+        return;
+      }
+      playOsc(fallback);
+    }
+    function playPressSound() {
+      if (!st.prefs.soundEnabled) return;
+      const set = st.prefs.soundSet || 'boing';
+      if (set === 'custom') return;
+      const key = `${set}_press`;
+      const buf = decodedAudio[key];
+      if (buf) {
+        lastPressPlay = { startedAt: performance.now(), duration: buf.duration };
+        playBuffer(buf, 0);
+      } else {
+        lastPressPlay = { startedAt: performance.now(), duration: 0.06 };
+        playSoundKey(key, st.soundsB64[key], 0, 'press');
+      }
+    }
+    function playPokeSound(isCombo) {
+      if (!st.prefs.soundEnabled) return;
+      if (isCombo && st.soundsB64.combo_chime) { playSoundKey('combo_chime', st.soundsB64.combo_chime, 0.02, 'release'); return; }
+      const set = st.prefs.soundSet || 'boing';
+      if (set === 'custom' && st.customAudio && st.customAudio.b64) { playSoundKey('custom', st.customAudio.b64, 0, 'release'); return; }
+      const s = ['boing', 'nya', 'duck'].includes(set) ? set : 'boing';
+      const key = `${s}_release`;
+      let delay = 0;
+      if (lastPressPlay.startedAt > 0 && lastPressPlay.duration > 0) {
+        const rem = lastPressPlay.duration - (performance.now() - lastPressPlay.startedAt) / 1000;
+        if (rem > 0.005) delay = Math.max(0, rem - RELEASE_LEAD_MS / 1000);
+      }
+      playSoundKey(key, st.soundsB64[key], delay, 'release');
+    }
+
+    function saveNekoPrefsPatch(patch) {
+      st.prefs = Object.assign({}, st.prefs, patch || {});
+      applyPosition();
+      updateNekoWidget();
+      return window.__ag_v10_invoke_native('v10:addon:neko:save-prefs', JSON.stringify(patch || {})).then((res) => {
+        if (res && res.ok && res.prefs) st.prefs = Object.assign({}, st.prefs, res.prefs);
+        return st.prefs;
+      }).catch(() => st.prefs);
+    }
+
+    function computeAnchorFromRect(left, top, size) {
+      const vw = Math.max(200, window.innerWidth || 1280);
+      const vh = Math.max(200, window.innerHeight || 800);
+      const ld = Math.max(0, left), rd = Math.max(0, vw - (left + size));
+      const td = Math.max(0, top), bd = Math.max(0, vh - (top + size));
+      return { v: 2, hAnchor: ld <= rd ? 'left' : 'right', hDist: Math.round(Math.min(ld, rd)), vAnchor: td <= bd ? 'top' : 'bottom', vDist: Math.round(Math.min(td, bd)) };
+    }
+    function setPetLeftTop(left, top) {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return null;
+      const sz = st.prefs.size || 112;
+      const vw = Math.max(200, window.innerWidth || 1280);
+      const vh = Math.max(200, window.innerHeight || 800);
+      const cl = Math.min(Math.max(0, Math.round(left)), Math.max(0, vw - sz));
+      const ct = Math.min(Math.max(0, Math.round(top)), Math.max(0, vh - sz));
+      root.style.left = `${cl}px`;
+      root.style.top = `${ct}px`;
+      root.style.right = 'auto';
+      root.style.bottom = 'auto';
+      root.classList.toggle('is-left', cl + sz / 2 < vw * 0.5);
+      root.classList.toggle('is-top', ct + sz / 2 < vh * 0.42);
+      return { left: cl, top: ct };
+    }
+    function applyPosition() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return;
+      const sz = Math.max(64, Math.min(180, Number(st.prefs.size) || 112));
+      const bs = Math.max(0.65, Math.min(1.6, Number(st.prefs.bubbleScale) || 1));
+      const bfs = Math.max(0.75, Math.min(1.6, Number(st.prefs.bubbleFontScale) || 1));
+      root.style.setProperty('--gn-size', `${sz}px`);
+      root.style.setProperty('--gn-bubble-scale', String(bs));
+      root.style.setProperty('--gn-bubble-font-scale', String(bfs));
+      root.style.opacity = String(Math.max(0.35, Math.min(1, Number(st.prefs.opacity) ?? 1)));
+      const a = st.prefs.anchor || { hAnchor: 'right', hDist: 0, vAnchor: 'bottom', vDist: 0 };
+      const vw = Math.max(200, window.innerWidth || 1280);
+      const vh = Math.max(200, window.innerHeight || 800);
+      const hDist = Math.min(Math.max(0, Number(a.hDist) || 0), Math.max(0, vw - sz));
+      const vDist = Math.min(Math.max(0, Number(a.vDist) || 0), Math.max(0, vh - sz));
+      setPetLeftTop(a.hAnchor === 'left' ? hDist : Math.max(0, vw - sz - hDist), a.vAnchor === 'top' ? vDist : Math.max(0, vh - sz - vDist));
+    }
+
+    function detectDomProjectName() {
+      for (const sel of ['[data-testid="project-header"]', '[data-testid="project-selector-trigger"]']) {
+        const el = fVis(sel);
+        const txt = el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
+        if (txt && !/^(Select|Choose|Projects?|选择项目|切换项目)$/i.test(txt)) return txt.slice(0, 60);
+      }
+      if (st.convState && st.convState.projectName) return String(st.convState.projectName).trim();
+      if (st.convState && st.convState.title) return String(st.convState.title).trim();
+      const dt = typeof document.title === 'string' ? document.title.replace(/\s*[-—–|·]\s*Antigravity.*$/i, '').trim() : '';
+      return (dt && !/^Antigravity$/i.test(dt)) ? dt : '当前项目';
+    }
+
+    function detectDomPendingReview() {
+      const cid = detectConvId();
+      const mk = (kind, label) => ({
+        key: `dom:${cid || 'win'}:${kind}`,
+        convId: cid || '',
+        projectName: detectDomProjectName(),
+        convTitle: (st.convState && st.convState.title) || '',
+        kind, label, source: 'dom', extraCount: 0,
+      });
+      if (fVis('[data-testid="inline-permission-card"]')) return mk('permission', '权限/命令待确认');
+      if (fVis('[data-testid="ask-question-header-text"], [data-testid="ask-question-option"]')) return mk('question', '提问等待主人回答');
+      if (fVis('[data-testid="subagent-approve"]')) return mk('permission', '子代理请求批准');
+      if (fVis('[data-testid="interaction-takeover-card"]')) return mk('review', '需要主人接管确认');
+      for (const card of qVisAll('[data-testid="inline-card"]')) {
+        if (fVis('[data-testid="inline-card-submit"], [data-testid="inline-card-next"]', card)) return mk('review', '审查需求待确认');
+      }
+      if (fVis('[data-testid="webview-prompt-card"], [data-testid="declared-permissions-modal"], [data-testid="computer-permissions-card"], [data-testid="external-link-confirm-modal"], [data-testid="toast-permission"]')) {
+        return mk('permission', '操作权限待确认');
+      }
+      for (const box of qVisAll('[data-testid="artifact-card"], [data-testid="bubble-artifact-card"], [data-testid="changed-files-card"]')) {
+        for (const btn of qVisAll('button', box)) {
+          if (/^(Proceed|Approve|Allow|继续|批准|允许|确认)(\s*•.*)?$/i.test(String(btn.textContent || '').trim())) {
+            return mk('review', '方案/改动待审查确认');
+          }
+        }
+      }
+      return null;
+    }
+
+    function isGraceSuppressed(item) {
+      if (!item) return false;
+      const now = Date.now();
+      for (const [k, exp] of st.reviewClearGrace.entries()) if (exp <= now) st.reviewClearGrace.delete(k);
+      if (item.key && (st.reviewClearGrace.get(item.key) || 0) > now) return true;
+      if (item.convId && (st.reviewClearGrace.get(`conv:${item.convId}`) || 0) > now) return true;
+      return false;
+    }
+
+    function resolveActiveReview() {
+      if (st.prefs.reviewAlertEnabled === false) return null;
+      const activeCid = detectConvId();
+      const domHit = detectDomPendingReview();
+      const byConv = new Map();
+      for (const raw of (st.waitingProjects || [])) {
+        if (!raw || !raw.convId) continue;
+        const item = {
+          key: raw.key || `${raw.convId}:${raw.stepIndex ?? 0}`,
+          convId: String(raw.convId).trim().toLowerCase(),
+          projectName: String(raw.projectName || raw.convTitle || '当前项目').trim(),
+          convTitle: String(raw.convTitle || '').trim(),
+          kind: raw.kind || 'review',
+          label: raw.label || '审查需求待确认',
+          extraCount: 0,
+        };
+        if (!isGraceSuppressed(item)) byConv.set(item.convId, item);
+      }
+      if (domHit && !isGraceSuppressed(domHit)) {
+        const kId = domHit.convId || '__dom__';
+        const ex = domHit.convId ? byConv.get(domHit.convId) : null;
+        byConv.set(kId, ex ? { ...ex, kind: domHit.kind || ex.kind, label: domHit.label || ex.label, projectName: ex.projectName || domHit.projectName } : domHit);
+      }
+      const list = Array.from(byConv.values());
+      if (list.length === 0) return null;
+      const chosen = (activeCid && byConv.get(activeCid)) || byConv.get('__dom__') || list[0];
+      return {
+        ...chosen,
+        extraCount: Math.max(0, list.length - 1),
+        _allKeys: list.map((x) => x.key),
+        _allConvTags: list.filter((x) => x.convId).map((x) => `conv:${x.convId}`),
+      };
+    }
+
+    function spawnParticles(cx, cy, isCombo) {
+      if (!document.body) return;
+      const glyphs = isCombo ? ['✦', '♥', '✨', '♪', '★'] : ['><', '✦', '♥'];
+      const colors = ['#a78bfa', '#f472b6', '#60a5fa', '#fbbf24'];
+      const count = isCombo ? 6 : 3;
+      for (let i = 0; i < count; i++) {
+        const el = document.createElement('span');
+        el.className = 'gn-particle';
+        el.textContent = glyphs[(i + Math.floor(Math.random() * glyphs.length)) % glyphs.length];
+        el.style.color = colors[(i + Math.floor(Math.random() * colors.length)) % colors.length];
+        el.style.left = `${Math.round(cx + (Math.random() - 0.5) * 44)}px`;
+        el.style.top = `${Math.round(cy - 12 + (Math.random() - 0.5) * 20)}px`;
+        document.body.appendChild(el);
+        setTimeout(() => { try { el.remove(); } catch {} }, 950);
+      }
+    }
+
+    function clearReviewTimer() { if (st.reviewBubbleTimer) { clearTimeout(st.reviewBubbleTimer); st.reviewBubbleTimer = null; } }
+    function clearPokeBubbleTimer() { if (st.pokeBubbleTimer) { clearTimeout(st.pokeBubbleTimer); st.pokeBubbleTimer = null; } }
+
+    function schedulePokeBubbleAutoHide() {
+      clearPokeBubbleTimer();
+      const rawSec = Number(st.prefs.bubbleAutoHideSec);
+      const sec = Number.isFinite(rawSec) ? rawSec : 8;
+      if (sec <= 0 || st.bubbleHovered || st.bubbleStage !== 2) return;
+      st.pokeBubbleTimer = setTimeout(() => {
+        st.pokeBubbleTimer = null;
+        if (st.bubbleHovered || st.bubbleStage !== 2) return;
+        st.bubbleStage = 0;
+        st.currentDialogue = '';
+        renderBubble();
+      }, sec * 1000);
+    }
+
+    function syncReviewAlert() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      const next = resolveActiveReview();
+      st.activeReview = next;
+      if (!next) {
+        clearReviewTimer();
+        st.alertedReviewKeys.clear();
+        st.dismissedReviewKeys.clear();
+        if (root) root.classList.remove('is-review-alert');
+        if (st.bubbleStage === 4) { st.bubbleStage = 0; renderBubble(); }
+        return;
+      }
+      const liveSet = new Set([...(next._allKeys || []), ...(next._allConvTags || [])]);
+      for (const k of Array.from(st.alertedReviewKeys)) if (!liveSet.has(k)) st.alertedReviewKeys.delete(k);
+      if (root) root.classList.add('is-review-alert');
+      const convTag = next.convId ? `conv:${next.convId}` : '';
+      const already = st.alertedReviewKeys.has(next.key) || (convTag && st.alertedReviewKeys.has(convTag));
+      const dismissed = st.dismissedReviewKeys.has(next.key) || (convTag && st.dismissedReviewKeys.has(convTag));
+      if (!already) {
+        st.alertedReviewKeys.add(next.key);
+        if (convTag) st.alertedReviewKeys.add(convTag);
+        clearReviewTimer();
+        clearPokeBubbleTimer();
+        if (st.panelMode !== 'settings') {
+          st.bubbleStage = 4;
+          renderBubble();
+          const ak = next.key, act = convTag;
+          st.reviewBubbleTimer = setTimeout(() => {
+            st.reviewBubbleTimer = null;
+            if (ak) st.dismissedReviewKeys.add(ak);
+            if (act) st.dismissedReviewKeys.add(act);
+            if (st.bubbleStage === 4) { st.bubbleStage = 0; renderBubble(); }
+          }, REVIEW_AUTO_HIDE_MS);
+        }
+        if (st.prefs.soundEnabled && st.prefs.reviewAlertSound !== false) {
+          playSoundKey('review_alert', st.soundsB64.review_alert, 0, 'alert');
+        }
+        if (root && root.getBoundingClientRect) {
+          const r = root.getBoundingClientRect();
+          spawnParticles(r.left + (r.width || 112) * 0.48, r.top + (r.height || 112) * 0.25, true);
+        }
+      } else if (st.bubbleStage === 4 && !dismissed) {
+        renderBubble();
+      }
+    }
+
+    function markReviewConfirmed() {
+      if (!st.activeReview) return;
+      clearReviewTimer();
+      const exp = Date.now() + 2500;
+      const curCid = detectConvId();
+      if (st.activeReview.key) st.reviewClearGrace.set(st.activeReview.key, exp);
+      const targetConv = st.activeReview.convId || curCid;
+      if (targetConv) {
+        st.reviewClearGrace.set(`conv:${targetConv}`, exp);
+        st.reviewClearGrace.set(`dom:${targetConv}:${st.activeReview.kind || 'review'}`, exp);
+      } else {
+        st.reviewClearGrace.set(`dom:win:${st.activeReview.kind || 'review'}`, exp);
+      }
+      if (!st.activeReview.convId || !curCid || st.activeReview.convId === curCid) {
+        st.activeReview = null;
+        const root = document.getElementById(NEKO_ROOT_ID);
+        if (root) root.classList.remove('is-review-alert');
+        if (st.bubbleStage === 4) { st.bubbleStage = 0; renderBubble(); }
+      }
+      syncReviewAlert();
+      updatePoseDom();
+      setTimeout(() => { void refreshNekoState(true); }, 450);
+    }
+
+    function isConfirmTarget(t) {
+      if (!t || !t.closest) return false;
+      if (t.closest('[data-testid="inline-permission-allow"], [data-testid="inline-permission-deny"], [data-testid="inline-card-submit"], [data-testid="inline-card-skip"], [data-testid="subagent-approve"], [data-testid="subagent-deny"], [data-testid="interaction-continue-button"], [data-testid="interaction-skip-button"], [data-testid="ask-question-option"], [data-testid="ask-question-dismiss-button"], [data-testid="webview-prompt-ok"], [data-testid="webview-prompt-cancel"], [data-testid="declared-permissions-confirm"], [data-testid="computer-permissions-continue"], [data-testid="external-link-confirm-open"], [data-testid="external-link-confirm-cancel"]')) return true;
+      const btn = t.closest('button');
+      if (btn && btn.closest && btn.closest('[data-testid="artifact-card"], [data-testid="bubble-artifact-card"], [data-testid="changed-files-card"]')) {
+        return /^(Proceed|Approve|Allow|Reject|Deny|Skip|继续|批准|允许|拒绝|跳过|确认)(\s*•.*)?$/i.test(String(btn.textContent || '').trim());
+      }
+      return false;
+    }
+
+    function triggerCelebrate(ms = 2200) {
+      st.celebrateUntil = Date.now() + ms;
+      if (st.celebrateTimer) clearTimeout(st.celebrateTimer);
+      st.celebrateTimer = setTimeout(() => { st.celebrateTimer = null; updatePoseDom(); }, ms + 30);
+      updatePoseDom();
+    }
+
+    function computePose() {
+      const now = Date.now();
+      if (now < st.pokeUntil) return 'xd';
+      if (st.activeReview && st.prefs.reviewAlertEnabled !== false) return 'wait';
+      if (now < st.celebrateUntil) return 'grin';
+      if (isThinkingNow()) return 'eat';
+      return 'idle';
+    }
+
+    function updatePoseDom() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return;
+      const pose = computePose();
+      if (st.curPose !== pose || root.getAttribute('data-pose') !== pose) {
+        st.curPose = pose;
+        root.setAttribute('data-pose', pose);
+        for (const img of root.querySelectorAll('.gn-frame')) {
+          img.classList.toggle('is-active', img.getAttribute('data-frame') === pose);
+        }
+      }
+    }
+
+    function syncThinkingTransition() {
+      const thinking = isThinkingNow();
+      const cid = detectConvId();
+      if (st.wasThinking && !thinking) {
+        if (st.activeReview && (!st.activeReview.convId || st.activeReview.convId === cid)) {
+          st.wasThinking = false;
+          return;
+        }
+        if (st.prefs.completionEasterEgg !== false) {
+          triggerCelebrate(2200);
+          if (st.prefs.soundEnabled && st.prefs.completionSound && st.soundsB64.combo_chime) {
+            playSoundKey('combo_chime', st.soundsB64.combo_chime, 0, 'release');
+          }
+        }
+      }
+      st.wasThinking = thinking;
+    }
+
+    function pickDialogue() {
+      const custom = Array.isArray(st.prefs.customDialogues) ? st.prefs.customDialogues : [];
+      const pool = [...custom, ...BUILTIN_DIALOGUES];
+      let chosen = pool[Math.floor(Math.random() * pool.length)] || '好猫猫... ♥';
+      if (pool.length > 1 && chosen === st.lastDialogueText) {
+        chosen = pool[(pool.indexOf(chosen) + 1) % pool.length];
+      }
+      st.lastDialogueText = chosen;
+      const c = st.convState;
+      const ctxPct = c && c.contextPct !== null && c.contextPct !== undefined ? String(c.contextPct) : '0';
+      return String(chosen)
+        .replace(/\{ctx_pct\}/g, ctxPct)
+        .replace(/\{ctx_used\}/g, c ? fmtTok(c.contextTokens) : '0')
+        .replace(/\{ctx_max\}/g, c && c.contextMaxTokens ? fmtTok(c.contextMaxTokens) : '?')
+        .replace(/\{model\}/g, (c && c.modelLabel) || 'Gemini');
+    }
+
+    function renderBubble(withFade = false) {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return;
+      root.classList.toggle('is-bubble-open', st.bubbleStage > 0);
+      root.classList.toggle('is-bubble-passthrough', st.bubbleStage === 4);
+      const hit = root.querySelector('.gn-thought-hit');
+      if (!hit || st.bubbleStage === 0) return;
+      let html = '';
+      if (st.bubbleStage === 4 && st.activeReview) {
+        const r = st.activeReview;
+        const headText = r.extraCount > 0 ? `⚠️ 待确认 (${r.extraCount + 1}个项目)` : '⚠️ 审查确认提醒';
+        const parts = [r.label || '审查需求待确认'];
+        if (r.convTitle && r.convTitle !== r.projectName) parts.push(r.convTitle.slice(0, 18));
+        html = `
+          <div class="gn-th-label" style="color:#d97706;">${esc(headText)}</div>
+          <div class="gn-th-proj" title="${esc(r.projectName)}">【${esc(r.projectName || '当前项目')}】</div>
+          <div class="gn-th-sub" style="color:#1e293b;font-weight:800;">请求主人确认啦！</div>
+          <div class="gn-th-sub">${esc(parts.join(' · '))}</div>
+          <div class="gn-th-hint">4秒后自动收起 · 不遮挡点击</div>`;
+      } else {
+        const txt = st.currentDialogue || pickDialogue();
+        st.currentDialogue = txt;
+        html = `<div class="gn-th-line">${esc(txt)}</div>`;
+      }
+      if (hit.__gnHtml !== html) {
+        hit.__gnHtml = html;
+        hit.innerHTML = html;
+        if (withFade) { hit.classList.add('is-fading'); void hit.offsetWidth; hit.classList.remove('is-fading'); }
+      }
+    }
+
+    function renderControlCard() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root || st.panelMode !== 'card') return;
+      const panel = root.querySelector('.gn-panel');
+      if (!panel) return;
+      const pose = computePose();
+      const poseMap = {
+        wait: { cls: 'is-wait', txt: '请求主人确认中…' },
+        eat: { cls: 'is-eat', txt: '吃大米思考中…' },
+        xd: { cls: 'is-xd', txt: '被戳啦 ><' },
+        grin: { cls: 'is-grin', txt: '呲牙得意中' },
+        idle: { cls: '', txt: '待机中' },
+      };
+      const pi = poseMap[pose] || poseMap.idle;
+      const c = st.convState;
+      const obsOn = getPrefs().contextObserver !== false;
+      const html = `
+        <div class="gn-card-head">
+          <div class="gn-card-title">
+            <span>✦ Gemini 猫娘</span>
+            <span class="gn-state-tag ${pi.cls}">${pi.txt}</span>
+          </div>
+          <button type="button" class="gn-chip" data-gn-act="close-panel" title="关闭">×</button>
+        </div>
+        <div class="gn-card-sec">
+          <div class="gn-kv">
+            <div style="display:flex;justify-content:space-between;gap:8px;">
+              <span style="opacity:.72;">当前项目</span>
+              <span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;">${esc((c && c.projectName) || detectDomProjectName())}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;">
+              <span style="opacity:.72;">当前模型</span>
+              <span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px;">${esc((c && c.modelLabel) || '待命')}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:8px;margin-top:4px;">
+              <span style="opacity:.72;">摸头互动</span>
+              <span>已戳 ${st.prefs.patCount || 0} 次</span>
+            </div>
+          </div>
+        </div>
+        <div class="gn-card-actions">
+          ${obsOn ? `<button type="button" class="gn-btn gn-btn-primary" style="flex:0 0 100%;" data-gn-act="open-observer">🔍 上下文深度观察窗</button>` : ''}
+          <button type="button" class="gn-btn" data-gn-act="say-line">💬 换句台词</button>
+          <button type="button" class="gn-btn" data-gn-act="open-settings">⚙️ 挂件设置</button>
+          <button type="button" class="gn-btn" data-gn-act="refresh">🔄 刷新</button>
+        </div>
+      `;
+      if (panel.__gnHtml !== html || panel.getAttribute('data-mode') !== 'card') {
+        panel.setAttribute('data-mode', 'card');
+        panel.__gnHtml = html;
+        panel.innerHTML = html;
+      }
+    }
+
+    function renderSettingsPanel() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root || st.panelMode !== 'settings') return;
+      const panel = root.querySelector('.gn-panel');
+      if (!panel) return;
+      const curSize = st.prefs.size || 112;
+      const bs = Math.max(0.65, Math.min(1.6, Number(st.prefs.bubbleScale) || 1));
+      const bfs = Math.max(0.75, Math.min(1.6, Number(st.prefs.bubbleFontScale) || 1));
+      const autoHide = Number.isFinite(Number(st.prefs.bubbleAutoHideSec)) ? Number(st.prefs.bubbleAutoHideSec) : 8;
+      const curOpacity = Math.round((st.prefs.opacity ?? 1) * 100);
+      const curVol = Math.round((st.prefs.volume ?? 0.78) * 100);
+      const curSet = st.prefs.soundSet || 'boing';
+      const a = st.prefs.anchor || { hAnchor: 'right', vAnchor: 'bottom' };
+      const curCorner = `${a.vAnchor}-${a.hAnchor}`;
+      const customLabel = (st.customAudio && st.customAudio.name) || (st.prefs.customAudioPath ? st.prefs.customAudioPath.split(/[\\/]/).pop() : '未选择');
+      const customDlgs = Array.isArray(st.prefs.customDialogues) ? st.prefs.customDialogues : [];
+      const cf = st.prefs.customFrames || {};
+      const hasCustomFrame = Boolean(cf.idle || cf.eat || cf.xd || cf.grin || cf.wait);
+      const curSkin = st.prefs.skin === 'heterochromia' ? 'heterochromia' : 'purple';
+
+      panel.setAttribute('data-mode', 'settings');
+      panel.__gnHtml = '';
+      panel.innerHTML = `
+        <div class="gn-card-head">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="gn-chip" data-gn-act="back-card">← 返回</button>
+            <span class="gn-card-title">✦ 猫娘挂件设置</span>
+          </div>
+          <button type="button" class="gn-chip" data-gn-act="close-panel">×</button>
+        </div>
+
+        <div class="gn-set-row" style="border-top:0;padding-top:4px;">
+          <div class="gn-set-label"><span>📏 挂件大小</span><span class="ag-obs-mono" data-gn-val="size">${curSize}px</span></div>
+          <input type="range" class="gn-range" min="64" max="180" step="2" value="${curSize}" data-gn-range="size" />
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>💭 气泡大小</span><span class="ag-obs-mono">${Math.round(bs * 100)}%</span></div>
+          <div class="gn-chip-row">
+            <button type="button" class="gn-chip" data-gn-bsize-step="-0.1">－</button>
+            ${[[0.8, '小'], [1, '默认'], [1.2, '大'], [1.45, '超大']].map(([v, l]) => `<button type="button" class="gn-chip ${Math.abs(bs - v) < 0.03 ? 'is-active' : ''}" data-gn-bsize="${v}">${l}</button>`).join('')}
+            <button type="button" class="gn-chip" data-gn-bsize-step="0.1">＋</button>
+          </div>
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>🔠 气泡内字体</span><span class="ag-obs-mono">${Math.round(bfs * 100)}%</span></div>
+          <div class="gn-chip-row">
+            <button type="button" class="gn-chip" data-gn-bfont-step="-0.1">－</button>
+            ${[[0.85, '小'], [1, '默认'], [1.15, '中'], [1.3, '大'], [1.45, '超大']].map(([v, l]) => `<button type="button" class="gn-chip ${Math.abs(bfs - v) < 0.03 ? 'is-active' : ''}" data-gn-bfont="${v}">${l}</button>`).join('')}
+            <button type="button" class="gn-chip" data-gn-bfont-step="0.1">＋</button>
+          </div>
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>⏱️ 气泡自动收起</span><span class="ag-obs-mono">${autoHide <= 0 ? '手动关闭' : `${autoHide} 秒`}</span></div>
+          <div class="gn-chip-row">
+            ${[[0, '关闭'], [5, '5秒'], [8, '8秒'], [15, '15秒'], [30, '30秒']].map(([v, l]) => `<button type="button" class="gn-chip ${autoHide === v ? 'is-active' : ''}" data-gn-autohide="${v}">${l}</button>`).join('')}
+          </div>
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>👁 不透明度</span><span class="ag-obs-mono" data-gn-val="opacity">${curOpacity}%</span></div>
+          <input type="range" class="gn-range" min="35" max="100" step="5" value="${curOpacity}" data-gn-range="opacity" />
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>🎨 默认皮肤</span><span style="font-size:10px;opacity:.65;">${curSkin === 'heterochromia' ? '粉金异瞳' : '经典紫瞳'}</span></div>
+          <div class="gn-chip-row">
+            <button type="button" class="gn-chip ${curSkin === 'purple' ? 'is-active' : ''}" data-gn-skin="purple">💜 经典紫瞳</button>
+            <button type="button" class="gn-chip ${curSkin === 'heterochromia' ? 'is-active' : ''}" data-gn-skin="heterochromia">💗💛 粉金异瞳</button>
+          </div>
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label">
+            <span>🖼️ 自定义形象</span>
+            ${hasCustomFrame ? `<button type="button" class="gn-chip" data-gn-act="reset-frames">↺ 恢复默认</button>` : `<span style="font-size:10px;opacity:.65;">默认五帧立绘</span>`}
+          </div>
+          <div class="gn-chip-row">
+            <button type="button" class="gn-chip ${cf.idle ? 'is-active' : ''}" data-gn-pick-frame="idle">主形象${cf.idle ? ' ✓' : ''}</button>
+            <button type="button" class="gn-chip ${cf.eat ? 'is-active' : ''}" data-gn-pick-frame="eat">思考${cf.eat ? ' ✓' : ''}</button>
+            <button type="button" class="gn-chip ${cf.xd ? 'is-active' : ''}" data-gn-pick-frame="xd">戳一戳${cf.xd ? ' ✓' : ''}</button>
+            <button type="button" class="gn-chip ${cf.grin ? 'is-active' : ''}" data-gn-pick-frame="grin">彩蛋${cf.grin ? ' ✓' : ''}</button>
+            <button type="button" class="gn-chip ${cf.wait ? 'is-active' : ''}" data-gn-pick-frame="wait">确认${cf.wait ? ' ✓' : ''}</button>
+          </div>
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>💬 自定义气泡台词</span><span style="font-size:10px;opacity:.65;">${customDlgs.length} 条</span></div>
+          <div class="gn-input-row">
+            <input id="ag-neko-dlg-input" type="text" class="gn-text-input" maxlength="120" placeholder="输入台词（支持 {ctx_pct} {model}）" />
+            <button type="button" class="gn-chip is-active" data-gn-act="add-dlg">+ 添加</button>
+          </div>
+          ${customDlgs.length > 0 ? `<div class="gn-dialogue-list">${customDlgs.map((line, i) => `<div class="gn-dialogue-item"><span title="${esc(line)}">${esc(line)}</span><button type="button" class="gn-del-btn" data-gn-del-dlg="${i}">×</button></div>`).join('')}</div>` : ''}
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label">
+            <span>🔊 戳一下音效</span>
+            <button type="button" class="gn-chip ${st.prefs.soundEnabled ? 'is-active' : ''}" data-gn-act="toggle-sound">${st.prefs.soundEnabled ? '已开启' : '已静音'}</button>
+          </div>
+          <div class="gn-chip-row" style="margin-bottom:6px;">
+            ${[['boing', 'Q弹叮咚'], ['nya', '软萌喵呜'], ['duck', '小黄鸭'], ['custom', '自定义']].map(([id, lbl]) => `<button type="button" class="gn-chip ${curSet === id ? 'is-active' : ''}" data-gn-sound="${id}">${lbl}</button>`).join('')}
+          </div>
+          <div class="gn-set-label"><span style="font-size:10.5px;opacity:.8;">音量</span><span class="ag-obs-mono" data-gn-val="volume">${curVol}%</span></div>
+          <input type="range" class="gn-range" min="0" max="100" step="5" value="${curVol}" data-gn-range="volume" />
+          <div class="gn-card-actions" style="margin-top:6px;">
+            <button type="button" class="gn-btn" data-gn-act="test-sound">▶ 试听</button>
+            <button type="button" class="gn-btn" data-gn-act="pick-audio">🎵 选本地音频</button>
+          </div>
+          ${curSet === 'custom' ? `<div style="font-size:10px;opacity:.75;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">当前自定义: ${esc(customLabel)}</div>` : ''}
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>⚠️ 审查/确认提醒</span><button type="button" class="gn-chip ${st.prefs.reviewAlertEnabled !== false ? 'is-active' : ''}" data-gn-act="toggle-review">${st.prefs.reviewAlertEnabled !== false ? '已开启' : '已关闭'}</button></div>
+          <div class="gn-set-label"><span>🔔 确认提醒音效</span><button type="button" class="gn-chip ${st.prefs.reviewAlertSound !== false ? 'is-active' : ''}" data-gn-act="toggle-review-sound">${st.prefs.reviewAlertSound !== false ? '已开启' : '已关闭'}</button></div>
+          <div class="gn-set-label"><span>😄 思考完呲牙笑彩蛋</span><button type="button" class="gn-chip ${st.prefs.completionEasterEgg !== false ? 'is-active' : ''}" data-gn-act="toggle-easter">${st.prefs.completionEasterEgg !== false ? '已开启' : '已关闭'}</button></div>
+          <div class="gn-set-label" style="margin-bottom:0;"><span>🔔 思考完提示音</span><button type="button" class="gn-chip ${st.prefs.completionSound ? 'is-active' : ''}" data-gn-act="toggle-done-sound">${st.prefs.completionSound ? '已开启' : '已关闭'}</button></div>
+        </div>
+
+        <div class="gn-set-row">
+          <div class="gn-set-label"><span>📍 贴边停靠角落 (支持直接拖拽)</span></div>
+          <div class="gn-chip-row">
+            ${[['bottom-right', '右下角'], ['bottom-left', '左下角'], ['top-right', '右上角'], ['top-left', '左上角']].map(([k, lbl]) => `<button type="button" class="gn-chip ${curCorner === k ? 'is-active' : ''}" data-gn-corner="${k}">${lbl}</button>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function syncPanelVisibility() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return;
+      root.classList.toggle('is-panel-open', Boolean(st.panelMode));
+      if (st.panelMode === 'card') renderControlCard();
+      else if (st.panelMode === 'settings') renderSettingsPanel();
+      renderBubble();
+    }
+
+    function updateFrameSrcs() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return;
+      for (const img of root.querySelectorAll('.gn-frame')) {
+        const k = img.getAttribute('data-frame');
+        const src = st.frames[k] || st.frames.idle || st.defaultFrames[k] || st.defaultFrames.idle || '';
+        if (src && img.getAttribute('src') !== src) img.setAttribute('src', src);
+      }
+    }
+
+    function applyBuiltinSkin(skinId) {
+      const skin = skinId === 'heterochromia' ? 'heterochromia' : 'purple';
+      const skinMap = (st.builtinSkins && st.builtinSkins[skin]) || {};
+      const fbMap = (st.builtinSkins && st.builtinSkins.purple) || {};
+      const cf = st.prefs.customFrames || {};
+      for (const k of FRAME_KEYS) {
+        const defSrc = skinMap[k] || fbMap[k] || st.defaultFrames[k] || '';
+        if (defSrc) st.defaultFrames[k] = defSrc;
+        if (!cf[k] && defSrc) st.frames[k] = defSrc;
+      }
+      updateFrameSrcs();
+    }
+
+    function updateNekoWidget() {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (!root) return;
+      syncReviewAlert();
+      syncThinkingTransition();
+      updatePoseDom();
+      if (st.bubbleStage > 0) renderBubble();
+      if (st.panelMode === 'card') renderControlCard();
+    }
+
+    function handleCharacterPoke(e) {
+      const now = Date.now();
+      st.pokeCombo = now - st.lastPokeAt <= 1600 ? st.pokeCombo + 1 : 1;
+      st.lastPokeAt = now;
+      const isCombo = st.pokeCombo >= 3;
+      if (isCombo) {
+        st.pokeCombo = 0;
+        st.pokeUntil = 0;
+        triggerCelebrate(2200);
+      } else {
+        st.pokeUntil = now + 1150;
+        if (st.pokeTimer) clearTimeout(st.pokeTimer);
+        st.pokeTimer = setTimeout(() => { st.pokeTimer = null; updatePoseDom(); }, 1170);
+      }
+      playPokeSound(isCombo);
+      const nextPat = (st.prefs.patCount || 0) + 1;
+      st.prefs.patCount = nextPat;
+      void window.__ag_v10_invoke_native('v10:addon:neko:save-prefs', JSON.stringify({ patCount: nextPat })).catch(() => {});
+      const root = document.getElementById(NEKO_ROOT_ID);
+      const rect = root ? root.getBoundingClientRect() : null;
+      const px = e && Number.isFinite(e.clientX) ? e.clientX : (rect ? rect.left + rect.width * 0.5 : window.innerWidth - 60);
+      const py = e && Number.isFinite(e.clientY) ? e.clientY : (rect ? rect.top + rect.height * 0.3 : window.innerHeight - 90);
+      spawnParticles(px, py, isCombo);
+
+      clearReviewTimer();
+      clearPokeBubbleTimer();
+      if (st.panelMode) { st.panelMode = ''; syncPanelVisibility(); }
+      if (st.bubbleStage === 2) {
+        st.bubbleStage = 0;
+        st.currentDialogue = '';
+      } else {
+        st.bubbleStage = 2;
+        st.currentDialogue = pickDialogue();
+        schedulePokeBubbleAutoHide();
+      }
+      updatePoseDom();
+      renderBubble(true);
+    }
+
+    function mountNekoWidget() {
+      if (getPrefs().nekoAssistant === false || !st.booted || st.disposed) {
+        const old = document.getElementById(NEKO_ROOT_ID);
+        if (old) old.remove();
+        return;
+      }
+      if (document.getElementById(NEKO_ROOT_ID) || !document.body) return;
+      const root = document.createElement('div');
+      root.id = NEKO_ROOT_ID;
+      root.setAttribute('data-ag-no-i18n', '1');
+      root.setAttribute('data-ag-no-ctx', '1');
+      root.setAttribute('data-pose', 'idle');
+
+      const framesHtml = FRAME_KEYS.map((k) => {
+        const src = st.frames[k] || st.frames.idle || st.defaultFrames[k] || st.defaultFrames.idle || '';
+        return `<img class="gn-frame ${k === 'idle' ? 'is-active' : ''}" data-frame="${k}" alt="Gemini Neko ${k}" draggable="false" ${src ? `src="${src}"` : ''} />`;
+      }).join('');
+
+      root.innerHTML = `
+        <div class="gn-stage">
+          <div class="gn-thought-wrap">
+            <svg class="gn-thought-svg" viewBox="0 0 222 152" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <ellipse cx="111" cy="57" rx="102" ry="50" fill="#ffffff" fill-opacity="0.96" stroke="#293978" stroke-width="2" />
+              <ellipse cx="150" cy="116" rx="11" ry="7.5" fill="#ffffff" fill-opacity="0.96" stroke="#293978" stroke-width="1.6" />
+              <ellipse cx="168" cy="134" rx="7" ry="5" fill="#ffffff" fill-opacity="0.96" stroke="#293978" stroke-width="1.5" />
+            </svg>
+            <div class="gn-thought-hit"></div>
+          </div>
+          <div class="gn-panel"></div>
+          <div class="gn-avatar-btn" role="button" aria-label="Gemini 猫娘挂件">
+            <div class="gn-avatar-flip"><div class="gn-avatar-anim">${framesHtml}</div></div>
+          </div>
+        </div>`;
+
+      document.body.appendChild(root);
+      applyPosition();
+
+      const avatarBtn = root.querySelector('.gn-avatar-btn');
+      const thoughtHit = root.querySelector('.gn-thought-hit');
+
+      avatarBtn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (st.panelMode) st.panelMode = '';
+        else {
+          st.panelMode = 'card';
+          if (st.bubbleStage > 0 && st.bubbleStage !== 4) { clearPokeBubbleTimer(); st.bubbleStage = 0; }
+          void refreshNekoState(true);
+        }
+        syncPanelVisibility();
+      });
+
+      if (thoughtHit) {
+        thoughtHit.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (st.bubbleStage === 4) return;
+          clearPokeBubbleTimer();
+          st.bubbleStage = 2;
+          st.currentDialogue = pickDialogue();
+          renderBubble(true);
+          schedulePokeBubbleAutoHide();
+        });
+        thoughtHit.addEventListener('mouseenter', () => { st.bubbleHovered = true; clearPokeBubbleTimer(); });
+        thoughtHit.addEventListener('mouseleave', () => { st.bubbleHovered = false; schedulePokeBubbleAutoHide(); });
+      }
+
+      let drag = null;
+      avatarBtn.addEventListener('focus', () => { try { avatarBtn.blur(); } catch {} });
+      avatarBtn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const r = root.getBoundingClientRect();
+        drag = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, t: Date.now() };
+        avatarBtn.classList.add('is-pressed');
+        try { avatarBtn.setPointerCapture(e.pointerId); } catch {}
+        playPressSound();
+      });
+      avatarBtn.addEventListener('pointermove', (e) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+        if (!drag.moved && dx * dx + dy * dy >= 81) {
+          drag.moved = true;
+          avatarBtn.classList.remove('is-pressed');
+          root.classList.add('is-dragging');
+        }
+        if (drag.moved) setPetLeftTop(drag.ox + dx, drag.oy + dy);
+      });
+      const finishDrag = (e, canceled) => {
+        if (!drag || e.pointerId !== drag.id) return;
+        const cd = drag;
+        drag = null;
+        avatarBtn.classList.remove('is-pressed');
+        root.classList.remove('is-dragging');
+        try { avatarBtn.releasePointerCapture(e.pointerId); } catch {}
+        if (canceled) return;
+        if (!cd.moved && Date.now() - cd.t < 750) { handleCharacterPoke(e); return; }
+        const vw = Math.max(200, window.innerWidth || 1280);
+        const vh = Math.max(200, window.innerHeight || 800);
+        const sz = st.prefs.size || 112;
+        const r = root.getBoundingClientRect();
+        const cx = r.left + sz / 2, cy = r.top + sz / 2;
+        let tl = r.left, tt = r.top;
+        if (cx < vw * 0.25) tl = 0; else if (cx > vw * 0.75) tl = vw - sz;
+        if (cy < vh * 0.25) tt = 36; else if (cy > vh * 0.75) tt = vh - sz;
+        const fp = setPetLeftTop(tl, tt) || { left: tl, top: tt };
+        void saveNekoPrefsPatch({ anchor: computeAnchorFromRect(fp.left, fp.top, sz) });
+      };
+      avatarBtn.addEventListener('pointerup', (e) => finishDrag(e, false));
+      avatarBtn.addEventListener('pointercancel', (e) => finishDrag(e, true));
+
+      const addDlgFromInput = () => {
+        const inp = root.querySelector('#ag-neko-dlg-input');
+        if (!inp) return;
+        const text = String(inp.value || '').trim().slice(0, 120);
+        if (!text) return;
+        const prev = Array.isArray(st.prefs.customDialogues) ? st.prefs.customDialogues : [];
+        if (prev.includes(text)) { inp.value = ''; return; }
+        void saveNekoPrefsPatch({ customDialogues: [text, ...prev].slice(0, 60) }).then(() => renderSettingsPanel());
+      };
+
+      root.addEventListener('click', (e) => {
+        const actEl = e.target && e.target.closest ? e.target.closest('[data-gn-act]') : null;
+        if (actEl) {
+          e.stopPropagation();
+          const act = actEl.getAttribute('data-gn-act');
+          if (act === 'close-panel') { st.panelMode = ''; syncPanelVisibility(); }
+          else if (act === 'open-settings') { st.panelMode = 'settings'; syncPanelVisibility(); }
+          else if (act === 'back-card') { st.panelMode = 'card'; syncPanelVisibility(); }
+          else if (act === 'open-observer') { st.panelMode = ''; syncPanelVisibility(); void openObserverModal(); }
+          else if (act === 'say-line') {
+            st.panelMode = ''; syncPanelVisibility();
+            clearPokeBubbleTimer();
+            st.bubbleStage = 2; st.currentDialogue = pickDialogue();
+            renderBubble(true); schedulePokeBubbleAutoHide();
+          } else if (act === 'refresh') { void refreshNekoState(true); }
+          else if (act === 'add-dlg') { addDlgFromInput(); }
+          else if (act === 'reset-frames') {
+            void window.__ag_v10_invoke_native('v10:addon:neko:reset-frames', JSON.stringify({ frameKey: '' })).then((res) => {
+              if (res && res.ok) {
+                if (res.prefs) st.prefs = Object.assign({}, st.prefs, res.prefs);
+                if (res.defaultFrames) st.defaultFrames = res.defaultFrames;
+                if (res.builtinSkins) st.builtinSkins = res.builtinSkins;
+                if (res.frames) st.frames = res.frames;
+                updateFrameSrcs(); renderSettingsPanel();
+              }
+            });
+          } else if (act === 'toggle-sound') {
+            const nxt = !st.prefs.soundEnabled;
+            void saveNekoPrefsPatch({ soundEnabled: nxt });
+            if (nxt) warmSounds(); else suspendAudioNow();
+            renderSettingsPanel();
+          } else if (act === 'test-sound') {
+            if (!st.prefs.soundEnabled) void saveNekoPrefsPatch({ soundEnabled: true });
+            warmSounds(); playPokeSound(false);
+          } else if (act === 'pick-audio') {
+            void window.__ag_v10_invoke_native('v10:addon:neko:pick-audio', '{}', 60000).then((res) => {
+              if (res && res.ok) {
+                if (res.prefs) st.prefs = Object.assign({}, st.prefs, res.prefs);
+                if (res.customAudio) {
+                  st.customAudio = res.customAudio;
+                  delete decodedAudio.custom; delete decodingAudio.custom;
+                  warmSounds(); playPokeSound(false);
+                }
+                renderSettingsPanel();
+              }
+            });
+          } else if (act === 'toggle-review') {
+            void saveNekoPrefsPatch({ reviewAlertEnabled: st.prefs.reviewAlertEnabled === false });
+            syncReviewAlert(); updatePoseDom(); renderSettingsPanel();
+          } else if (act === 'toggle-review-sound') {
+            const nxt = st.prefs.reviewAlertSound === false;
+            void saveNekoPrefsPatch({ reviewAlertSound: nxt });
+            if (nxt) { warmSounds(); playSoundKey('review_alert', st.soundsB64.review_alert, 0, 'alert'); }
+            renderSettingsPanel();
+          } else if (act === 'toggle-easter') {
+            void saveNekoPrefsPatch({ completionEasterEgg: st.prefs.completionEasterEgg === false });
+            renderSettingsPanel();
+          } else if (act === 'toggle-done-sound') {
+            void saveNekoPrefsPatch({ completionSound: !st.prefs.completionSound });
+            renderSettingsPanel();
+          }
+          return;
+        }
+        const bsz = e.target.closest && e.target.closest('[data-gn-bsize]');
+        if (bsz) { e.stopPropagation(); void saveNekoPrefsPatch({ bubbleScale: Number(bsz.getAttribute('data-gn-bsize')) }); renderSettingsPanel(); return; }
+        const bszStep = e.target.closest && e.target.closest('[data-gn-bsize-step]');
+        if (bszStep) { e.stopPropagation(); void saveNekoPrefsPatch({ bubbleScale: Math.max(0.65, Math.min(1.6, Math.round(((Number(st.prefs.bubbleScale) || 1) + Number(bszStep.getAttribute('data-gn-bsize-step'))) * 100) / 100)) }); renderSettingsPanel(); return; }
+        const bfn = e.target.closest && e.target.closest('[data-gn-bfont]');
+        if (bfn) { e.stopPropagation(); void saveNekoPrefsPatch({ bubbleFontScale: Number(bfn.getAttribute('data-gn-bfont')) }); renderSettingsPanel(); return; }
+        const bfnStep = e.target.closest && e.target.closest('[data-gn-bfont-step]');
+        if (bfnStep) { e.stopPropagation(); void saveNekoPrefsPatch({ bubbleFontScale: Math.max(0.75, Math.min(1.6, Math.round(((Number(st.prefs.bubbleFontScale) || 1) + Number(bfnStep.getAttribute('data-gn-bfont-step'))) * 100) / 100)) }); renderSettingsPanel(); return; }
+        const ah = e.target.closest && e.target.closest('[data-gn-autohide]');
+        if (ah) { e.stopPropagation(); const sec = Number(ah.getAttribute('data-gn-autohide')); void saveNekoPrefsPatch({ bubbleAutoHideSec: sec }); if (st.bubbleStage === 2) { if (sec <= 0) clearPokeBubbleTimer(); else schedulePokeBubbleAutoHide(); } renderSettingsPanel(); return; }
+        const pf = e.target.closest && e.target.closest('[data-gn-pick-frame]');
+        if (pf) {
+          e.stopPropagation();
+          void window.__ag_v10_invoke_native('v10:addon:neko:pick-frame', JSON.stringify({ frameKey: pf.getAttribute('data-gn-pick-frame') }), 60000).then((res) => {
+            if (res && res.ok) {
+              if (res.prefs) st.prefs = Object.assign({}, st.prefs, res.prefs);
+              if (res.frameKey && res.dataUrl) { st.frames[res.frameKey] = res.dataUrl; updateFrameSrcs(); }
+              renderSettingsPanel();
+            }
+          });
+          return;
+        }
+        const dd = e.target.closest && e.target.closest('[data-gn-del-dlg]');
+        if (dd) {
+          e.stopPropagation();
+          const idx = Number(dd.getAttribute('data-gn-del-dlg'));
+          const prev = Array.isArray(st.prefs.customDialogues) ? st.prefs.customDialogues : [];
+          void saveNekoPrefsPatch({ customDialogues: prev.filter((_, i) => i !== idx) }).then(() => renderSettingsPanel());
+          return;
+        }
+        const sk = e.target.closest && e.target.closest('[data-gn-skin]');
+        if (sk) {
+          e.stopPropagation();
+          const nextSkin = sk.getAttribute('data-gn-skin') === 'heterochromia' ? 'heterochromia' : 'purple';
+          st.prefs.skin = nextSkin; applyBuiltinSkin(nextSkin);
+          void saveNekoPrefsPatch({ skin: nextSkin }); renderSettingsPanel();
+          return;
+        }
+        const ss = e.target.closest && e.target.closest('[data-gn-sound]');
+        if (ss) {
+          e.stopPropagation();
+          void saveNekoPrefsPatch({ soundSet: ss.getAttribute('data-gn-sound'), soundEnabled: true });
+          warmSounds(); playPokeSound(false); renderSettingsPanel();
+          return;
+        }
+        const cn = e.target.closest && e.target.closest('[data-gn-corner]');
+        if (cn) {
+          e.stopPropagation();
+          const [va, ha] = cn.getAttribute('data-gn-corner').split('-');
+          void saveNekoPrefsPatch({ anchor: { v: 2, hAnchor: ha === 'left' ? 'left' : 'right', hDist: 0, vAnchor: va === 'top' ? 'top' : 'bottom', vDist: va === 'top' ? 36 : 0 } });
+          renderSettingsPanel();
+        }
+      });
+
+      root.addEventListener('keydown', (e) => {
+        if (e.target && e.target.id === 'ag-neko-dlg-input') {
+          e.stopPropagation();
+          if (e.key === 'Enter') { e.preventDefault(); addDlgFromInput(); }
+          else if (e.key === 'Escape') { e.preventDefault(); st.panelMode = ''; syncPanelVisibility(); }
+        }
+      });
+      root.addEventListener('input', (e) => {
+        const rg = e.target && e.target.closest ? e.target.closest('[data-gn-range]') : null;
+        if (!rg) return;
+        const k = rg.getAttribute('data-gn-range'), v = Number(rg.value);
+        if (k === 'size') { root.classList.add('is-resizing'); st.prefs.size = v; const l = root.querySelector('[data-gn-val="size"]'); if (l) l.textContent = `${v}px`; applyPosition(); }
+        else if (k === 'opacity') { st.prefs.opacity = Math.round(v) / 100; const l = root.querySelector('[data-gn-val="opacity"]'); if (l) l.textContent = `${v}%`; applyPosition(); }
+        else if (k === 'volume') { st.prefs.volume = Math.round(v) / 100; const l = root.querySelector('[data-gn-val="volume"]'); if (l) l.textContent = `${v}%`; }
+      });
+      root.addEventListener('change', (e) => {
+        const rg = e.target && e.target.closest ? e.target.closest('[data-gn-range]') : null;
+        if (!rg) return;
+        root.classList.remove('is-resizing');
+        const k = rg.getAttribute('data-gn-range'), v = Number(rg.value);
+        if (k === 'size') void saveNekoPrefsPatch({ size: v });
+        else if (k === 'opacity') void saveNekoPrefsPatch({ opacity: Math.round(v) / 100 });
+        else if (k === 'volume') void saveNekoPrefsPatch({ volume: Math.round(v) / 100 });
+      });
+
+      updateNekoWidget();
+    }
+
+    // ── Context Deep Observer Modal ──
+    function ensureObserverModal() {
+      let modal = document.getElementById(OBS_MODAL_ID);
+      if (modal || !document.body) return modal;
+      modal = document.createElement('div');
+      modal.id = OBS_MODAL_ID;
+      modal.setAttribute('data-ag-no-i18n', '1');
+      modal.setAttribute('data-ag-no-ctx', '1');
+      modal.innerHTML = `
+        <div class="ag-obs-card">
+          <div class="ag-obs-head">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              <span data-ag-obs-title="1" style="font-size:15px;font-weight:800;white-space:nowrap;"></span>
+              <select class="ag-obs-select" id="ag-obs-conv-select"></select>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <button type="button" class="gn-chip" data-ag-obs-refresh="1">🔄</button>
+              <button type="button" class="gn-chip" data-ag-obs-close="1" style="font-size:13px;padding:4px 10px;">×</button>
+            </div>
+          </div>
+          <div class="ag-obs-body" id="ag-obs-body"></div>
+        </div>`;
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal || (e.target.closest && e.target.closest('[data-ag-obs-close]'))) {
+          closeObserverModal();
+          return;
+        }
+        if (e.target.closest && e.target.closest('[data-ag-obs-refresh]') && st.obsConvId) {
+          void loadObserverBreakdown(st.obsConvId);
+        }
+      });
+      modal.addEventListener('change', (e) => {
+        const sel = e.target.closest && e.target.closest('#ag-obs-conv-select');
+        if (sel) {
+          st.obsConvId = sel.value || '';
+          if (st.obsConvId) void loadObserverBreakdown(st.obsConvId);
+          else { st.obsBreakdown = null; renderObserverModal(); }
+        }
+      });
+      document.body.appendChild(modal);
+      return modal;
+    }
+
+    async function loadObserverBreakdown(convId) {
+      if (!convId) { st.obsBreakdown = null; renderObserverModal(); return; }
+      st.obsLoading = true;
+      renderObserverModal();
+      try {
+        const bd = await window.__ag_v10_invoke_native('v10:addon:neko:get-breakdown', JSON.stringify({ convId }), 8000);
+        if (st.obsConvId === convId && bd && bd.ok) st.obsBreakdown = bd;
+      } catch {}
+      st.obsLoading = false;
+      renderObserverModal();
+    }
+
+    async function openObserverModal() {
+      if (getPrefs().contextObserver === false) return;
+      const modal = ensureObserverModal();
+      if (!modal) return;
+      st.obsModalOpen = true;
+      modal.classList.add('is-open');
+      st.obsConvId = detectConvId();
+      st.obsBreakdown = null;
+      renderObserverModal();
+      try {
+        const listRes = await window.__ag_v10_invoke_native('v10:addon:neko:list-conversations', '{}', 6000);
+        st.obsConvList = listRes && Array.isArray(listRes.conversations) ? listRes.conversations : [];
+      } catch { st.obsConvList = []; }
+      if (!st.obsConvId && st.obsConvList.length > 0) st.obsConvId = st.obsConvList[0].id;
+      if (st.obsConvId) await loadObserverBreakdown(st.obsConvId);
+      else renderObserverModal();
+    }
+
+    function closeObserverModal() {
+      st.obsModalOpen = false;
+      const modal = document.getElementById(OBS_MODAL_ID);
+      if (modal) modal.classList.remove('is-open');
+    }
+
+    function renderObserverModal() {
+      const modal = document.getElementById(OBS_MODAL_ID);
+      if (!modal || !st.obsModalOpen) return;
+      const en = isEn();
+      const titleEl = modal.querySelector('[data-ag-obs-title="1"]');
+      if (titleEl) titleEl.textContent = en ? '✦ Context Deep Observer' : '✦ 上下文深度观察窗口';
+      const selEl = modal.querySelector('#ag-obs-conv-select');
+      if (selEl) {
+        const opts = [];
+        const hasMatch = Boolean(st.obsConvId && st.obsConvList.some((c) => c.id === st.obsConvId));
+        if (!st.obsConvId) opts.push(`<option value="" selected>${en ? 'New Conversation (No Data)' : '当前新对话 (暂无记录)'}</option>`);
+        else if (!hasMatch) opts.push(`<option value="${esc(st.obsConvId)}" selected>${en ? 'Current' : '当前对话'} (${esc(st.obsConvId.slice(0, 8))})</option>`);
+        for (const c of st.obsConvList) {
+          opts.push(`<option value="${esc(c.id)}" ${c.id === st.obsConvId ? 'selected' : ''}>${esc(c.title)} (${c.rounds}${en ? 'r' : '轮'} ${c.steps}${en ? 's' : '步'})</option>`);
+        }
+        const optsHtml = opts.join('');
+        if (selEl.__obsOptsHtml !== optsHtml) { selEl.__obsOptsHtml = optsHtml; selEl.innerHTML = optsHtml; }
+        if (selEl.value !== (st.obsConvId || '')) selEl.value = st.obsConvId || '';
+      }
+
+      const bodyEl = modal.querySelector('#ag-obs-body');
+      if (!bodyEl) return;
+      const bd = st.obsBreakdown;
+      if (!bd && st.obsLoading) {
+        bodyEl.innerHTML = `<div class="ag-obs-box" style="text-align:center;padding:24px;opacity:.75;">${en ? 'Analyzing conversation context…' : '正在解析会话上下文与工具构成…'}</div>`;
+        return;
+      }
+      const curTok = (bd && bd.currentTokens) || 0;
+      const maxTok = (bd && bd.observedCeiling) || 0;
+      const pct = maxTok > 0 ? Math.min(100, Math.round((curTok / maxTok) * 1000) / 10) : 0;
+      const srvGroups = (bd && bd.serverTokenBreakdown && bd.serverTokenBreakdown.groups) || [];
+      const cats = (bd && Array.isArray(bd.categories)) ? bd.categories : [];
+      const skills = (bd && Array.isArray(bd.activeSkills)) ? bd.activeSkills : [];
+      const heavy = (bd && Array.isArray(bd.heaviestSteps)) ? bd.heaviestSteps : [];
+      const topFiles = (bd && Array.isArray(bd.topFiles)) ? bd.topFiles : [];
+      const hitStr = bd && bd.cacheHitPct !== null && bd.cacheHitPct !== undefined ? `${bd.cacheHitPct}%` : '—';
+      const ttftSec = bd && bd.ttftMs > 0 ? `${(bd.ttftMs / 1000).toFixed(2)}s` : '';
+
+      bodyEl.innerHTML = `
+        <div class="ag-obs-cards">
+          <div class="ag-obs-box">
+            <div class="ag-obs-kv-k">${en ? 'Turns / Steps' : '轮次 / 步数'}</div>
+            <div class="ag-obs-kv-v ag-obs-mono">${(bd && bd.rounds) || 0}${en ? 'r' : '轮'} ${(bd && bd.steps) || 0}${en ? 's' : '步'}</div>
+          </div>
+          <div class="ag-obs-box">
+            <div class="ag-obs-kv-k">${en ? 'Context Window' : '上下文占用'}</div>
+            <div class="ag-obs-kv-v ag-obs-mono" style="color:${pctCol(pct)};">${fmtTok(curTok)} / ${maxTok ? fmtTok(maxTok) : '?'} (${pct}%)</div>
+          </div>
+          <div class="ag-obs-box">
+            <div class="ag-obs-kv-k">${en ? 'Cache Hit Rate' : '精准缓存命中率'}</div>
+            <div class="ag-obs-kv-v ag-obs-mono" style="color:#38bdf8;">${hitStr}</div>
+          </div>
+          <div class="ag-obs-box">
+            <div class="ag-obs-kv-k">${en ? 'Output Speed' : '实时生成速度'}</div>
+            <div class="ag-obs-kv-v ag-obs-mono">${(bd && bd.tokPerSec) || 0} tok/s${ttftSec ? ` <span style="font-size:10.5px;opacity:.65;">(${ttftSec})</span>` : ''}</div>
+          </div>
+        </div>
+
+        ${srvGroups.length > 0 ? `
+          <div class="ag-obs-box">
+            <div class="ag-obs-box-title">
+              <span>🧠 ${en ? 'Server Context Breakdown (System / Tools / Chat)' : '服务端上下文精准构成 (System / Tools / Chat)'}</span>
+              <span class="ag-obs-mono">${fmtTok(curTok)} tok${bd && bd.modelLabel ? ` · ${esc(bd.modelLabel)}` : ''}</span>
+            </div>
+            ${srvGroups.map((g) => {
+              const gp = curTok > 0 ? Math.min(100, Math.round((g.numTokens / curTok) * 1000) / 10) : 0;
+              return `
+                <div class="ag-obs-bar-row">
+                  <div class="ag-obs-bar-meta"><span>${esc(g.name)}</span><span class="ag-obs-mono">${fmtTok(g.numTokens)} tok (${gp}%)</span></div>
+                  <div class="ag-obs-bar-track"><div class="ag-obs-bar-fill" style="width:${Math.max(2, gp)}%;background:#8b5cf6;"></div></div>
+                </div>`;
+            }).join('')}
+          </div>` : ''}
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;">
+          <div class="ag-obs-box">
+            <div class="ag-obs-box-title"><span>🛠 ${en ? 'Active Window Tool Usage' : '活跃窗口工具消耗估算'}</span><span class="ag-obs-mono">${(bd && bd.activeToolCallsCount) || 0} ${en ? 'calls' : '次'}</span></div>
+            ${cats.length > 0 ? cats.map((c) => `
+              <div class="ag-obs-row">
+                <span>${esc(en ? (c.labelEn || c.label) : c.label)} (${c.count})</span>
+                <span class="ag-obs-mono" style="opacity:.85;">~${fmtTok(c.estTokens)} tok</span>
+              </div>`).join('') : `<div style="font-size:11.5px;opacity:.6;">${en ? 'No tool calls in active window' : '当前窗口暂无工具调用'}</div>`}
+          </div>
+
+          <div class="ag-obs-box">
+            <div class="ag-obs-box-title"><span>📚 ${en ? 'Loaded Skills & Compactions' : '已加载技能与压缩状态'}</span><span>${en ? 'Compacts' : '压缩'} ${(bd && bd.compactCount) || 0}</span></div>
+            ${skills.length > 0 ? skills.map((s) => `
+              <div class="ag-obs-row"><span>${esc(s.name)}</span><span class="ag-obs-mono">~${fmtTok(s.estTokens)} tok</span></div>
+            `).join('') : `<div style="font-size:11.5px;opacity:.6;">${en ? 'No extra SKILL.md loaded in active window' : '当前窗口未额外加载 SKILL.md'}</div>`}
+            ${bd && bd.checkpointSummaryEstTokens > 0 ? `<div class="ag-obs-row" style="margin-top:6px;opacity:.78;border-top:1px dashed var(--border,rgba(148,163,184,.2));padding-top:6px;"><span>${en ? 'Compaction Summary' : '压缩摘要占用'}</span><span class="ag-obs-mono">~${fmtTok(bd.checkpointSummaryEstTokens)} tok</span></div>` : ''}
+          </div>
+        </div>
+
+        ${heavy.length > 0 ? `
+          <div class="ag-obs-box">
+            <div class="ag-obs-box-title"><span>🏋 ${en ? 'Heaviest Steps Top 5' : '最重步骤 Top 5'}</span></div>
+            ${heavy.map((s, i) => `
+              <div class="ag-obs-row">
+                <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">#${i + 1} [${esc(s.tool)}] ${esc(s.target)}</span>
+                <span class="ag-obs-mono" style="flex-shrink:0;">~${fmtTok(s.estTokens)} tok</span>
+              </div>`).join('')}
+          </div>` : ''}
+
+        ${topFiles.length > 0 ? `
+          <div class="ag-obs-box">
+            <div class="ag-obs-box-title"><span>📄 ${en ? 'Frequent Read / Edited Files' : '高频读写文件 Top 5'}</span></div>
+            ${topFiles.map((f) => `
+              <div class="ag-obs-row">
+                <span class="ag-obs-mono" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.label)} (${en ? 'R' : '读'}${f.readCount}/${en ? 'W' : '写'}${f.editCount})</span>
+                <span class="ag-obs-mono" style="flex-shrink:0;">~${fmtTok(f.estTokens)} tok</span>
+              </div>`).join('')}
+          </div>` : ''}
+
+        <div style="font-size:11px;opacity:.68;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+          <span>${en ? 'Press Esc to close' : '按 Esc 或点击遮罩关闭本观察窗'}</span>
+          <span class="ag-obs-mono">${en ? 'In' : '新输入'} ${fmtTok(bd && bd.totalInputTokens)} · ${en ? 'Cache' : '缓存'} ${fmtTok(bd && bd.totalCacheReadTokens)} · ${en ? 'Out' : '输出'} ${fmtTok(bd && bd.totalOutputTokens)}</span>
+        </div>`;
+    }
+
+    let refreshBusy = false;
+    async function refreshNekoState(force = false) {
+      if (st.disposed || getPrefs().nekoAssistant === false) return;
+      if (refreshBusy && !force) return;
+      refreshBusy = true;
+      const cid = detectConvId();
+      const seq = st.refreshSeq;
+      try {
+        const res = await window.__ag_v10_invoke_native('v10:addon:neko:get-state', JSON.stringify({ convId: cid, force: Boolean(force) }), 6000);
+        if (seq !== st.refreshSeq || detectConvId() !== cid) return;
+        if (res && res.ok) {
+          st.convState = res.conv || null;
+          st.waitingProjects = Array.isArray(res.waitingProjects) ? res.waitingProjects : [];
+          updateNekoWidget();
+        }
+      } catch {} finally { refreshBusy = false; }
+    }
+
+    function syncConvChanged() {
+      const next = detectConvId();
+      if (next === st.activeConvId) return false;
+      const prev = st.activeConvId;
+      st.activeConvId = next;
+      st.refreshSeq += 1;
+      st.convState = null;
+      st.wasThinking = false;
+      updateNekoWidget();
+      if (prev !== '__init__') void refreshNekoState(true);
+      return true;
+    }
+
+    const onCompStart = () => { st.composing = true; };
+    const onCompEnd = () => { st.composing = false; };
+    const onVisChange = () => { if (document.hidden) suspendAudioNow(); else void refreshNekoState(false); };
+    const onWinResize = () => { requestAnimationFrame(applyPosition); };
+    const onDocClick = (e) => {
+      const root = document.getElementById(NEKO_ROOT_ID);
+      if (st.panelMode && root && !root.contains(e.target)) { st.panelMode = ''; syncPanelVisibility(); }
+      if (root && root.contains(e.target)) return;
+      if (st.activeReview && isConfirmTarget(e.target)) markReviewConfirmed();
+    };
+    const onDocKeydown = (e) => {
+      if (e.target && e.target.id === 'ag-neko-dlg-input') return;
+      if (e.key === 'Escape') {
+        if (st.obsModalOpen) { closeObserverModal(); return; }
+        if (st.panelMode) { st.panelMode = ''; syncPanelVisibility(); return; }
+        if (st.bubbleStage > 0) { clearReviewTimer(); clearPokeBubbleTimer(); st.bubbleStage = 0; renderBubble(); }
+      }
+    };
+    const onAddonPrefsSync = () => {
+      if (getPrefs().nekoAssistant !== false) {
+        if (st.booted) mountNekoWidget();
+      } else {
+        st.panelMode = '';
+        st.bubbleStage = 0;
+        const old = document.getElementById(NEKO_ROOT_ID);
+        if (old) old.remove();
+      }
+      if (getPrefs().contextObserver === false && st.obsModalOpen) closeObserverModal();
+    };
+    const onOpenNekoSettings = () => {
+      if (getPrefs().nekoAssistant === false) return;
+      if (!document.getElementById(NEKO_ROOT_ID)) mountNekoWidget();
+      st.panelMode = 'settings';
+      syncPanelVisibility();
+    };
+    const onOpenObserver = () => { void openObserverModal(); };
+
+    document.addEventListener('compositionstart', onCompStart, true);
+    document.addEventListener('compositionend', onCompEnd, true);
+    document.addEventListener('visibilitychange', onVisChange);
+    window.addEventListener('resize', onWinResize);
+    document.addEventListener('click', onDocClick, true);
+    document.addEventListener('keydown', onDocKeydown, true);
+    document.addEventListener('__ag_v10_addon_prefs_sync', onAddonPrefsSync);
+    document.addEventListener('__ag_v10_open_neko_settings', onOpenNekoSettings);
+    document.addEventListener('__ag_v10_open_context_observer', onOpenObserver);
+
+    let pollTick = 0;
+    let bootRetryTimer = null;
+    function bootNekoAssets(attempt = 0) {
+      if (st.disposed) return;
+      void window.__ag_v10_invoke_native('v10:addon:neko:boot', '{}', 8000).then((boot) => {
+        if (st.disposed) return;
+        if (boot && boot.ok && boot.frames && boot.frames.idle) {
+          if (boot.prefs) st.prefs = Object.assign({}, st.prefs, boot.prefs);
+          st.frames = boot.frames;
+          if (boot.defaultFrames) st.defaultFrames = boot.defaultFrames;
+          if (boot.builtinSkins) st.builtinSkins = boot.builtinSkins;
+          if (boot.sounds) st.soundsB64 = boot.sounds;
+          if (boot.customAudio) st.customAudio = boot.customAudio;
+          st.booted = true;
+          mountNekoWidget();
+          updateFrameSrcs();
+          applyPosition();
+          void refreshNekoState(true);
+          return;
+        }
+        if (attempt < 5) {
+          bootRetryTimer = setTimeout(() => { bootRetryTimer = null; bootNekoAssets(attempt + 1); }, 600 * (attempt + 1));
+        } else {
+          st.booted = true;
+          mountNekoWidget();
+        }
+      }).catch(() => {
+        if (!st.disposed && attempt < 5) {
+          bootRetryTimer = setTimeout(() => { bootRetryTimer = null; bootNekoAssets(attempt + 1); }, 800 * (attempt + 1));
+        }
+      });
+    }
+    bootNekoAssets(0);
+
+    st.pollTimer = setInterval(() => {
+      if (st.disposed || getPrefs().nekoAssistant === false) return;
+      if (!document.getElementById(NEKO_ROOT_ID) && st.booted) mountNekoWidget();
+      pollTick += 1;
+      const switched = syncConvChanged();
+      syncReviewAlert();
+      syncThinkingTransition();
+      updatePoseDom();
+      if (!switched && pollTick % 6 === 0) {
+        void refreshNekoState(isThinkingNow() || Boolean(st.activeReview));
+      }
+    }, 280);
+
+    cleanups.push(() => {
+      st.disposed = true;
+      if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
+      if (bootRetryTimer) { clearTimeout(bootRetryTimer); bootRetryTimer = null; }
+      clearReviewTimer();
+      clearPokeBubbleTimer();
+      if (st.pokeTimer) clearTimeout(st.pokeTimer);
+      if (st.celebrateTimer) clearTimeout(st.celebrateTimer);
+      suspendAudioNow();
+      document.removeEventListener('compositionstart', onCompStart, true);
+      document.removeEventListener('compositionend', onCompEnd, true);
+      document.removeEventListener('visibilitychange', onVisChange);
+      window.removeEventListener('resize', onWinResize);
+      document.removeEventListener('click', onDocClick, true);
+      document.removeEventListener('keydown', onDocKeydown, true);
+      document.removeEventListener('__ag_v10_addon_prefs_sync', onAddonPrefsSync);
+      document.removeEventListener('__ag_v10_open_neko_settings', onOpenNekoSettings);
+      document.removeEventListener('__ag_v10_open_context_observer', onOpenObserver);
+      try { document.getElementById(NEKO_ROOT_ID)?.remove?.(); } catch {}
+      try { document.getElementById(OBS_MODAL_ID)?.remove?.(); } catch {}
+      try { document.getElementById(NEKO_STYLE_ID)?.remove?.(); } catch {}
+    });
+  })();
+
+  // ── 7. Official Context Ring Popup Enhancer ────────────────────────────────
+  (function initContextRingEnhancer() {
+    const BOX_ID = 'ag-ctx-ring-converged-box';
+    const POPUP_SURFACE_SEL = '[role="dialog"], [role="menu"], [data-slot$="-content"], [data-hover-card-popup]';
+    const isRingOn = () => getPrefs().contextRingEnhance !== false;
+    const syncRingEnhanceAttr = () => {
+      try {
+        document.documentElement.setAttribute('data-ag-ctx-ring-enhance', isRingOn() ? '1' : '0');
+      } catch {}
+    };
+    syncRingEnhanceAttr();
+
+    const escHtml = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const fmtTok = (n) => {
+      const v = Number(n) || 0;
+      if (v >= 1e6) return `${(v / 1e6).toFixed(2)}M`;
+      if (v >= 1000) return `${(v / 1000).toFixed(1)}K`;
+      return String(Math.round(v));
+    };
+    const isVisibleEl = (el) => {
+      if (!el || typeof el.getBoundingClientRect !== 'function') return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    };
+
+    function detectActiveConvId() {
+      const lp = (window.location && window.location.pathname) || '';
+      const lh = (window.location && window.location.hash) || '';
+      const um = (`${lp} ${lh}`).match(/\/c\/([0-9a-f-]{8,})/i);
+      const urlId = um ? um[1].toLowerCase() : '';
+      const views = Array.from(document.querySelectorAll('[data-testid="conversation-view"]')).filter(isVisibleEl);
+      const av = views.length > 0
+        ? ((urlId && views.find((v) => String(v.getAttribute('data-cascade-id') || '').trim().toLowerCase() === urlId)) || views[views.length - 1])
+        : null;
+      if (av) {
+        const attr = String(av.getAttribute('data-cascade-id') || '').trim();
+        if (/^[0-9a-f-]{8,}$/i.test(attr)) return attr.toLowerCase();
+      }
+      const ibs = Array.from(document.querySelectorAll('[data-testid="agent-input-box"]'));
+      const ib = ibs.find(isVisibleEl) || ibs[0] || null;
+      const anc = ib && ib.closest ? ib.closest('[data-cascade-id]') : null;
+      if (anc && isVisibleEl(anc)) {
+        const a = String(anc.getAttribute('data-cascade-id') || '').trim();
+        if (/^[0-9a-f-]{8,}$/i.test(a)) return a.toLowerCase();
+      }
+      return urlId;
+    }
+
+    function resolveMetricsPayload(cid) {
+      const byId = window.__ag_metrics_by_id && typeof window.__ag_metrics_by_id === 'object' ? window.__ag_metrics_by_id : {};
+      if (cid && byId[cid]) return byId[cid];
+      const last = window.__ag_last_metrics && typeof window.__ag_last_metrics === 'object' ? window.__ag_last_metrics : null;
+      if (last) {
+        const lastCid = String(last.cascadeId || '').trim().toLowerCase();
+        if (!cid || !lastCid || lastCid === cid) return last;
+      }
+      return null;
+    }
+
+    function resolvePopupHierarchy(ctxPanel) {
+      let cur = ctxPanel.parentElement;
+      let lca = null;
+      for (let i = 0; i < 6 && cur && cur !== document.body && cur !== document.documentElement; i++) {
+        if (cur.querySelector && cur.querySelector('[data-testid="model-quota-panel"]')) {
+          lca = cur;
+          break;
+        }
+        cur = cur.parentElement;
+      }
+      const surface = (ctxPanel.closest && ctxPanel.closest(POPUP_SURFACE_SEL)) || lca || ctxPanel.parentElement;
+      if (!lca) lca = surface || ctxPanel.parentElement;
+      return { lca, surface };
+    }
+
+    function directChildContaining(parent, target) {
+      let n = target;
+      while (n && n.parentElement && n.parentElement !== parent) n = n.parentElement;
+      return n && n.parentElement === parent ? n : null;
+    }
+
+    function markHiddenUsageNodes(lca, ctxPanel) {
+      if (!lca || !ctxPanel) return;
+      const ctxBranch = directChildContaining(lca, ctxPanel) || ctxPanel;
+      const quotaPanel = lca.querySelector ? lca.querySelector('[data-testid="model-quota-panel"]') : null;
+      const footerPanel = lca.querySelector ? lca.querySelector('[data-testid="model-quota-plan-footer"]') : null;
+      const quotaBranch = quotaPanel ? directChildContaining(lca, quotaPanel) : null;
+      const footerBranch = footerPanel ? directChildContaining(lca, footerPanel) : null;
+      if (quotaBranch && quotaBranch !== ctxBranch && !quotaBranch.contains(ctxPanel)) {
+        quotaBranch.setAttribute('data-ag-ctx-hidden-usage', '1');
+        let prev = quotaBranch.previousElementSibling;
+        while (prev && prev !== ctxBranch && !prev.contains(ctxPanel)) {
+          const txt = String(prev.textContent || '').trim();
+          const h = prev.getBoundingClientRect ? prev.getBoundingClientRect().height : 99;
+          const isSep = prev.tagName === 'HR' || prev.getAttribute('role') === 'separator' || (!txt && h <= 6);
+          const isUsageHdr = /^(Usage|Quota)$/i.test(txt);
+          if (!isSep && !isUsageHdr) break;
+          prev.setAttribute('data-ag-ctx-hidden-usage', '1');
+          prev = prev.previousElementSibling;
+        }
+      }
+      if (footerBranch && footerBranch !== ctxBranch && !footerBranch.contains(ctxPanel)) {
+        footerBranch.setAttribute('data-ag-ctx-hidden-usage', '1');
+      }
+    }
+
+    function renderMetricsHtml(box, cid) {
+      const mEl = box.querySelector('#ag-ctx-ring-metrics');
+      if (!mEl) return;
+      const en = isEn();
+      const payload = resolveMetricsPayload(cid);
+      const html = payload && payload.hasData && payload.tooltipHtml
+        ? String(payload.tooltipHtml)
+        : `<div class="ag-tt-empty">${en ? 'Turn performance metrics will appear after a response.' : '本轮响应完成后将在此显示实时性能指标。'}</div>`;
+      if (mEl.__agRenderedHtml !== html) {
+        mEl.__agRenderedHtml = html;
+        mEl.innerHTML = html;
+      }
+    }
+
+    function renderBreakdownBody(box) {
+      const state = box.__agRingBdState;
+      const toggleBtn = box.querySelector('#ag-ctx-ring-bd-toggle');
+      const titleEl = box.querySelector('#ag-ctx-ring-bd-title');
+      const metaEl = box.querySelector('#ag-ctx-ring-bd-meta');
+      const chevEl = box.querySelector('#ag-ctx-ring-bd-chev');
+      const bodyEl = box.querySelector('#ag-ctx-ring-bd-body');
+      if (!state || !toggleBtn || !bodyEl) return;
+      const en = isEn();
+      if (titleEl) titleEl.textContent = en ? '✦ Deep Breakdown' : '✦ 深度拆解';
+      if (chevEl) chevEl.textContent = state.expanded ? '▴' : '▾';
+      toggleBtn.setAttribute('aria-expanded', state.expanded ? 'true' : 'false');
+      bodyEl.hidden = !state.expanded;
+
+      const bd = state.data;
+      if (metaEl) {
+        if (bd && bd.ok) {
+          const skillsN = Array.isArray(bd.activeSkills) ? bd.activeSkills.length : 0;
+          const callsN = Number(bd.activeToolCallsCount) || 0;
+          metaEl.textContent = en
+            ? `${callsN} calls · ${skillsN} skills`
+            : `${callsN}次工具 · ${skillsN}技能`;
+        } else {
+          metaEl.textContent = state.loading ? (en ? 'Loading…' : '加载中…') : '';
+        }
+      }
+      if (!state.expanded) return;
+
+      if (state.loading && !bd) {
+        const loadingHtml = `<div class="ag-cr-card"><div class="ag-cr-muted">${en ? 'Analyzing tools, skills & heavy steps…' : '正在解析工具消耗、已加载技能与最重步骤…'}</div></div>`;
+        if (bodyEl.__agBdHtml !== loadingHtml) {
+          bodyEl.__agBdHtml = loadingHtml;
+          bodyEl.innerHTML = loadingHtml;
+        }
+        return;
+      }
+      if (!bd || !bd.ok) {
+        const emptyHtml = `<div class="ag-cr-card"><div class="ag-cr-muted">${en ? 'No transcript breakdown available yet.' : '当前会话暂无可拆解的上下文记录。'}</div></div>`;
+        if (bodyEl.__agBdHtml !== emptyHtml) {
+          bodyEl.__agBdHtml = emptyHtml;
+          bodyEl.innerHTML = emptyHtml;
+        }
+        return;
+      }
+
+      const cats = (Array.isArray(bd.categories) ? bd.categories : []).filter((c) => Number(c.count) > 0 || Number(c.estTokens) > 0);
+      const skills = Array.isArray(bd.activeSkills) ? bd.activeSkills : [];
+      const heavy = Array.isArray(bd.heaviestSteps) ? bd.heaviestSteps : [];
+      const topFiles = Array.isArray(bd.topFiles) ? bd.topFiles : [];
+
+      const nextHtml = `
+        <div class="ag-cr-card">
+          <div class="ag-cr-card-hd">
+            <span>🛠 ${en ? 'Active Window Tool Usage' : '活跃窗口工具消耗'}</span>
+            <span class="ag-cr-mono ag-cr-muted">${Number(bd.activeToolCallsCount) || 0} ${en ? 'calls' : '次'}</span>
+          </div>
+          ${cats.length > 0
+            ? cats.map((c) => `<div class="ag-cr-row"><span>${escHtml(en ? (c.labelEn || c.label) : c.label)} (${c.count})</span><span class="ag-cr-mono ag-cr-muted">~${fmtTok(c.estTokens)} tok</span></div>`).join('')
+            : `<div class="ag-cr-muted">${en ? 'No tool calls in active window' : '当前窗口暂无工具调用'}</div>`}
+        </div>
+        <div class="ag-cr-card">
+          <div class="ag-cr-card-hd">
+            <span>📚 ${en ? 'Loaded Skills & Compactions' : '已加载技能与压缩摘要'}</span>
+            <span class="ag-cr-mono ag-cr-muted">${en ? 'Compacts' : '压缩'} ${Number(bd.compactCount) || 0}</span>
+          </div>
+          ${skills.length > 0
+            ? skills.map((s) => `<div class="ag-cr-row"><span class="ag-cr-trunc">${escHtml(s.name)}</span><span class="ag-cr-mono ag-cr-muted">~${fmtTok(s.estTokens)} tok</span></div>`).join('')
+            : `<div class="ag-cr-muted">${en ? 'No SKILL.md loaded in active window' : '当前窗口未加载额外 SKILL.md'}</div>`}
+          ${bd.checkpointSummaryEstTokens > 0
+            ? `<div class="ag-cr-row" style="margin-top:4px;padding-top:4px;border-top:1px dashed var(--border,rgba(148,163,184,.2));"><span>${en ? 'Compaction Summary' : '压缩摘要估算'}</span><span class="ag-cr-mono ag-cr-muted">~${fmtTok(bd.checkpointSummaryEstTokens)} tok</span></div>`
+            : ''}
+        </div>
+        ${heavy.length > 0 ? `
+          <div class="ag-cr-card">
+            <div class="ag-cr-card-hd"><span>🏋 ${en ? 'Heaviest Steps Top 5' : '最重步骤 Top 5'}</span></div>
+            ${heavy.map((s, i) => `<div class="ag-cr-row"><span class="ag-cr-trunc">#${i + 1} [${escHtml(s.tool)}] ${escHtml(s.target)}</span><span class="ag-cr-mono ag-cr-muted" style="flex-shrink:0;">~${fmtTok(s.estTokens)} tok</span></div>`).join('')}
+          </div>` : ''}
+        ${topFiles.length > 0 ? `
+          <div class="ag-cr-card">
+            <div class="ag-cr-card-hd"><span>📄 ${en ? 'Frequent Read / Edited Files' : '高频读写文件 Top 5'}</span></div>
+            ${topFiles.map((f) => `<div class="ag-cr-row"><span class="ag-cr-mono ag-cr-trunc">${escHtml(f.label)} (${en ? 'R' : '读'}${f.readCount}/${en ? 'W' : '写'}${f.editCount})</span><span class="ag-cr-mono ag-cr-muted" style="flex-shrink:0;">~${fmtTok(f.estTokens)} tok</span></div>`).join('')}
+          </div>` : ''}
+      `;
+      if (bodyEl.__agBdHtml !== nextHtml) {
+        bodyEl.__agBdHtml = nextHtml;
+        bodyEl.innerHTML = nextHtml;
+      }
+    }
+
+    async function fetchBreakdownIntoBox(box, cidHint) {
+      const state = box.__agRingBdState;
+      if (!state || state.loading || typeof window.__ag_v10_invoke_native !== 'function') return;
+      state.loading = true;
+      renderBreakdownBody(box);
+      try {
+        let targetCid = cidHint || detectActiveConvId();
+        if (!targetCid) {
+          try {
+            const listRes = await window.__ag_v10_invoke_native('v10:addon:neko:list-conversations', '{}', 6000);
+            if (listRes && Array.isArray(listRes.conversations) && listRes.conversations.length > 0) {
+              targetCid = String(listRes.conversations[0].id || '').trim().toLowerCase();
+            }
+          } catch {}
+        }
+        if (targetCid) {
+          const bd = await window.__ag_v10_invoke_native('v10:addon:neko:get-breakdown', JSON.stringify({ convId: targetCid }), 8000);
+          if (box.isConnected && bd) {
+            state.cid = targetCid;
+            state.data = bd;
+          }
+        }
+      } catch {}
+      state.loading = false;
+      if (box.isConnected) renderBreakdownBody(box);
+    }
+
+    function ensureConvergedBox(ctxPanel) {
+      const { lca, surface } = resolvePopupHierarchy(ctxPanel);
+      if (!lca || !surface) return;
+      lca.setAttribute('data-ag-ctx-enhanced-popup', '1');
+      surface.setAttribute('data-ag-ctx-enhanced-surface', '1');
+      markHiddenUsageNodes(lca, ctxPanel);
+
+      const cid = detectActiveConvId();
+      let box = lca.querySelector(`#${BOX_ID}`);
+      if (!box) {
+        box = document.createElement('div');
+        box.id = BOX_ID;
+        box.setAttribute('data-ag-no-i18n', '1');
+        box.setAttribute('data-ag-no-ctx', '1');
+        box.__agRingBdState = { expanded: false, loading: false, cid: '', data: null };
+        box.innerHTML = `
+          <div id="ag-ctx-ring-metrics"></div>
+          <div id="ag-ctx-ring-bd-sec">
+            <button type="button" id="ag-ctx-ring-bd-toggle" aria-expanded="false">
+              <span id="ag-ctx-ring-bd-title"></span>
+              <span id="ag-ctx-ring-bd-meta"></span>
+              <span id="ag-ctx-ring-bd-chev">▾</span>
+            </button>
+            <div id="ag-ctx-ring-bd-body" hidden></div>
+          </div>`;
+        try {
+          const csLca = getComputedStyle(lca);
+          const csCtx = getComputedStyle(ctxPanel);
+          if (parseFloat(csLca.paddingLeft) < 6 && parseFloat(csCtx.paddingLeft) >= 6) {
+            box.style.paddingLeft = csCtx.paddingLeft;
+            box.style.paddingRight = csCtx.paddingRight;
+            box.style.paddingBottom = parseFloat(csCtx.paddingBottom) >= 6 ? csCtx.paddingBottom : '12px';
+          }
+        } catch {}
+        box.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const copyBtn = e.target && e.target.closest ? e.target.closest('.ag-tt-copy-btn') : null;
+          if (copyBtn) {
+            const cmd = String(copyBtn.getAttribute('data-ag-copy-cmd') || '').trim();
+            if (cmd && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+              void navigator.clipboard.writeText(cmd).then(() => {
+                copyBtn.textContent = isEn() ? '✓ Copied' : '✓ 已复制';
+              }).catch(() => {});
+            }
+            return;
+          }
+          const tog = e.target && e.target.closest ? e.target.closest('#ag-ctx-ring-bd-toggle') : null;
+          if (!tog) return;
+          e.preventDefault();
+          const state = box.__agRingBdState;
+          state.expanded = !state.expanded;
+          const liveCid = detectActiveConvId();
+          if (state.expanded && (!state.data || (liveCid && state.cid && state.cid !== liveCid))) {
+            if (liveCid && state.cid && state.cid !== liveCid) state.data = null;
+            void fetchBreakdownIntoBox(box, liveCid);
+          } else {
+            renderBreakdownBody(box);
+          }
+        });
+        lca.appendChild(box);
+      }
+
+      renderMetricsHtml(box, cid);
+      renderBreakdownBody(box);
+    }
+
+    function scanRingPopups() {
+      syncRingEnhanceAttr();
+      if (!isRingOn()) return;
+      const panels = Array.from(document.querySelectorAll('[data-testid="context-usage-panel"]')).filter(isVisibleEl);
+      for (let i = 0; i < panels.length; i++) {
+        ensureConvergedBox(panels[i]);
+      }
+    }
+
+    let rafId = null;
+    const scheduleScan = () => {
+      if (rafId !== null) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = null;
+        scanRingPopups();
+      });
+    };
+
+    const mo = new MutationObserver(() => {
+      if (!isRingOn()) return;
+      if (document.querySelector('[data-testid="context-usage-panel"]')) scheduleScan();
+    });
+    if (document.body) {
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+    const onMetricsSync = () => { if (document.getElementById(BOX_ID)) scheduleScan(); };
+    const onPrefsSync = () => { syncRingEnhanceAttr(); if (isRingOn()) scheduleScan(); };
+    const onLangChanged = () => { if (document.getElementById(BOX_ID)) scheduleScan(); };
+
+    document.addEventListener('__ag_v10_metrics_sync', onMetricsSync);
+    document.addEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+    document.addEventListener('__ag_v10_lang_changed', onLangChanged);
+    scheduleScan();
+
+    cleanups.push(() => {
+      try { mo.disconnect(); } catch {}
+      if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+      document.removeEventListener('__ag_v10_metrics_sync', onMetricsSync);
+      document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+      document.removeEventListener('__ag_v10_lang_changed', onLangChanged);
+      try { document.getElementById(BOX_ID)?.remove?.(); } catch {}
+    });
+  })();
 
   window.__ag_native_mw_cleanup = () => {
     while (cleanups.length) {
