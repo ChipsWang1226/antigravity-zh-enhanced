@@ -4508,6 +4508,106 @@ html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-p
 html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-ring-after {
   margin-left: 0 !important;
 }
+
+/* 统一实时指标为顶部原生极简中性灰阶（仅保留极限警示红） */
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-cache-tag:is(.ag-cache-good, .ag-cache-fair, .ag-cache-low) {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 6%, transparent) !important;
+  border-color: color-mix(in srgb, var(--foreground, #1f2328) 14%, transparent) !important;
+  color: var(--foreground, #0A0A0A) !important;
+  font-weight: 500 !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) :is(.ag-tt-num-good, .ag-tt-num-fair, .ag-tt-num-low) {
+  color: var(--foreground, #0A0A0A) !important;
+  font-weight: 500 !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) :is(.ag-tt-think-lbl, .ag-tt-resp-lbl) {
+  color: var(--muted-foreground, #57534E) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-split-track {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-split-think {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 65%, transparent) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-split-resp {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-ctx-bar {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent) !important;
+  border-color: transparent !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-ctx-fill:not(.ag-ctx-crit) {
+  background: color-mix(in srgb, var(--foreground, #1f2328) 60%, transparent) !important;
+}
+
+/* 圆环收敛弹窗专用排版对齐（复刻顶部「上下文窗口」字体、留白与灰阶双段条） */
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics {
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif) !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-hdr {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--foreground, #0A0A0A) !important;
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 8px !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-hdr-meta {
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: var(--muted-foreground, #57534E) !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-row {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  padding: 1.5px 0;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-lbl {
+  color: var(--muted-foreground, #57534E) !important;
+  font-weight: 400 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-val {
+  color: var(--foreground, #0A0A0A) !important;
+  font-weight: 450 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-muted-note,
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-sep {
+  color: var(--muted-foreground, #57534E) !important;
+  font-weight: 400 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-crit-txt {
+  color: #B91C1C !important;
+  font-weight: 500 !important;
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-crit-txt {
+  color: #F87171 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-block {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-track {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent);
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-think {
+  height: 100%;
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 65%, transparent);
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-resp {
+  height: 100%;
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent);
+}
 /* __AG_V15_ENHANCE_CSS_END__ */
 /* __AG_BUNDLED_QUOTA_BAR_CSS_START__ */
 /* ============================================================================

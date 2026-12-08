@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.20)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.21)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -102,7 +102,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 Embeds backend capabilities directly into Antigravity's main process (`dist/patch_backend.js` using Electron's built-in `node:sqlite`) with zero external Node.js daemons or CDP ports:
 
-- **Context Ring Popup Enhancement (`contextRingEnhance`, `v1.6.20`)**: Enabled by default under **Smart Enhancements**. Automatically hides the compact ring/hover tooltip on the composer pill and hides the official popup's built-in `Usage` section, converging **live turn metrics** and a collapsible **Deep Breakdown** (tool usage, loaded skills, heaviest steps Top 5) directly inside the official context ring popup with per-`cascadeId` metrics isolation.
+- **Context Ring Popup Enhancement (`contextRingEnhance`, `v1.6.20`, monochrome polish in `v1.6.21`)**: Enabled by default under **Smart Enhancements**. Automatically hides the compact ring/hover tooltip on the composer pill and hides the official popup's built-in `Usage` section, converging **live turn metrics** (styled in the same restrained monochrome sans-serif layout as the native Context Window, with merged `Turn · Avg` cache hit and a full-width grayscale output split bar) and a collapsible **Deep Breakdown** (tool usage, loaded skills, heaviest steps Top 5) directly inside the official context ring popup with per-`cascadeId` metrics isolation.
 - **Live Metrics Pill & Hover Card (`metrics`)**: Displays `TPS · TTFT · Out` inline with the composer model selector (toggling off Context Ring Enhance restores the ring & hover tooltip).
 - **Persistent Model Quota Bar (`quota-bar` + `remote-metrics`)**: Titlebar pill (`#ag-titlebar-quota-pill`) and sidebar widget with remaining quota and reset countdown, auto-refreshing ~1s after each completed turn (`0` tokens) and configurable **Idle Refresh** (`10s / 20s / 25s / 30s / 60s`).
 
@@ -169,7 +169,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.6.20 (`v1.6.1+` can also be updated directly inside the app)
+# Install or upgrade to v1.6.21 (`v1.6.1+` can also be updated directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
@@ -236,7 +236,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.6.20)
+├── version.json                  # Version metadata (current v1.6.21)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
 ├── data/                         # Base hybrid dictionary & dynamic regex sources

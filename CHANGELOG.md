@@ -6,6 +6,37 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.21] - 2026-12-08 (`20261208-v1.6.21`)
+
+### 🎨 体验优化：上下文圆环弹窗与实时指标极简灰阶统一（UX Polish）
+
+- **圆环收敛弹窗全面对齐原生「上下文窗口」风格（`#ag-ctx-ring-metrics`）**：
+  - **去掉重复信息与花哨撞色**：主进程 `parseConversationMetrics` 新增独立的 `ringTooltipHtml`，移除与顶部「上下文窗口」重复的 `会话总计` 进度条，将总轮次/调用数合并至标题行（`本轮与会话` / `Turn & Session`），将 `本轮` 与 `全轮均` 缓存命中率合并进 `缓存命中` / `Cache Hit` 单行展示；
+  - **灰阶双段「输出比例」与原生排版对齐**：采用与顶部一致的无衬线字体（`var(--font-sans)` + `tabular-nums`）、实线分隔与留白节奏；「输出比例」改为行内比例文字配全宽深灰/中灰双段进度条（`.ag-tt-ring-split-track`）；
+  - **「深度拆解」极简纯文本化**：移除切换标题的 `✦` 以及四个拆解卡片标题中的彩色 Emoji（`🛠 / 📚 / 🏋 / 📄`），虚线分隔改为极细实线。
+- **独立悬浮 Tooltip 同步灰阶收敛（`#ag-live-metrics-tooltip`）**：
+  - 关闭「上下文圆环弹窗增强」时使用的悬浮详情卡继续保留自身的上下文进度条，但将绿/黄/橙缓存胶囊、四档数字染色与橙蓝拆分条统一为中性灰阶（支持亮色 / 暗色 / `claude-warm` 全主题，仅在缓存 `<50%` 或上下文 `>400K` 等极端异常时保留克制警示红）。
+- **测试回归**：`test_suite.py` 新增对 `ringTooltipHtml`、`.ag-tt-ring-split-track` 及圆环弹窗无 Emoji 的结构断言。
+
+> **English Summary**: Polished the Context Ring Popup (`#ag-ctx-ring-metrics`) and live metrics hover tooltip (`#ag-live-metrics-tooltip`) to match the native Context Window's restrained monochrome typography and spacing. Added a dedicated `ringTooltipHtml` payload (removing the redundant `Session Total` context bar, merging turn/session metadata into the header and `Turn · Avg` cache rates into `Cache Hit`, using a full-width two-tone grayscale split bar for `Output Split`, and stripping `✦`/emojis from `Deep Breakdown`), while harmonizing the standalone hover tooltip to neutral grayscale across light, dark, and `claude-warm` themes (reserving muted red strictly for critical thresholds).
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.20...v1.6.21](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.20...v1.6.21)
+
+---
+
 ## [v1.6.20] - 2026-12-06 (`20261206-v1.6.20`)
 
 ### ✨ 新增功能（New Features）

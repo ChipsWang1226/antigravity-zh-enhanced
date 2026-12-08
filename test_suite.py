@@ -2652,18 +2652,27 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
 
     rt_tpl_txt = open(os.path.join(repo_root, "assets", "runtime_template.js"), "r", encoding="utf-8").read()
     theme_css_txt = open(os.path.join(repo_root, "assets", "theme.css"), "r", encoding="utf-8").read()
+    backend_js_txt = open(os.path.join(repo_root, "assets", "patch_backend.js"), "r", encoding="utf-8").read()
     for req_rt in ("isContextRingEnhanced", "showMetricsTooltipForPill", "initContextRingEnhancer", "ag-ctx-ring-converged-box"):
         assert req_rt in rt_tpl_txt, f"assets/runtime_template.js 缺少上下文圆环收敛逻辑: {req_rt}"
     for req_css in (
         ":is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-",
         'html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-ctx-ring',
+        "#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-track",
     ):
         assert req_css in theme_css_txt, f"assets/theme.css 缺少极简胶囊/圆环弹窗样式: {req_css}"
+    for req_be in ("ringTooltipHtml", "本轮与会话", "缓存命中", "ag-tt-ring-split-track"):
+        assert req_be in backend_js_txt, f"assets/patch_backend.js 缺少方案 C ringTooltipHtml 字段或结构: {req_be}"
 
     mw_marker = "const nativeCode = \""
     mw_pos = rt_tpl_txt.index(mw_marker) + len("const nativeCode = ")
     mw_end = rt_tpl_txt.index(";\n", mw_pos)
     native_mw_js = json.loads(rt_tpl_txt[mw_pos:mw_end])
+    ring_js = native_mw_js[native_mw_js.index("function initContextRingEnhancer()"):]
+    assert "payload.ringTooltipHtml || payload.tooltipHtml" in ring_js, "initContextRingEnhancer 未优先使用 ringTooltipHtml"
+    assert "'✦ Deep Breakdown'" not in ring_js and "'✦ 深度拆解'" not in ring_js, "initContextRingEnhancer 仍残留 ✦ 图标"
+    for legacy_emoji in ("🛠 ", "📚 ", "🏋 ", "📄 "):
+        assert legacy_emoji not in ring_js, f"initContextRingEnhancer 深度拆解卡片仍残留 Emoji: {legacy_emoji}"
     pill_fn_start = rt_tpl_txt.index("  function isContextRingEnhanced() {")
     pill_fn_end = rt_tpl_txt.index("\n  function createPillElement()", pill_fn_start)
     pill_tt_snippet = rt_tpl_txt[pill_fn_start:pill_fn_end]

@@ -1130,6 +1130,106 @@ html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-p
 html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-pill) .ag-ring-after {
   margin-left: 0 !important;
 }
+
+/* 统一实时指标为顶部原生极简中性灰阶（仅保留极限警示红） */
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-cache-tag:is(.ag-cache-good, .ag-cache-fair, .ag-cache-low) {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 6%, transparent) !important;
+  border-color: color-mix(in srgb, var(--foreground, #1f2328) 14%, transparent) !important;
+  color: var(--foreground, #0A0A0A) !important;
+  font-weight: 500 !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) :is(.ag-tt-num-good, .ag-tt-num-fair, .ag-tt-num-low) {
+  color: var(--foreground, #0A0A0A) !important;
+  font-weight: 500 !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) :is(.ag-tt-think-lbl, .ag-tt-resp-lbl) {
+  color: var(--muted-foreground, #57534E) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-split-track {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-split-think {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 65%, transparent) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-split-resp {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent) !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-ctx-bar {
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent) !important;
+  border-color: transparent !important;
+}
+:is(html, html[data-ag-theme-mode="dark"] body, body.dark, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"])[data-ag-theme-mode="dark"] body, html[data-ag-dark-preset="claude-warm"]:not([data-ag-preset="native"]) body.dark) :is(#ag-live-metrics-tooltip, #ag-ctx-ring-metrics) .ag-tt-ctx-fill:not(.ag-ctx-crit) {
+  background: color-mix(in srgb, var(--foreground, #1f2328) 60%, transparent) !important;
+}
+
+/* 圆环收敛弹窗专用排版对齐（复刻顶部「上下文窗口」字体、留白与灰阶双段条） */
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics {
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif) !important;
+  font-variant-numeric: tabular-nums !important;
+  font-size: 12px !important;
+  line-height: 1.6 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-hdr {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--foreground, #0A0A0A) !important;
+  border-bottom: none !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 8px !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-hdr-meta {
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  color: var(--muted-foreground, #57534E) !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-row {
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 1.6 !important;
+  padding: 1.5px 0;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-lbl {
+  color: var(--muted-foreground, #57534E) !important;
+  font-weight: 400 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-val {
+  color: var(--foreground, #0A0A0A) !important;
+  font-weight: 450 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-muted-note,
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-sep {
+  color: var(--muted-foreground, #57534E) !important;
+  font-weight: 400 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-crit-txt {
+  color: #B91C1C !important;
+  font-weight: 500 !important;
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) #ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-crit-txt {
+  color: #F87171 !important;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-block {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-track {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent);
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-think {
+  height: 100%;
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 65%, transparent);
+}
+#ag-ctx-ring-converged-box #ag-ctx-ring-metrics .ag-tt-ring-split-resp {
+  height: 100%;
+  background-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent);
+}
 /* __AG_V15_ENHANCE_CSS_END__ */
 """
     assert "#ag-live-metrics-tooltip .ag-tt-" in css_text, "upstream theme.css 缺少 .ag-tt- 样式规则"
@@ -1229,6 +1329,96 @@ def build_backend_module() -> int:
         "// ============================================================================\n// 5. CDP 目标发现、WebSocket 会话挂载与热更新推送",
         include_end=False,
         label="daemon-section-4-and-4.5",
+    )
+    metrics_and_ta_slice = must_replace(
+        metrics_and_ta_slice,
+        "    let inlineHtml = '';\n    let tooltipHtml = '';",
+        "    let inlineHtml = '';\n    let tooltipHtml = '';\n    let ringTooltipHtml = '';",
+        "daemon-ring-tooltip-decl",
+    )
+    metrics_and_ta_slice = must_replace(
+        metrics_and_ta_slice,
+        """            subRowHtml,
+            outputRowHtml,
+            zhWarnRowHtml
+          ].join('');
+    } else {""",
+        """            subRowHtml,
+            outputRowHtml,
+            zhWarnRowHtml
+          ].join('');
+      ringTooltipHtml = tooltipHtml;
+    } else {""",
+        "daemon-ring-tooltip-full-fallback",
+    )
+    metrics_and_ta_slice = must_replace(
+        metrics_and_ta_slice,
+        """            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-bar-group"><span class="ag-tt-ctx-bar"><span class="ag-tt-ctx-fill ${ctxClass}" style="width:${clampedPct}%"></span></span><span class="ag-tt-bar-lbl ag-tt-num-${ctxVolTier}">${fmtTok(last.ctx)}/${limitStr} (${ctxPct}%)</span></span><span class="ag-tt-nowrap"><span class="ag-tt-lbl">全轮次平均缓存 </span><span class="ag-tt-val ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</span></span></div>`,
+            zhWarnRowHtml
+          ].join('');
+    }
+
+    const uncBackoffActive = Boolean(
+      childSnap?.uncBackoffActive || (uncParent && Date.now() < wslUncBackoffUntil)
+    );
+    const payload = {
+      cascadeId,
+      hasData: true,
+      dbFound: true,
+      sig: compositeSig,
+      isDraining,
+      partialStale,
+      uncBackoffActive,
+      inlineHtml,
+      tooltipHtml
+    };""",
+        """            `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-bar-group"><span class="ag-tt-ctx-bar"><span class="ag-tt-ctx-fill ${ctxClass}" style="width:${clampedPct}%"></span></span><span class="ag-tt-bar-lbl ag-tt-num-${ctxVolTier}">${fmtTok(last.ctx)}/${limitStr} (${ctxPct}%)</span></span><span class="ag-tt-nowrap"><span class="ag-tt-lbl">全轮次平均缓存 </span><span class="ag-tt-val ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</span></span></div>`,
+            zhWarnRowHtml
+          ].join('');
+
+      const ringSplitRowEn = effectiveThinkUnreported
+        ? `<div class="ag-tt-row"><span class="ag-tt-lbl">Output</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-muted-note">(Think+Resp merged)</span></span></div>`
+        : `<div class="ag-tt-ring-split-block"><div class="ag-tt-row"><span class="ag-tt-lbl">Output Split</span><span class="ag-tt-val ag-tt-muted-note">Think ${thinkRatioPct}% · Resp ${respRatioPct}%</span></div><div class="ag-tt-ring-split-track"><span class="ag-tt-ring-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-ring-split-resp" style="width:${respRatioPct}%"></span></div></div>`;
+      const ringSplitRowZh = effectiveThinkUnreported
+        ? `<div class="ag-tt-row"><span class="ag-tt-lbl">本轮输出</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-muted-note">(接口合并计入思考链)</span></span></div>`
+        : `<div class="ag-tt-ring-split-block"><div class="ag-tt-row"><span class="ag-tt-lbl">输出比例</span><span class="ag-tt-val ag-tt-muted-note">思考链 ${thinkRatioPct}% · 正文/工具 ${respRatioPct}%</span></div><div class="ag-tt-ring-split-track"><span class="ag-tt-ring-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-ring-split-resp" style="width:${respRatioPct}%"></span></div></div>`;
+
+      ringTooltipHtml = isEnMetrics
+        ? [
+            `<div class="ag-tt-hdr"><span>Turn & Session</span><span class="ag-tt-hdr-meta">${turnHdrLabelEn} (${effectiveTurnSteps} ${effectiveTurnSteps === 1 ? 'step' : 'steps'} / ${turnDurStr}) · ${valid.length} calls</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Throughput</span><span class="ag-tt-val">${useStream ? `Stream ${rawStreamTps.toFixed(1)} tok/s · ` : ''}E2E ${e2eTps.toFixed(1)} tok/s</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Latency</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s · Stream ${last.stream.toFixed(2)}s · Total ${last.totDur.toFixed(2)}s` : `Wait ${last.ttft.toFixed(2)}s · Flush ${last.stream.toFixed(2)}s · Total ${last.totDur.toFixed(2)}s`}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Net Input</span><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Cache Hit</span><span class="ag-tt-val">Turn <span class="${lastCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${lastCacheRate}%</span><span class="ag-tt-sep"> · </span>Avg <span class="${sessionCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${sessionCacheRate}%</span></span></div>`,
+            ringSplitRowEn
+          ].join('')
+        : [
+            `<div class="ag-tt-hdr"><span>本轮与会话</span><span class="ag-tt-hdr-meta">${turnHdrLabelZh} (${effectiveTurnSteps}步 / ${turnDurStr}) · 总 ${valid.length} 次</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">生成速度</span><span class="ag-tt-val">${useStream ? `流式 ${rawStreamTps.toFixed(1)} tok/s · ` : ''}端到端 ${e2eTps.toFixed(1)} tok/s</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">响应耗时</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s · 流式 ${last.stream.toFixed(2)}s · 总计 ${last.totDur.toFixed(2)}s` : `等待 ${last.ttft.toFixed(2)}s · 刷出 ${last.stream.toFixed(2)}s · 总计 ${last.totDur.toFixed(2)}s`}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">本轮净增</span><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">缓存命中</span><span class="ag-tt-val">本轮 <span class="${lastCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${lastCacheRate}%</span><span class="ag-tt-sep"> · </span>全轮均 <span class="${sessionCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${sessionCacheRate}%</span></span></div>`,
+            ringSplitRowZh,
+            zhWarnRowHtml
+          ].join('');
+    }
+
+    const uncBackoffActive = Boolean(
+      childSnap?.uncBackoffActive || (uncParent && Date.now() < wslUncBackoffUntil)
+    );
+    const payload = {
+      cascadeId,
+      hasData: true,
+      dbFound: true,
+      sig: compositeSig,
+      isDraining,
+      partialStale,
+      uncBackoffActive,
+      inlineHtml,
+      tooltipHtml,
+      ringTooltipHtml
+    };""",
+        "daemon-ring-tooltip-layout-c",
     )
     cm_helpers_slice = extract_block(
         dm,
@@ -2339,7 +2529,7 @@ function initPatchBackend() {
         continue;
       }
 
-      const renderedSig = `${payload.hasData ? '1' : '0'}:${payload.dbFound ? '1' : '0'}\\n${payload.inlineHtml || ''}\\n${payload.tooltipHtml || ''}`;
+      const renderedSig = `${payload.hasData ? '1' : '0'}:${payload.dbFound ? '1' : '0'}\\n${payload.inlineHtml || ''}\\n${payload.tooltipHtml || ''}\\n${payload.ringTooltipHtml || ''}`;
       if (forcePush || !prev || renderedSig !== prev.renderedSig) {
         try {
           sub.sender.send('v10:metrics:update', payload);
@@ -9715,22 +9905,22 @@ html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-popup="1"] [data-testid
 html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-popup="1"] [data-ag-ctx-hidden-usage="1"]{display:none !important;}
 html[data-ag-ctx-ring-enhance="1"] [data-ag-ctx-enhanced-surface="1"]{min-width:min(370px,92vw) !important;max-width:min(440px,94vw) !important;max-height:min(80vh,680px) !important;overflow-y:auto !important;overscroll-behavior:contain;}
 html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none !important;}
-#ag-ctx-ring-converged-box{margin-top:8px;padding-top:8px;border-top:1px solid var(--border,rgba(148,163,184,.2));font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);}
+#ag-ctx-ring-converged-box{margin-top:12px;padding-top:12px;border-top:1px solid var(--border,rgba(148,163,184,.2));font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);}
 #ag-ctx-ring-converged-box *{box-sizing:border-box;}
-#ag-ctx-ring-metrics{font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-variant-numeric:tabular-nums;font-size:11px;line-height:1.55;}
-#ag-ctx-ring-metrics .ag-tt-empty{font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);font-size:11px;color:var(--muted-foreground,#8b949e);padding:2px 0;}
-#ag-ctx-ring-bd-sec{margin-top:8px;padding-top:7px;border-top:1px dashed var(--border,rgba(148,163,184,.22));}
-#ag-ctx-ring-bd-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--foreground,inherit);font-size:11.5px;font-weight:600;cursor:pointer;text-align:left;transition:background-color 120ms ease,border-color 120ms ease;}
-#ag-ctx-ring-bd-toggle:hover{background:color-mix(in srgb,var(--foreground,#888) 7%,transparent);border-color:var(--border,rgba(148,163,184,.2));}
-#ag-ctx-ring-bd-meta{font-size:10.5px;font-weight:500;color:var(--muted-foreground,#8b949e);font-variant-numeric:tabular-nums;margin-left:auto;}
-#ag-ctx-ring-bd-body{margin-top:6px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
+#ag-ctx-ring-metrics{font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);font-variant-numeric:tabular-nums;font-size:12px;line-height:1.6;}
+#ag-ctx-ring-metrics .ag-tt-empty{font-family:var(--font-sans,-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif);font-size:12px;color:var(--muted-foreground,#8b949e);padding:2px 0;}
+#ag-ctx-ring-bd-sec{margin-top:12px;padding-top:10px;border-top:1px solid var(--border,rgba(148,163,184,.2));}
+#ag-ctx-ring-bd-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 2px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--foreground,inherit);font-size:12.5px;font-weight:500;cursor:pointer;text-align:left;transition:opacity 120ms ease,background-color 120ms ease;}
+#ag-ctx-ring-bd-toggle:hover{background:color-mix(in srgb,var(--foreground,#888) 5%,transparent);}
+#ag-ctx-ring-bd-meta{font-size:11.5px;font-weight:400;color:var(--muted-foreground,#8b949e);font-variant-numeric:tabular-nums;margin-left:auto;}
+#ag-ctx-ring-bd-body{margin-top:8px;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;overscroll-behavior:contain;padding-right:2px;}
 #ag-ctx-ring-bd-body[hidden]{display:none !important;}
-.ag-cr-card{padding:7px 9px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,.16));background:color-mix(in srgb,var(--foreground,#888) 4%,transparent);}
-.ag-cr-card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;margin-bottom:4px;}
-.ag-cr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.8px;line-height:1.45;padding:1.5px 0;}
-.ag-cr-mono{font-family:var(--font-mono,ui-monospace,SFMono-Regular,Menlo,monospace);font-variant-numeric:tabular-nums;}
+.ag-cr-card{padding:8px 10px;border-radius:8px;border:1px solid var(--border,rgba(148,163,184,.18));background:color-mix(in srgb,var(--foreground,#888) 3%,transparent);}
+.ag-cr-card-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:500;margin-bottom:4px;}
+.ag-cr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;line-height:1.5;padding:1.5px 0;}
+.ag-cr-mono{font-variant-numeric:tabular-nums;}
 .ag-cr-trunc{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.ag-cr-muted{font-size:10.8px;color:var(--muted-foreground,#8b949e);}
+.ag-cr-muted{font-size:11.5px;color:var(--muted-foreground,#8b949e);}
 `;
 
   let styleEl = document.getElementById(STYLE_ID);
@@ -13033,8 +13223,9 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       if (!mEl) return;
       const en = isEn();
       const payload = resolveMetricsPayload(cid);
-      const html = payload && payload.hasData && payload.tooltipHtml
-        ? String(payload.tooltipHtml)
+      const rawRingHtml = payload && payload.hasData ? (payload.ringTooltipHtml || payload.tooltipHtml) : '';
+      const html = rawRingHtml
+        ? String(rawRingHtml)
         : `<div class="ag-tt-empty">${en ? 'Turn performance metrics will appear after a response.' : '本轮响应完成后将在此显示实时性能指标。'}</div>`;
       if (mEl.__agRenderedHtml !== html) {
         mEl.__agRenderedHtml = html;
@@ -13051,7 +13242,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       const bodyEl = box.querySelector('#ag-ctx-ring-bd-body');
       if (!state || !toggleBtn || !bodyEl) return;
       const en = isEn();
-      if (titleEl) titleEl.textContent = en ? '✦ Deep Breakdown' : '✦ 深度拆解';
+      if (titleEl) titleEl.textContent = en ? 'Deep Breakdown' : '深度拆解';
       if (chevEl) chevEl.textContent = state.expanded ? '▴' : '▾';
       toggleBtn.setAttribute('aria-expanded', state.expanded ? 'true' : 'false');
       bodyEl.hidden = !state.expanded;
@@ -13095,7 +13286,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       const nextHtml = `
         <div class="ag-cr-card">
           <div class="ag-cr-card-hd">
-            <span>🛠 ${en ? 'Active Window Tool Usage' : '活跃窗口工具消耗'}</span>
+            <span>${en ? 'Active Window Tool Usage' : '活跃窗口工具消耗'}</span>
             <span class="ag-cr-mono ag-cr-muted">${Number(bd.activeToolCallsCount) || 0} ${en ? 'calls' : '次'}</span>
           </div>
           ${cats.length > 0
@@ -13104,7 +13295,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
         </div>
         <div class="ag-cr-card">
           <div class="ag-cr-card-hd">
-            <span>📚 ${en ? 'Loaded Skills & Compactions' : '已加载技能与压缩摘要'}</span>
+            <span>${en ? 'Loaded Skills & Compactions' : '已加载技能与压缩摘要'}</span>
             <span class="ag-cr-mono ag-cr-muted">${en ? 'Compacts' : '压缩'} ${Number(bd.compactCount) || 0}</span>
           </div>
           ${skills.length > 0
@@ -13116,12 +13307,12 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
         </div>
         ${heavy.length > 0 ? `
           <div class="ag-cr-card">
-            <div class="ag-cr-card-hd"><span>🏋 ${en ? 'Heaviest Steps Top 5' : '最重步骤 Top 5'}</span></div>
+            <div class="ag-cr-card-hd"><span>${en ? 'Heaviest Steps Top 5' : '最重步骤 Top 5'}</span></div>
             ${heavy.map((s, i) => `<div class="ag-cr-row"><span class="ag-cr-trunc">#${i + 1} [${escHtml(s.tool)}] ${escHtml(s.target)}</span><span class="ag-cr-mono ag-cr-muted" style="flex-shrink:0;">~${fmtTok(s.estTokens)} tok</span></div>`).join('')}
           </div>` : ''}
         ${topFiles.length > 0 ? `
           <div class="ag-cr-card">
-            <div class="ag-cr-card-hd"><span>📄 ${en ? 'Frequent Read / Edited Files' : '高频读写文件 Top 5'}</span></div>
+            <div class="ag-cr-card-hd"><span>${en ? 'Frequent Read / Edited Files' : '高频读写文件 Top 5'}</span></div>
             ${topFiles.map((f) => `<div class="ag-cr-row"><span class="ag-cr-mono ag-cr-trunc">${escHtml(f.label)} (${en ? 'R' : '读'}${f.readCount}/${en ? 'W' : '写'}${f.editCount})</span><span class="ag-cr-mono ag-cr-muted" style="flex-shrink:0;">~${fmtTok(f.estTokens)} tok</span></div>`).join('')}
           </div>` : ''}
       `;

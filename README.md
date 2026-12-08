@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.20)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.21)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -103,11 +103,11 @@
 
 将原本依赖外部 Node 守护进程与 CDP 调试端口的能力直接内嵌至 Antigravity 主进程模块（`dist/patch_backend.js`，复用 Electron 内置 `node:sqlite`），随客户端启停、零额外端口或后台残留：
 
-- **上下文圆环弹窗增强（`contextRingEnhance`，`v1.6.20` 新增）**：默认开启（可在「智能增强工具」随时切换）。开启后自动隐藏底栏胶囊上的小圆环与独立悬浮 Tooltip，并将官方圆环弹窗内的 `Usage` / 配额区域隐藏，把 **实时性能指标** 与可折叠的 **「✦ 深度拆解」**（工具消耗、已加载技能、最重步骤 Top 5）直接收敛进官方上下文圆环弹窗，按会话 `cascadeId` 独立缓存、清爽不重复。
-- **实时指标胶囊 & 悬浮详情卡（`metrics`）**：在输入框模型栏同行展示 `TPS · TTFT · Out`（关闭圆环弹窗增强时恢复圆环与悬停详情卡）。
+- **上下文圆环弹窗增强（`contextRingEnhance`，`v1.6.20` 新增，`v1.6.21` 极简灰阶重构）**：默认开启（可在「智能增强工具」随时切换）。开启后自动隐藏底栏胶囊上的小圆环与独立悬浮 Tooltip，并将官方圆环弹窗内的 `Usage` / 配额区域隐藏，把 **实时性能指标**（对齐原生「上下文窗口」的极简灰阶排版、合并缓存命中行与灰阶双段输出比例条）与可折叠的 **「深度拆解」**（工具消耗、已加载技能、最重步骤 Top 5）直接收敛进官方上下文圆环弹窗，按会话 `cascadeId` 独立缓存、清爽不重复。
+- **实时指标胶囊 & 悬浮详情卡（`metrics`）**：在输入框模型栏同行展示 `TPS · TTFT · Out`（关闭圆环弹窗增强时恢复圆环与统一灰阶风格的悬停详情卡）。
 - **常驻模型配额监控（`quota-bar` + `remote-metrics`）**：顶栏胶囊（`#ag-titlebar-quota-pill`）与侧栏配额条实时展示各配额池剩余额度与重置倒计时，每轮对话结束 1 秒后自动无损刷新（`0 Token` 消耗），并支持 `10s / 20s / 25s / 30s / 60s` 闲置刷新频率切换。
 
-| 上下文圆环弹窗增强（收敛性能指标） | 展开「✦ 深度拆解」明细 |
+| 上下文圆环弹窗增强（收敛性能指标） | 展开「深度拆解」明细 |
 | :---: | :---: |
 | <img src="docs/images/context-ring-popup.jpg" alt="上下文圆环弹窗增强" width="410"/> | <img src="docs/images/context-ring-breakdown.jpg" alt="上下文圆环深度拆解" width="410"/> |
 
@@ -170,7 +170,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.6.20 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.6.21 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
@@ -237,7 +237,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.6.20）
+├── version.json                  # 版本信息文件（当前 v1.6.21）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据

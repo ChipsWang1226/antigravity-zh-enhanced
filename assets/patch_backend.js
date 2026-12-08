@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.6.20 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.6.21 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -31,7 +31,7 @@ const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
 const RUNTIME_DIR = path.join(GEMINI_DIR, 'patch_runtime');
 const RUNTIME_PATCHER_PATH = path.join(RUNTIME_DIR, 'antigravity_patcher.py');
 const AUTO_REPATCH_LOG_PATH = path.join(CACHE_DIR, 'auto-repatch.log');
-const BASE_VERSION = '20261206-v1.6.20';
+const BASE_VERSION = '20261208-v1.6.21';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -2333,6 +2333,7 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
     const turnsUnitZh = isSubagentWakeTurns ? '次唤醒' : '轮提问';
     let inlineHtml = '';
     let tooltipHtml = '';
+    let ringTooltipHtml = '';
 
     if (isFullMetrics) {
       const subInlineHtml =
@@ -2419,6 +2420,7 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
             outputRowHtml,
             zhWarnRowHtml
           ].join('');
+      ringTooltipHtml = tooltipHtml;
     } else {
       const clampedPct = Math.max(0, Math.min(100, ctxPct));
       const ringVisualPct = last.ctx > 0 && clampedPct < 5 ? 5 : clampedPct;
@@ -2483,6 +2485,32 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
             `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-bar-group"><span class="ag-tt-ctx-bar"><span class="ag-tt-ctx-fill ${ctxClass}" style="width:${clampedPct}%"></span></span><span class="ag-tt-bar-lbl ag-tt-num-${ctxVolTier}">${fmtTok(last.ctx)}/${limitStr} (${ctxPct}%)</span></span><span class="ag-tt-nowrap"><span class="ag-tt-lbl">全轮次平均缓存 </span><span class="ag-tt-val ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</span></span></div>`,
             zhWarnRowHtml
           ].join('');
+
+      const ringSplitRowEn = effectiveThinkUnreported
+        ? `<div class="ag-tt-row"><span class="ag-tt-lbl">Output</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-muted-note">(Think+Resp merged)</span></span></div>`
+        : `<div class="ag-tt-ring-split-block"><div class="ag-tt-row"><span class="ag-tt-lbl">Output Split</span><span class="ag-tt-val ag-tt-muted-note">Think ${thinkRatioPct}% · Resp ${respRatioPct}%</span></div><div class="ag-tt-ring-split-track"><span class="ag-tt-ring-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-ring-split-resp" style="width:${respRatioPct}%"></span></div></div>`;
+      const ringSplitRowZh = effectiveThinkUnreported
+        ? `<div class="ag-tt-row"><span class="ag-tt-lbl">本轮输出</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-muted-note">(接口合并计入思考链)</span></span></div>`
+        : `<div class="ag-tt-ring-split-block"><div class="ag-tt-row"><span class="ag-tt-lbl">输出比例</span><span class="ag-tt-val ag-tt-muted-note">思考链 ${thinkRatioPct}% · 正文/工具 ${respRatioPct}%</span></div><div class="ag-tt-ring-split-track"><span class="ag-tt-ring-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-ring-split-resp" style="width:${respRatioPct}%"></span></div></div>`;
+
+      ringTooltipHtml = isEnMetrics
+        ? [
+            `<div class="ag-tt-hdr"><span>Turn & Session</span><span class="ag-tt-hdr-meta">${turnHdrLabelEn} (${effectiveTurnSteps} ${effectiveTurnSteps === 1 ? 'step' : 'steps'} / ${turnDurStr}) · ${valid.length} calls</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Throughput</span><span class="ag-tt-val">${useStream ? `Stream ${rawStreamTps.toFixed(1)} tok/s · ` : ''}E2E ${e2eTps.toFixed(1)} tok/s</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Latency</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s · Stream ${last.stream.toFixed(2)}s · Total ${last.totDur.toFixed(2)}s` : `Wait ${last.ttft.toFixed(2)}s · Flush ${last.stream.toFixed(2)}s · Total ${last.totDur.toFixed(2)}s`}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Net Input</span><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Cache Hit</span><span class="ag-tt-val">Turn <span class="${lastCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${lastCacheRate}%</span><span class="ag-tt-sep"> · </span>Avg <span class="${sessionCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${sessionCacheRate}%</span></span></div>`,
+            ringSplitRowEn
+          ].join('')
+        : [
+            `<div class="ag-tt-hdr"><span>本轮与会话</span><span class="ag-tt-hdr-meta">${turnHdrLabelZh} (${effectiveTurnSteps}步 / ${turnDurStr}) · 总 ${valid.length} 次</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">生成速度</span><span class="ag-tt-val">${useStream ? `流式 ${rawStreamTps.toFixed(1)} tok/s · ` : ''}端到端 ${e2eTps.toFixed(1)} tok/s</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">响应耗时</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s · 流式 ${last.stream.toFixed(2)}s · 总计 ${last.totDur.toFixed(2)}s` : `等待 ${last.ttft.toFixed(2)}s · 刷出 ${last.stream.toFixed(2)}s · 总计 ${last.totDur.toFixed(2)}s`}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">本轮净增</span><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">缓存命中</span><span class="ag-tt-val">本轮 <span class="${lastCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${lastCacheRate}%</span><span class="ag-tt-sep"> · </span>全轮均 <span class="${sessionCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${sessionCacheRate}%</span></span></div>`,
+            ringSplitRowZh,
+            zhWarnRowHtml
+          ].join('');
     }
 
     const uncBackoffActive = Boolean(
@@ -2497,7 +2525,8 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
       partialStale,
       uncBackoffActive,
       inlineHtml,
-      tooltipHtml
+      tooltipHtml,
+      ringTooltipHtml
     };
     setBoundedMap(lastBestEffortPayloadCache, dbPath, payload, 64);
     if (!isDraining && !partialStale) {
@@ -5413,7 +5442,7 @@ function initPatchBackend() {
         continue;
       }
 
-      const renderedSig = `${payload.hasData ? '1' : '0'}:${payload.dbFound ? '1' : '0'}\n${payload.inlineHtml || ''}\n${payload.tooltipHtml || ''}`;
+      const renderedSig = `${payload.hasData ? '1' : '0'}:${payload.dbFound ? '1' : '0'}\n${payload.inlineHtml || ''}\n${payload.tooltipHtml || ''}\n${payload.ringTooltipHtml || ''}`;
       if (forcePush || !prev || renderedSig !== prev.renderedSig) {
         try {
           sub.sender.send('v10:metrics:update', payload);
@@ -5806,7 +5835,7 @@ function initPatchBackend() {
           ok: false,
           hasUpdate: false,
           currentVersion: curVer,
-          currentDisplay: 'v1.6.20',
+          currentDisplay: 'v1.6.21',
           currentBuildId: BASE_VERSION,
           releasePageUrl: PATCH_RELEASES_PAGE,
           error: fetchErr || 'network_error',
@@ -6119,7 +6148,7 @@ function comparePatchSemver(a, b) {
 }
 
 function resolveCurrentPatchVersion() {
-  const disp = 'v1.6.20';
+  const disp = 'v1.6.21';
   if (disp && !disp.startsWith('__PATCH_')) {
     return disp.replace(/^v/i, '');
   }
@@ -6299,7 +6328,7 @@ async function fetchJsonWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/vnd.github+json, application/json',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.6.20`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.21`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6314,7 +6343,7 @@ async function fetchTextWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/atom+xml, application/xml, text/plain, */*',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.6.20`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.21`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6374,7 +6403,7 @@ async function downloadVerifiedZipBuffer(urlStr, timeoutMs = 45000) {
     method: 'GET',
     redirect: 'follow',
     headers: {
-      'User-Agent': `${PATCH_REPO_NAME}/v1.6.20`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.6.21`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
