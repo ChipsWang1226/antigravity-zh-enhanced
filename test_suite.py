@@ -934,6 +934,40 @@ assertTrue('Item #2 Token Analytics CSS mounted in #ag-ui-widgets', uiWidgetsSty
 assertTrue('Item #3 Context Menu CSS & runtime active', uiWidgetsStyle.textContent.includes('ag-ctx-card') && uiWidgetsStyle.textContent.includes('ag-custom-context-submenu') && window.__ag_core_context_menu_active === true);
 assertEq('Item #5 Custom override translated', v10ExtraArea.childNodes[18].childNodes[0].textContent, '测试覆盖词');
 assertEq('Item #5 __ag_lookup_user_override resolves override', window.__ag_lookup_user_override('Custom Test Word'), '测试覆盖词');
+const cmSample = [
+  { id: 'unpin-project', label: 'Unpin Project' },
+  { id: 'pin-project', label: 'Pin Project' },
+  { id: 'copy-project-name', label: 'Copy Project Name' },
+  { id: 'project-settings', label: 'Project Settings' },
+  { id: 'reveal-in-finder', label: 'Reveal in Finder' },
+  { id: 'delete-project', label: 'Delete Project' },
+  { id: 'override-item', label: 'Custom Test Word' },
+  {
+    id: 'move-to-project',
+    label: 'Move to Project',
+    submenu: [
+      { id: 'project-new', label: 'New Project...' },
+      { id: 'proj-alpha', label: 'Project Alpha' }
+    ]
+  }
+];
+const cmZh = window.__ag_translate_context_menu_items(cmSample, '');
+assertEq('Native CM Unpin Project', cmZh[0].label, '取消置顶项目');
+assertEq('Native CM Pin Project', cmZh[1].label, '置顶项目');
+assertEq('Native CM Copy Project Name', cmZh[2].label, '复制项目名称');
+assertEq('Native CM Project Settings', cmZh[3].label, '项目设置');
+assertEq('Native CM Reveal in Finder', cmZh[4].label, '在访达中显示');
+assertEq('Native CM Delete Project', cmZh[5].label, '删除项目');
+assertEq('Native CM User override respected', cmZh[6].label, '测试覆盖词');
+assertEq('Native CM Move to Project', cmZh[7].label, '移至项目');
+assertEq('Native CM New Project...', cmZh[7].submenu[0].label, '新建项目...');
+assertEq('Native CM user-named project preserved', cmZh[7].submenu[1].label, 'Project Alpha');
+assertEq('Native CM id preserved', cmZh[0].id, 'unpin-project');
+window.__ag_set_ui_lang_fn('en', true);
+const cmEn = window.__ag_translate_context_menu_items(cmSample, '');
+assertEq('Native CM EN mode keeps English', cmEn[0].label, 'Unpin Project');
+assertEq('Native CM EN mode keeps Copy Project Name', cmEn[2].label, 'Copy Project Name');
+window.__ag_set_ui_lang_fn('target', true);
 assertEq('Item #8 QuotaBar DOM untouched by i18n (Weekly)', quotaBarWidget.childNodes[0].childNodes[0].textContent, 'Weekly');
 assertEq('Item #8 QuotaBar DOM untouched by i18n (Custom Test Word)', quotaBarWidget.childNodes[1].childNodes[0].textContent, 'Custom Test Word');
 assertTrue('Item #5/#8 Main World custom.js executed via webFrame', __mainWorldExecCount >= 1 && window.__ag_test_main_runs >= 1);
@@ -1023,6 +1057,47 @@ __lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [fontUiGu
 flushMockRafs();
 assertEq('V10.2 [data-ag-font-ui] excluded from i18n MutationObserver', fontUiGuardEl.childNodes[0].childNodes[0].textContent, 'Settings');
 fontUiGuardEl.remove();
+
+const v239Area = makeEl('div', null, {
+  children: [
+    makeEl('span', 'Agent emotes'),
+    makeEl('span', 'Play hover and status emotes on agent avatars'),
+    makeEl('span', 'Guided model selection'),
+    makeEl('span', 'Saved Gemini API key ending in abcd'),
+    makeEl('span', 'Changes take effect after relaunching Antigravity.'),
+    makeEl('span', 'Your 5-hour usage limit has been reached. It will refresh on Dec 9, 2026.'),
+    makeEl('span', 'Your quota for Gemini 4 Hydrogen (High) has been reached. Switch to another available model to continue.'),
+    makeEl('span', 'Waking in 3 hours.'),
+    makeEl('span', 'Until Tomorrow, 9:00 AM.'),
+    makeEl('span', 'Account this MCP server uses: work@example.com'),
+    makeEl('span', 'Agent permissions preset: Request Review'),
+    makeEl('span', 'Run commands in sandbox; ask before sensitive operations.'),
+    makeEl('span', 'Bookmark thread'),
+    makeEl('span', 'Snooze conversation'),
+    makeEl('span', 'Original conversation was deleted'),
+    makeEl('span', 'Computer is working')
+  ]
+});
+bodyEl.appendChild(v239Area);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [v239Area] }]);
+flushMockRafs();
+assertEq('2.39.0 Agent emotes', v239Area.childNodes[0].childNodes[0].textContent, '智能体表情动作');
+assertEq('2.39.0 Play hover and status emotes', v239Area.childNodes[1].childNodes[0].textContent, '在智能体头像上播放悬停与状态表情动作');
+assertEq('2.39.0 Guided model selection', v239Area.childNodes[2].childNodes[0].textContent, '引导式模型选择');
+assertEq('2.39.0 Saved Gemini API key', v239Area.childNodes[3].childNodes[0].textContent, '已保存尾号为 abcd 的 Gemini API 密钥');
+assertEq('2.39.0 Changes take effect after relaunching', v239Area.childNodes[4].childNodes[0].textContent, '更改将在重启 Antigravity 后生效。');
+assertEq('2.39.0 5-hour usage limit refresh', v239Area.childNodes[5].childNodes[0].textContent, '已达到您的 5 小时用量上限，将于 Dec 9, 2026 刷新。');
+assertEq('2.39.0 Model quota reached preserves model name', v239Area.childNodes[6].childNodes[0].textContent, '您使用 Gemini 4 Hydrogen (High) 的配额已用尽，请切换至其他可用模型以继续。');
+assertEq('2.39.0 Waking in 3 hours', v239Area.childNodes[7].childNodes[0].textContent, '将在 3 小时后唤醒。');
+assertEq('2.39.0 Until Tomorrow', v239Area.childNodes[8].childNodes[0].textContent, '直到明天 9:00 AM。');
+assertEq('2.39.0 Account MCP server uses', v239Area.childNodes[9].childNodes[0].textContent, '此 MCP 服务器使用的账号：work@example.com');
+assertEq('2.39.0 Agent permissions preset', v239Area.childNodes[10].childNodes[0].textContent, '智能体权限预设：Request Review');
+assertEq('2.39.0 Sandbox Request Review desc', v239Area.childNodes[11].childNodes[0].textContent, '在沙盒中运行命令；敏感操作前会先询问。');
+assertEq('2.39.0 Bookmark thread', v239Area.childNodes[12].childNodes[0].textContent, '收藏话题');
+assertEq('2.39.0 Snooze conversation', v239Area.childNodes[13].childNodes[0].textContent, '暂缓提醒此对话');
+assertEq('2.39.0 Original conversation was deleted', v239Area.childNodes[14].childNodes[0].textContent, '原始对话已被删除');
+assertEq('2.39.0 Computer is working', v239Area.childNodes[15].childNodes[0].textContent, '电脑操控运行中');
+v239Area.remove();
 
 const resetFontRes = window.__ag_reset_font_prefs_fn(true);
 assertTrue(
@@ -2740,6 +2815,34 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
     finally:
         os.unlink(tmp_plg_path)
     print("MASCOT_EFFORT_SYNTAX_OK")
+
+    with tempfile.TemporaryDirectory(prefix="ag_native_patch_test_") as tmp_native_dir:
+        os.makedirs(os.path.join(tmp_native_dir, "dist", "computer"), exist_ok=True)
+        with open(os.path.join(tmp_native_dir, "dist", "tray.js"), "w", encoding="utf-8") as f:
+            f.write(
+                "function formatRunningAgentsLabel(count) {\n"
+                "    return ((count > 0 ? `${count}` : 'No') +\n"
+                "        ' agent' +\n"
+                "        (count === 1 ? '' : 's') +\n"
+                "        ' running');\n"
+                "}\n"
+            )
+        with open(os.path.join(tmp_native_dir, "dist", "updater.js"), "w", encoding="utf-8") as f:
+            f.write(
+                'MenuUpdateStep["CheckForUpdates"] = "Check for Updates";\n'
+                'MenuUpdateStep["CheckingForUpdates"] = "Checking for Updates...";\n'
+                'MenuUpdateStep["DownloadingUpdate"] = "Downloading Update...";\n'
+                'MenuUpdateStep["RestartToUpdate"] = "Restart to Update";\n'
+                "title: 'Check for Updates',\nmessage: 'No updates available',\nbuttons: ['OK'],\n"
+            )
+        with open(os.path.join(tmp_native_dir, "dist", "preload.js"), "w", encoding="utf-8") as f:
+            f.write("const api = { showContextMenu: (items) => electron_1.ipcRenderer.invoke('window:show-context-menu', items), };\n")
+        patched_cnt = antigravity_patcher.patch_native_electron_files(tmp_native_dir)
+        assert patched_cnt == 9, f"patch_native_electron_files 期望替换 9 处，实际 {patched_cnt}"
+        assert "个智能体运行中" in open(os.path.join(tmp_native_dir, "dist", "tray.js"), encoding="utf-8").read()
+        assert 'MenuUpdateStep["RestartToUpdate"] = "重启以更新"' in open(os.path.join(tmp_native_dir, "dist", "updater.js"), encoding="utf-8").read()
+        assert "__ag_translate_context_menu_items(items" in open(os.path.join(tmp_native_dir, "dist", "preload.js"), encoding="utf-8").read()
+    print("NATIVE_ELECTRON_PATCH_TEST_OK")
 
     compiled_js = antigravity_patcher.generate_injection_script()
     full_test_js = build_test_js(compiled_js)

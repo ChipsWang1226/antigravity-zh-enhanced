@@ -6,6 +6,52 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.30] - 2026-12-13 (`20261213-v1.6.30`)
+
+### ❄️ 视觉特效重做：「初雪冰霜」1:1 复刻官方物理雪坡 & 程序化霜花引擎（Ambient Snow & Frost Overhaul）
+
+- **1:1 复刻官方 Holiday Snow 物理积雪模拟（`createOfficialSnowSim`）**：
+  - 在输入框顶部渲染贴合圆角卡片（`R=26`）的多重正弦动态积雪脊，飘雪密度与积雪厚度随当前对话上下文占用率（`contextFraction`）实时联动；开启补丁氛围特效时自动隐藏官方原生 `holiday-snow-overlay`，避免双层叠加。
+  - **像素宠物踏雪联动升级**：像素宠物在雪坡上行走时自动贴合雪脊高度起伏，并按概率激起雪粒飞溅（`spawnPetKick`）。
+- **1:1 复刻官方 Holiday Frost 程序化霜花晶体（`drawOfficialFrost`）**：
+  - 在输入框右上角与左下角程序化绘制冰雾、冰晶微粒、分形蕨叶霜花（`drawFrostFern`）与边缘冰弧，适配深/浅色双主题调色板及卡片圆角。
+  - **打字融霜、停笔结霜**：实时监听输入框编辑状态与文本长度，打字时冰霜平滑融化消退，清空或空闲后重新结晶；支持 `ResizeObserver` 尺寸自适应与 `prefers-reduced-motion` 无障碍降级。
+
+### 🌐 Antigravity 2.39.0 + 2.40.0 全量界面与动态文案汉化（Full 2.39.0 / 2.40.0 Localization）
+
+- 静态词典由 `4,273` 条扩充至 **`4,438` 条（`+165`）**，动态正则由 `503` 条扩充至 **`542` 条（`+39`）**：
+  - **2.39.0 新特性**：覆盖引导式模型选择、设置搜索、Fork 分屏与原对话提示、话题收藏与暂缓提醒（Snooze）、个人 Gemini API 密钥、5 小时用量上限提示、可用方案与预付/按量计费弹窗、电脑操控（Computer Use）、MCP 服务器管理、自动化待办积压与话题路由等。
+  - **2.40.0 新特性**：修复内置浏览器 `Mute Tab` / `Unmute Tab` / `Mute tab` / `Unmute tab` 被通用正则半译的问题，改为精确翻译「静音标签页 / 取消静音标签页」；补齐长对话 `Scroll to Top` / `Scroll to Bottom (N unread)`、侧边栏 `Expand Plugins` / `Collapse Plugins` 与工作区/项目筛选、Gemini API 密钥显隐与报错、企业组织策略禁用提示、插件权限审核及 Banked Resets 确认弹窗内联片段。
+
+### 🖥 Electron 原生右键菜单 / 托盘 / 菜单栏 / 系统弹窗深度汉化与兼容性修复
+
+- **原生上下文菜单 IPC 直调翻译护栏**：在 `dist/preload.js` 拦截 `window:show-context-menu` 调用并接入 `__ag_translate_context_menu_items`（支持实时 `USER_OVERRIDE_*` 个人覆盖及 `Pin / Unpin Entire Project/Workspace/Folder/Conversation` 动态实体名翻译）。
+- **Electron 原生文件汉化扩至 45 处**（`antigravity_patcher.py`）：
+  - `dist/tray.js` 兼容 2.39/2.40 新版 `formatRunningAgentsLabel(count)` 托盘动态计数（同时保留旧版回退锚点）；
+  - `dist/updater.js` 汉化菜单栏更新状态枚举、`dist/menu.js` 补全 `Connect to WSL` / `Reopen Locally`；
+  - `dist/computer/desktopTrayController.js` 与 `computerTray.js` 汉化电脑操控托盘状态与确认/授权通知；
+  - `dist/ipcHandlers.js`、`dist/webviewPopupSecurity.js`、`dist/remote/remoteManager.js`、`dist/main.js` 汉化打开工作区/下载文件夹、内置浏览器连接信息、SSH 配置文件选择/连接失败/停止服务器、麦克风权限、共享主目录及 WSL 发行版未找到等原生系统弹窗。
+- **兼容性与校验补强**：补齐像素宠物、上下文圆环及实时指标对 2.39/2.40 新版侧边栏输入框（`#antigravity.agentSidePanelInputBox`、`.surface-composer`）的流式状态与 `cascadeId` 探测；`verify` 新增托盘、更新菜单与原生右键菜单钩子校验，`test_suite.py` 新增原生右键、2.39.0 DOM 翻译及原生 Electron 补丁单测。
+
+> **English Summary**: Full Antigravity `2.39.0` & `2.40.0` adaptation (`4,438` static entries, `542` dynamic regex rules), a 1:1 rebuild of the **Snow & Frost** ambient effect replicating the official accumulating multi-sine snow drift (linked to live `contextFraction`, with pixel-pet snow kicks) and procedural corner frost crystals (melting smoothly while typing and regrowing when idle), deep Electron native localization (`showContextMenu` IPC translator hook in `dist/preload.js` + `45` native tray, menu, updater, Computer Use, SSH, and WSL dialog localizations), and updated composer selectors for 2.39/2.40 side-panel streaming & `cascadeId` detection.
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.21...v1.6.30](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.21...v1.6.30)
+
+---
+
 ## [v1.6.21] - 2026-12-08 (`20261208-v1.6.21`)
 
 ### 🎨 体验优化：上下文圆环弹窗与实时指标极简灰阶统一（UX Polish）

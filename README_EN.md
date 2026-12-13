@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.21)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.30)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -13,18 +13,18 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 ## 💻 Requirements
 
 - **OS**: **macOS Desktop only** (Apple Silicon & Intel supported; the installer patches `/Applications/Antigravity.app` and uses native macOS `codesign` and `JavaScriptCore`).
-- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.38.0`).
+- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.40.0`).
 - **Runtime**: Built-in or installed `python3` (pure Python standard library — **no `pip` packages** and no Node.js required).
 
 ---
 
 ## ✨ Key Features & Visual Walkthrough
 
-### 1. Hybrid Localization & Full Antigravity 2.38.0 Coverage
+### 1. Hybrid Localization & Full Antigravity 2.40.0 Coverage
 
-- **4,273 Hybrid Static Entries + 503 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills, with full Antigravity 2.38.0 UI coverage including Markdown Toast notifications (`Conversation Archived`, etc.) while keeping `Fork` and core dev terms in English (see [`CHANGELOG.md`](CHANGELOG.md)).
-- **Full Antigravity `2.38.0` (& `2.37.0` gap) Adaptation**: Covers Scheduled Automations run modes (`Same conversation each run` / `New conversation each run`), Account privacy masking (`Hide name and email`) & org names, Browser per-site Cookie management & Chrome import, Enterprise Permissions V2, Environments (`Network secrets` & `Environment variables`), Models (`API Keys`), App permissions, Frost/Snow `Hide snow`, Queued Messages copy updates, Review 200-item `Show more` pagination, Live Voice rating feedback, and Model Selector / quota upgrade prompts.
-- **Native Client Fixes & Auto-Repatch**: Includes TanStack Router settings deadlock healing, double-zoom shortcut guard, 14 native macOS tray/menu localizations, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
+- **4,438 Hybrid Static Entries + 542 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills, with full Antigravity `2.39.0` & `2.40.0` UI coverage including Markdown Toast notifications (`Conversation Archived`, etc.) while keeping `Fork` and core dev terms in English (see [`CHANGELOG.md`](CHANGELOG.md)).
+- **Full Antigravity `2.39.0` & `2.40.0` Adaptation**: Covers personal Gemini API Keys, Guided Model Selection, Settings Search, Conversation Forking banners, Snooze & Bookmarks, 5-hour quota & billing plan dialogs, Computer Use, MCP server controls, built-in browser `Mute / Unmute Tab`, long-thread `Scroll to Top` / unread counters, inline Sidebar `Expand / Collapse Plugins` & workspace/project filters, enterprise admin policy notices, plugin permission reviews, and Banked Resets confirmation modals.
+- **Deep Native Electron Localization & Auto-Repatch**: Features a `preload.js` native `showContextMenu` IPC translator hook and **45** native macOS menu, tray, updater, Computer Use, SSH, and WSL dialog localizations, alongside TanStack Router settings deadlock healing, double-zoom shortcut guard, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
 
 ---
 
@@ -76,7 +76,7 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 ### 6. Ambient Seasonal Effects (`ambient`) + 3-Way Effect Area (`v1.6.10`)
 
 - Choose from 4 theme-aware seasonal ambient overlays under **Settings → Appearance → Smart Enhancements → Ambient Seasonal Effects**, complete with interactive pixel-pet footprints and trails:
-  - **❄️ Snow & Frost**: Falling snow, frosted corners, and pixel-pet snow footprints;
+  - **❄️ Snow & Frost (`v1.6.30` 1:1 Official Physics Rebuild)**: Rounded-corner accumulating multi-sine snow drift linked to live context usage, procedural corner frost crystals that melt while typing and regrow when idle, plus pixel-pet snow kicks and footprints;
   - **✨ Stardust**: Soft glowing fireflies, aurora top glow, and starlight trails;
   - **🌸 Sakura**: Drifting cherry blossoms and petal trails;
   - **🍁 Autumn**: Warm autumn leaves and ember trails.
@@ -169,7 +169,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.6.21 (`v1.6.1+` can also be updated directly inside the app)
+# Install or upgrade to v1.6.30 (`v1.6.1+` can also be updated directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
@@ -236,7 +236,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.6.21)
+├── version.json                  # Version metadata (current v1.6.30)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
 ├── data/                         # Base hybrid dictionary & dynamic regex sources
@@ -250,8 +250,8 @@ python3 test_suite.py
 ├── upstream_neko/                # Upstream Gemini Neko 5-frame skins & offline WAV sounds (MIT)
 ├── patch_user/                   # Preset theme & quota bar config (optional standalone use)
 ├── assets/                       # Built patch assets
-│   ├── dictionary.json           # 4,273 merged static entries
-│   ├── dynamic_regex.json        # 503 bucketed dynamic regex templates
+│   ├── dictionary.json           # 4,438 merged static entries
+│   ├── dynamic_regex.json        # 542 bucketed dynamic regex templates
 │   ├── theme.css                 # Three-stage theme & component stylesheet
 │   ├── patch_backend.js          # Zero-CDP Electron main-process backend (SQLite, Inline Diff, Omni gateway)
 │   ├── runtime_template.js       # Renderer runtime template

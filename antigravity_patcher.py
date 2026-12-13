@@ -639,7 +639,7 @@ html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::aft
     else if (/deepseek/.test(txt)) camp = 'deepseek';
     const streaming = Boolean(
       (ib && ib.querySelector('[data-testid="input-cancel-button"], [data-testid="stop-button"]')) ||
-      document.querySelector('[data-testid="agent-input-box"] [data-testid="input-cancel-button"]')
+      document.querySelector('[data-testid="agent-input-box"] [data-testid="input-cancel-button"], [id="antigravity.agentSidePanelInputBox"] [data-testid="input-cancel-button"], .surface-composer [data-testid="input-cancel-button"]')
     );
     const hasOpenMenu = Boolean(
       document.querySelector('[data-testid="model-selector-panel"], [data-testid="slash-command-menu"], [data-testid="permissions-menu"], [data-testid="interaction-takeover-card"]')
@@ -1289,14 +1289,24 @@ def patch_native_electron_files(extract_dir: str) -> int:
             ("label: `Open ${electron_1.app.getName()}`,", "label: `打开 ${electron_1.app.getName()}`,"),
             ("label: 'Quit',", "label: '退出',"),
             ("label: 'New Window',", "label: '新建窗口',"),
+            ("title: 'WSL distro not found',", "title: '未找到 WSL 发行版',"),
+            ("detail: 'Antigravity opened on Windows instead.',", "detail: 'Antigravity 已改为在 Windows 上打开。',"),
         ],
         os.path.join("dist", "tray.js"): [
+            (
+                "function formatRunningAgentsLabel(count) {\n    return ((count > 0 ? `${count}` : 'No') +\n        ' agent' +\n        (count === 1 ? '' : 's') +\n        ' running');\n}",
+                "function formatRunningAgentsLabel(count) {\n    return count > 0 ? `${count} 个智能体运行中` : '当前无运行中的智能体';\n}",
+            ),
             (
                 "(count > 0 ? `${count}` : 'No') +\n                    ' agent' +\n                    (count === 1 ? '' : 's') +\n                    ' running';",
                 "count > 0 ? `${count} 个智能体运行中` : '当前无运行中的智能体';",
             ),
         ],
         os.path.join("dist", "updater.js"): [
+            ('MenuUpdateStep["CheckForUpdates"] = "Check for Updates";', 'MenuUpdateStep["CheckForUpdates"] = "检查更新";'),
+            ('MenuUpdateStep["CheckingForUpdates"] = "Checking for Updates...";', 'MenuUpdateStep["CheckingForUpdates"] = "正在检查更新…";'),
+            ('MenuUpdateStep["DownloadingUpdate"] = "Downloading Update...";', 'MenuUpdateStep["DownloadingUpdate"] = "正在下载更新…";'),
+            ('MenuUpdateStep["RestartToUpdate"] = "Restart to Update";', 'MenuUpdateStep["RestartToUpdate"] = "重启以更新";'),
             ("title: 'Check for Updates',", "title: '检查更新',"),
             ("message: 'No updates available',", "message: '当前已是最新版本',"),
             ("buttons: ['OK'],", "buttons: ['好的'],"),
@@ -1304,6 +1314,46 @@ def patch_native_electron_files(extract_dir: str) -> int:
         os.path.join("dist", "menu.js"): [
             ("label: 'New Window',", "label: '新建窗口',"),
             ("label: 'Docs',", "label: '帮助文档',"),
+            ("return { label: 'Connect to WSL', submenu };", "return { label: '连接到 WSL', submenu };"),
+            ("return { label: 'Reopen Locally',", "return { label: '在本地重新打开',"),
+        ],
+        os.path.join("dist", "ipcHandlers.js"): [
+            ("title: 'Open workspace',", "title: '打开工作区',"),
+            ("title: 'Open workspaces',", "title: '打开工作区',"),
+            ("title: 'Select Download Folder',", "title: '选择下载文件夹',"),
+            ("message: 'Folder is on the Windows filesystem',", "message: '文件夹位于 Windows 文件系统中',"),
+        ],
+        os.path.join("dist", "remote", "remoteManager.js"): [
+            ("title: 'Choose an SSH config file',", "title: '选择 SSH 配置文件',"),
+            ("title: 'Choose another SSH config file',", "title: '选择其他 SSH 配置文件',"),
+            ("title: 'SSH connection failed',", "title: 'SSH 连接失败',"),
+            ("title: 'Stop SSH server',", "title: '停止 SSH 服务器',"),
+            ("detail: 'Reconnect first, then stop its server.',", "detail: '请先重新连接，再停止其服务器。',"),
+            ("title: 'Microphone access',", "title: '麦克风权限',"),
+            ("title: 'Shared home directory',", "title: '共享主目录',"),
+        ],
+        os.path.join("dist", "computer", "desktopTrayController.js"): [
+            ("needs_confirmation: 'Needs confirmation',", "needs_confirmation: '需要确认',"),
+            ("needs_permission: 'Needs permission',", "needs_permission: '需要权限',"),
+            ('in_control: "You\'re in control",', 'in_control: "已由您接管控制",'),
+            ("working: 'Working',", "working: '运行中',"),
+            ("items.push({ label: 'Review in Hub',", "items.push({ label: '在 Hub 中查看',"),
+            ("label: r.status === 'needs_confirmation' ? 'Deny && Stop' : 'Stop',", "label: r.status === 'needs_confirmation' ? '拒绝并停止' : '停止',"),
+            ("label: 'Stop all desktop agents',", "label: '停止所有桌面智能体',"),
+        ],
+        os.path.join("dist", "computer", "computerTray.js"): [
+            ("? 'An agent needs your confirmation'", "? '有智能体需要您的确认'"),
+            (": 'An agent needs your permission',", ": '有智能体需要您的授权',"),
+        ],
+        os.path.join("dist", "webviewPopupSecurity.js"): [
+            ("label: 'Connection info…',", "label: '连接信息…',"),
+            ("title: 'Connection info',", "title: '连接信息',"),
+        ],
+        os.path.join("dist", "preload.js"): [
+            (
+                "showContextMenu: (items) => electron_1.ipcRenderer.invoke('window:show-context-menu', items),",
+                "showContextMenu: (items) => { try { if (Array.isArray(items) && items.length > 0 && typeof window !== 'undefined' && typeof window.__ag_translate_context_menu_items === 'function') { const nextItems = window.__ag_translate_context_menu_items(items, ''); if (Array.isArray(nextItems)) items = nextItems; } } catch (_agCmErr) {} return electron_1.ipcRenderer.invoke('window:show-context-menu', items); },",
+            ),
         ],
     }
     patched_count = 0
@@ -1666,6 +1716,20 @@ def verify() -> bool:
             else:
                 print("✔ 3. dist/main.js 无 CDP IPC 后端初始化钩子: PASS")
 
+        if fname == "tray.js":
+            if "个智能体运行中" not in code:
+                print("❌ 3c. dist/tray.js 托盘状态文本未汉化")
+                ok = False
+            else:
+                print("✔ 3c. dist/tray.js 托盘状态文本汉化校验: PASS")
+
+        if fname == "updater.js":
+            if 'MenuUpdateStep["CheckForUpdates"] = "检查更新"' not in code:
+                print("❌ 3d. dist/updater.js 菜单栏更新项未汉化")
+                ok = False
+            else:
+                print("✔ 3d. dist/updater.js 菜单栏更新项汉化校验: PASS")
+
         if fname == "patch_backend.js":
             pb_markers = [
                 "setupAdhocMacUpdaterBridge",
@@ -1723,6 +1787,7 @@ def verify() -> bool:
                 "__agNativeInlineDiff",
                 "__agNativeOmni",
                 "__agOpenMascotModal",
+                "__ag_translate_context_menu_items(items",
             ]
             for rm in required_markers:
                 if rm not in code:

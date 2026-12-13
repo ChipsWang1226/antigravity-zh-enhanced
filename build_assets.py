@@ -583,6 +583,177 @@ SUPPLEMENTAL_PATCH_DICT = {
     "Open a pull request": "打开拉取请求",
     "The change was pushed to Gerrit.": "更改已推送到 Gerrit。",
     "Open the change": "打开更改",
+    # 原生右键上下文菜单（项目 / 文件夹 / 对话）补全
+    "Pin Project": "置顶项目",
+    "Unpin Project": "取消置顶项目",
+    "Pin Workspace": "置顶工作区",
+    "Unpin Workspace": "取消置顶工作区",
+    "Copy Project Name": "复制项目名称",
+    "Copy Project Path": "复制项目路径",
+    "Copy Conversation Title": "复制对话标题",
+    "Rename Project": "重命名项目",
+    "Unarchive Conversation": "取消归档对话",
+    "Reveal in File Explorer": "在文件资源管理器中显示",
+    # Antigravity 2.39.0 新增界面、设置、分叉、配额提示、计算机操控与消息操作补全
+    "New conversation button": "新建对话按钮",
+    "Agent emotes": "智能体表情动作",
+    "Play hover and status emotes on agent avatars": "在智能体头像上播放悬停与状态表情动作",
+    "Guided model selection": "引导式模型选择",
+    "Use each model's recommended thinking level. Turn off to choose thinking levels manually.": "使用每个模型推荐的思考等级。关闭后可手动选择思考等级。",
+    "Search settings...": "搜索设置…",
+    "Type to search settings": "输入关键词搜索设置",
+    "Add & apply": "添加并应用",
+    "Enable & apply": "启用并应用",
+    "Needs relaunch": "需要重启应用",
+    "Relaunch": "重启应用",
+    "Relaunch the app to apply Screen Recording.": "重启应用以使屏幕录制权限生效。",
+    "Relaunching...": "正在重启…",
+    "Run commands in sandbox; ask before sensitive operations.": "在沙盒中运行命令；敏感操作前会先询问。",
+    "Sending is currently disabled": "当前已禁用发送",
+    "Remove attachments before sending": "发送前请先移除附件",
+    "Forked conversation ready": "Fork 对话已就绪",
+    "Original conversation": "原始对话",
+    "Original conversation was deleted": "原始对话已被删除",
+    "The conversation this was forked from is no longer available.": "此对话所 Fork 自的原对话已不可用。",
+    "Close split view": "关闭分屏视图",
+    "Bookmark thread": "收藏话题",
+    "Remove bookmark": "取消收藏",
+    "Copy message link": "复制消息链接",
+    "Message link copied": "已复制消息链接",
+    "Copy text": "复制文本",
+    "Quote in reply": "引用回复",
+    "Snooze": "暂缓提醒",
+    "Snooze conversation": "暂缓提醒此对话",
+    "Snoozed": "已暂缓",
+    "In 1 hour": "1 小时后",
+    "In 3 hours": "3 小时后",
+    "Tomorrow": "明天",
+    "Next week": "下周",
+    "Wake now": "立即唤醒",
+    "Moved conversation up": "已上移对话",
+    "Moved conversation down": "已下移对话",
+    "Move to Workspace": "移至工作区",
+    "Remove from Workspace": "从工作区移除",
+    "New Workspace...": "新建工作区…",
+    "No projects": "暂无项目",
+    "No projects found": "未找到项目",
+    "No projects found. Switch locations to continue.": "未找到项目，请切换位置以继续。",
+    "No workspaces": "暂无工作区",
+    "No workspaces found": "未找到工作区",
+    "No workspaces found. Switch locations to continue.": "未找到工作区，请切换位置以继续。",
+    "No automations yet": "暂无自动化任务",
+    "No saved app permissions.": "暂无已保存的应用权限。",
+    "App permissions were reset. Every app asks again.": "应用权限已重置，所有应用将重新请求授权。",
+    "Control which apps the agent can use without asking. Terminals, code editors, password managers, and System Settings are always blocked.": "控制智能体无需询问即可操作哪些应用。终端、代码编辑器、密码管理器与“系统设置”将始终被屏蔽。",
+    "5-hour usage limit reached": "已达到 5 小时用量上限",
+    "Your 5-hour usage limit has been reached.": "已达到您的 5 小时用量上限。",
+    "Your quota for this model has been reached. Switch to another available model to continue.": "此模型的配额已用尽，请切换至其他可用模型以继续。",
+    "Cannot revert a message that is still being sent": "无法回退仍在发送中的消息",
+    "Best of N is not supported on Remote Control conversations.": "远程控制对话暂不支持 Best of N。",
+    "Your MCP servers": "您的 MCP 服务器",
+    "Add MCP server": "添加 MCP 服务器",
+    "Add a remote MCP server by URL to use its tools in your agents.": "通过 URL 添加远程 MCP 服务器，以便在智能体中使用其工具。",
+    "Available plans": "可用方案",
+    "Other plan options": "其他方案选项",
+    "Select plan": "选择方案",
+    "Your plans": "您的方案",
+    "Your plan (ADC)": "您的方案 (ADC)",
+    "No plan found": "未找到可用方案",
+    "No plan found for this account. Antigravity may not be set up or available for your organization yet.": "未找到此账号的可用方案。您的组织可能尚未开通或配置 Antigravity。",
+    "Limited usage at no cost": "免费版有限用量",
+    "Limited usage, billed through Google One": "有限用量，通过 Google One 计费",
+    "Higher usage limits": "更高用量限额",
+    "Higher usage limits, billed through Google One": "更高用量限额，通过 Google One 计费",
+    "Pay only for the tokens you use, billed through Gemini platform API.": "仅按实际使用的 Token 计费，通过 Gemini 平台 API 结算。",
+    "Free tier conversations may be used to improve Google products and AI models, and may be reviewed by people. Avoid sharing confidential information.": "免费版对话可能会用于改进 Google 产品与 AI 模型，并可能由人工审阅。请勿在其中分享机密信息。",
+    "Organization prepaid AI credits are empty": "组织预付 AI 积分已耗尽",
+    "Your organization is out of prepaid credits. Add credits or ask your admin to continue.": "您所在组织的预付积分已用完。请充值或联系管理员以继续。",
+    "Pay-as-you-go usage is not enabled": "尚未启用按量计费",
+    "Pay-as-you-go usage is not enabled for your organization. Turn on pay-as-you-go billing or ask your admin to continue.": "您所在的组织尚未启用按量计费。请开启按量计费或联系管理员以继续。",
+    "Get more access": "获取更多权限",
+    "Get access through my organization": "通过我的组织获取权限",
+    "I have a Gemini Enterprise plan or a Google Cloud project": "我拥有 Gemini Enterprise 方案或 Google Cloud 项目",
+    "Use a Gemini Enterprise license purchased on your own Google Cloud project.": "使用在您自己的 Google Cloud 项目上购买的 Gemini Enterprise 许可证。",
+    "Use enterprise SSO": "使用企业 SSO 登录",
+    "Workforce Identity Federation URL": "Workforce Identity Federation URL",
+    "Verification required": "需要验证账号",
+    "Please verify your account to continue using Antigravity.": "请验证您的账号以继续使用 Antigravity。",
+    "Please verify your account to continue using Jetski.": "请验证您的账号以继续使用 Jetski。",
+    "Computer Use": "电脑操控",
+    "Computer steps": "电脑操控步骤",
+    "Computer windows": "电脑窗口",
+    "Computer is working": "电脑操控运行中",
+    "Computer access granted.": "已授予电脑操控权限。",
+    "Computer access ready": "电脑操控权限已就绪",
+    "Computer access required": "需要电脑操控权限",
+    "No active computer session": "当前无活跃的电脑操控会话",
+    "Open Desktop Hub window required": "需要打开桌面端 Hub 窗口",
+    "Open a Desktop Hub window on your host machine to stream and control built-in browser tabs.": "请在宿主机上打开桌面端 Hub 窗口，以推流并控制内置浏览器标签页。",
+    "Open the desktop app to review and allow this action.": "请打开桌面端应用以审核并允许此操作。",
+    "Screen is locked": "屏幕已锁定",
+    "Window hidden for privacy": "窗口已因隐私保护隐藏",
+    "Latest status": "最新状态",
+    "Deleted conversation": "已删除对话",
+    "Attachment removed": "已移除附件",
+    "Choose which agents to show in your sidebar.": "选择要在侧边栏中显示的智能体。",
+    "Automation backlog": "自动化待办积压",
+    "Create new instead": "改为新建",
+    "Create new thread instead": "改为新建话题",
+    "Existing thread match": "匹配到已有话题",
+    "Choose matching thread": "选择匹配的话题",
+    "Cancel routing": "取消路由",
+    "Cancel routing check": "取消路由检查",
+    "A workspace with this name already exists.": "已存在同名工作区。",
+    "An automation with this name already exists on this computer. Run it remotely, or go back and rename it.": "此电脑上已存在同名自动化任务。请改为远程运行，或返回重命名。",
+    "Live preview unavailable": "实时预览不可用",
+    "Streamed browser viewport": "浏览器实时串流视口",
+    "Enlarged media": "放大媒体",
+    "Show fewer linked artifacts": "收起关联工件",
+    "Show 1 more linked artifact": "再显示 1 个关联工件",
+    "Sending message": "正在发送消息",
+    # Antigravity 2.40.0 新增交互控件、API 密钥状态、企业策略、权限审核与备用重置碎片补全
+    "Mute Tab": "静音标签页",
+    "Unmute Tab": "取消静音标签页",
+    "Mute tab": "静音标签页",
+    "Unmute tab": "取消静音标签页",
+    "Scroll to Top": "回到顶部",
+    "Expand Plugins": "展开插件",
+    "Collapse Plugins": "收起插件",
+    "Filter workspaces": "筛选工作区",
+    "Filter projects": "筛选项目",
+    "View archived in the sidebar (Customize Sidebar).": "可在侧边栏中查看已归档项（自定义侧边栏）。",
+    "View archived in the sidebar (![tune](icon://tune) Customize Sidebar).": "可在侧边栏中查看已归档项（![tune](icon://tune) 自定义侧边栏）。",
+    "Saved Gemini API key": "已保存 Gemini API 密钥",
+    "Enter API key": "输入 API 密钥",
+    "Show API key": "显示 API 密钥",
+    "Hide API key": "隐藏 API 密钥",
+    "Gemini API key status is unavailable.": "Gemini API 密钥状态暂不可用。",
+    "Failed to save API key. Please try again.": "保存 API 密钥失败，请重试。",
+    "Failed to reset API key. Please try again.": "重置 API 密钥失败，请重试。",
+    "Failed to delete API key. Please try again.": "删除 API 密钥失败，请重试。",
+    "Browser is disabled by administrator": "浏览器已被管理员禁用",
+    "Disabled by your organization": "已被您的组织禁用",
+    "Unable to verify organization policy": "无法验证组织策略",
+    "Plugins are disabled by your organization. Built-in plugins remain active.": "您的组织已禁用插件。内置插件仍保持启用。",
+    "Hosted remote agents are disabled by your organization administrator.": "您的组织管理员已禁用托管远程智能体。",
+    "This service is disabled by your organization administrator.": "您的组织管理员已禁用此服务。",
+    "Hosted remote agents are temporarily unavailable because your organization policy could not be verified. Please try again.": "由于无法验证您的组织策略，托管远程智能体暂时不可用，请重试。",
+    "No models are enabled by your organization policy. Contact your administrator to allow models.": "您的组织策略未启用任何模型。请联系管理员开放可用模型。",
+    "You cannot sign out from Remote Control. Please sign out on your local application.": "无法在远程控制中退出登录，请在本地应用中退出。",
+    "You are logged in using environment credentials and cannot sign out from the application.": "您当前正使用环境变量凭据登录，无法从应用中退出。",
+    "Not now": "暂不",
+    "Failed to update permissions. Please try again.": "更新权限失败，请重试。",
+    "The server returned no conversation to fork into.": "服务器未返回可供 Fork 的对话。",
+    "Banked resets vault": "备用重置金库",
+    "Resetting...": "正在重置…",
+    "1 banked reset": "1 次备用重置",
+    "Gemini quota reset": "Gemini 配额重置",
+    "This will restore your": "这将把您的",
+    "back to 100% using your": "恢复至 100%，并消耗您的",
+    "soonest-expiring banked reset": "最快过期的备用重置次数",
+    "banked reset": "备用重置次数",
+    "no banked resets": "0 次备用重置",
+    "remaining afterwards.": "（操作后剩余）。",
 }
 
 SUPPLEMENTAL_REGEX_PATTERNS = [
@@ -657,6 +828,48 @@ SUPPLEMENTAL_REGEX_PATTERNS = [
     [r"^Copied link to ([^\n]+)$", "已复制 $1 的链接"],
     [r"^Copy link to ([^\n]+)$", "复制 $1 的链接"],
     [r"^Select model, current ([^\n]+)$", "选择模型，当前为 $1"],
+    # Antigravity 2.39.0 动态提示与错误模板补全
+    [r"^Saved Gemini API key ending in ([^\n]+)$", "已保存尾号为 $1 的 Gemini API 密钥"],
+    [r"^Changes take effect after relaunching ([^\n]+)\.$", "更改将在重启 $1 后生效。"],
+    [r"^Your 5-hour usage limit has been reached\. It will refresh on ([^\n]+)\.$", "已达到您的 5 小时用量上限，将于 $1 刷新。"],
+    [r"^Your quota for ([^\n]+) has been reached\. Switch to another available model to continue\.$", "您使用 $1 的配额已用尽，请切换至其他可用模型以继续。"],
+    [r"^Your quota for ([^\n]+) will reset on ([^\n]+)\.$", "您使用 $1 的配额将于 $2 重置。"],
+    [r"^Your quota for this model will reset on ([^\n]+)\.$", "您使用此模型的配额将于 $1 重置。"],
+    [r"^Your quota for this model resets on ([^\n]+)\.$", "您使用此模型的配额将于 $1 重置。"],
+    [r"^Your quota for this model resets at ([^\n]+)\.$", "您使用此模型的配额将于 $1 重置。"],
+    [r"^Waking in ([0-9]+) hours?\.$", "将在 $1 小时后唤醒。"],
+    [r"^Until Tomorrow, ([^\n]+)\.$", "直到明天 $1。"],
+    [r"^Account this MCP server uses:\s*([^\n]+)$", "此 MCP 服务器使用的账号：$1"],
+    [r"^Agent permissions preset:\s*([^\n]+)$", "智能体权限预设：$1"],
+    [r"^Agent permissions preset selector, current:\s*([^\n]+)$", "智能体权限预设选择器，当前：$1"],
+    [r"^Failed to create project:\s*(.+)$", "创建项目失败：$1"],
+    [r"^Failed to save project:\s*(.+)$", "保存项目失败：$1"],
+    [r"^Failed to save project settings:\s*(.+)$", "保存项目设置失败：$1"],
+    [r"^Failed to save project permissions:\s*(.+)$", "保存项目权限失败：$1"],
+    [r"^Failed to delete project:\s*(.+)$", "删除项目失败：$1"],
+    [r"^Failed to create workspace:\s*(.+)$", "创建工作区失败：$1"],
+    [r"^Failed to delete workspace:\s*(.+)$", "删除工作区失败：$1"],
+    [r"^Failed to create worktree:\s*(.+)$", "创建工作树失败：$1"],
+    [r"^Failed to select workspace:\s*(.+)$", "选择工作区失败：$1"],
+    [r"^Error deleting MCP server:\s*(.+)$", "删除 MCP 服务器出错：$1"],
+    [r"^Error disconnecting MCP server:\s*(.+)$", "断开 MCP 服务器出错：$1"],
+    [r"^Error installing MCP server:\s*(.+)$", "安装 MCP 服务器出错：$1"],
+    [r"^Error refreshing MCP servers:\s*(.+)$", "刷新 MCP 服务器出错：$1"],
+    [r"^Error restarting MCP server:\s*(.+)$", "重启 MCP 服务器出错：$1"],
+    [r"^Error signing in to MCP server:\s*(.+)$", "登录 MCP 服务器出错：$1"],
+    [r"^Error toggling MCP server:\s*(.+)$", "切换 MCP 服务器出错：$1"],
+    [r"^Error toggling tool:\s*(.+)$", "切换工具出错：$1"],
+    [r"^Error updating agent:\s*(.+)$", "更新智能体出错：$1"],
+    # Antigravity 2.40.0 动态滚动、API 重启失败、权限审核与备用重置模板补全
+    [r"^Scroll to Bottom \(([0-9,]+) unread\)$", "滚动到底部（$1 条未读）"],
+    [r"^Failed to relaunch ([^\n]+)\. Please relaunch manually\.$", "重启 $1 失败，请手动重启。"],
+    [r"^Review permissions for ([^\n]+)$", "审核 $1 的权限"],
+    [r"^Set up ([^\n]+)$", "配置 $1"],
+    [r"^([^\n]+) needs a few details from you before it can run\.$", "$1 需要您提供几项信息后才能运行。"],
+    [r"^Failed to update remote control setting:\s*(.+)$", "更新远程控制设置失败：$1"],
+    [r"^([0-9]+) banked resets$", "$1 次备用重置"],
+    [r"^Redeemed ([^\n]+)! ([^\n]+) (?:is|are) back to 100%\.$", "已兑换 $1！$2 已恢复至 100%。"],
+    [r"^,\s*expires\s+([A-Z][a-z]{2,8}\s+[0-9]{1,2}(?:,\s*[0-9]{4})?)$", "，有效期至 $1"],
 ]
 
 
@@ -1414,6 +1627,7 @@ def build_backend_module() -> int:
       isDraining,
       partialStale,
       uncBackoffActive,
+      contextFraction: Math.max(0, Math.min(1, Number(ctxPct || 0) / 100)),
       inlineHtml,
       tooltipHtml,
       ringTooltipHtml
@@ -9066,7 +9280,7 @@ def build_runtime_template() -> int:
         "scanAndTranslate-skipExempt",
     )
 
-    # 16. 接入 installNativeContextMenuTranslator 中的实时 USER_OVERRIDE_* 检查
+    # 16. 接入 installNativeContextMenuTranslator 中的实时 USER_OVERRIDE_* 检查与原生右键菜单直调护栏
     js = must_replace(
         js,
         """      function hasUserOverrideKey(s) {
@@ -9099,6 +9313,51 @@ def build_runtime_template() -> int:
         return typeof hit === 'string' ? hit : null;
       }""",
         "cm-live-user-override",
+    )
+    js = must_replace(
+        js,
+        "      const RE_CM_PIN_ENTIRE = /^(Pin Entire|Unpin)\\s+(Project|Workspace|Repository|Repo)$/i;",
+        "      const RE_CM_PIN_ENTIRE = /^(Pin Entire|Pin|Unpin)\\s+(Project|Workspace|Repository|Repo)$/i;",
+        "cm-pin-entire-regex",
+    )
+    js = must_replace(
+        js,
+        """        if (hasUserOverrideKey(trimmed)) {
+          const userHit = dictLookup(trimmed);
+          if (typeof userHit === 'string') {
+            return rawLabel.replace(trimmed, () => userHit);
+          }
+        }""",
+        """        const userHit = lookupUserOverride(trimmed);
+        if (typeof userHit === 'string') {
+          return rawLabel.replace(trimmed, () => userHit);
+        }""",
+        "cm-user-override-lookup",
+    )
+    js = must_replace(
+        js,
+        """        const mPin = trimmed.match(RE_CM_PIN_ENTIRE);
+        if (mPin) {
+          const nounZh = CM_ENTITY_NOUN_ZH[mPin[2].toLowerCase()] || mPin[2];
+          const verbZh = /^pin/i.test(mPin[1]) ? '置顶整个' : '取消置顶';
+          return rawLabel.replace(trimmed, () => verbZh + nounZh);
+        }""",
+        """        const mPin = trimmed.match(RE_CM_PIN_ENTIRE);
+        if (mPin) {
+          const nounZh = CM_ENTITY_NOUN_ZH[mPin[2].toLowerCase()] || mPin[2];
+          const verbZh = /^pin\\s+entire/i.test(mPin[1]) ? '置顶整个' : /^pin/i.test(mPin[1]) ? '置顶' : '取消置顶';
+          return rawLabel.replace(trimmed, () => verbZh + nounZh);
+        }""",
+        "cm-pin-entire-verb",
+    )
+    js = must_replace(
+        js,
+        """      function translateContextMenuItems(items, parentId = '') {
+        if (!Array.isArray(items) || items.length === 0) return items;""",
+        """      function translateContextMenuItems(items, parentId = '') {
+        if (!ENABLED || isUiEnglish()) return items;
+        if (!Array.isArray(items) || items.length === 0) return items;""",
+        "cm-translate-guard",
     )
 
     # 17. 修复 CONTEXT_MENU_JS 中的 preload 隔离世界宿主接口调用 (getIdeApi / getNativeApi / isSshRemoteHost)
@@ -9870,11 +10129,17 @@ html:not([data-ag-theme-mode="dark"]) body:not(.dark):not(.theme-dark) .ag-nativ
 .ag-mascot-footer{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--muted-foreground,#94a3b8);}
 #ag-ambient-bg-canvas{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:12;display:none;}
 [data-ag-ambient-anchor="1"]{position:relative !important;overflow:visible !important;}
+.surface-composer-card[data-ag-ambient-anchor="1"]{isolation:isolate;}
 #ag-ambient-top-edge{position:absolute;top:-7px;left:10px;right:10px;height:14px;pointer-events:none;z-index:19;overflow:visible;contain:layout style;}
+#ag-ambient-top-edge[data-mode="snow"]{inset:0;top:0;left:0;right:0;height:auto;z-index:2;contain:layout;}
+#ag-ambient-snow-drift-canvas{position:absolute;left:-16px;top:-101px;display:block;pointer-events:none;}
 #ag-ambient-footprints-canvas{position:absolute;top:-16px;left:0;width:100%;height:26px;pointer-events:none;z-index:20;image-rendering:pixelated;}
 #ag-ambient-corners{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:2;contain:layout style;}
+#ag-ambient-corners[data-mode="snow"]{z-index:-1;}
+#ag-ambient-frost-canvas{position:absolute;left:0;top:0;display:block;pointer-events:none;}
 .ag-ambient-corner-l{position:absolute;left:0;bottom:0;width:124px;height:82px;pointer-events:none;}
 .ag-ambient-corner-r{position:absolute;right:0;bottom:0;width:132px;height:82px;pointer-events:none;}
+html[data-ag-ambient-active] [data-testid="holiday-snow-overlay"],html[data-ag-ambient-active] [data-testid="holiday-frost-overlay"]{display:none !important;}
 @keyframes agAmbientAurora{0%,100%{opacity:.42}50%{opacity:.88}}
 .ag-ambient-aurora{width:100%;height:3px;margin-top:6px;border-radius:999px;animation:agAmbientAurora 3.6s ease-in-out infinite;}
 .ag-update-modal{width:468px;max-width:calc(100vw - 24px);}
@@ -10867,10 +11132,10 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
   window.__agOpenPatchUpdateModal = openPatchUpdateModal;
   window.__agSyncPatchUpdateBadges = syncPatchUpdateBadges;
 
-  // ── 5. Native Ambient Seasonal Effects & Pet Footprints (No Hide Pill) ───
+  // ── 5. Native Ambient Seasonal Effects & Pet Footprints (1:1 Official Snow & Frost Replica) ───
   const VALID_AMBIENT_SET = { off: 1, snow: 1, stardust: 1, sakura: 1, autumn: 1 };
   const VALID_SCOPE_SET = { column: 1, official: 1, fullscreen: 1 };
-  const AMBIENT_COUNTS = { snow: 38, stardust: 28, sakura: 22, autumn: 22 };
+  const AMBIENT_COUNTS = { snow: 44, stardust: 28, sakura: 22, autumn: 22 };
   const normalizeAmbient = (v) => {
     const s = String(v || '').trim().toLowerCase();
     return VALID_AMBIENT_SET[s] ? s : 'off';
@@ -10879,6 +11144,531 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     const s = String(v || '').trim().toLowerCase();
     return VALID_SCOPE_SET[s] ? s : 'column';
   };
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const mulberry32 = (seed) => {
+    let b = seed | 0;
+    return () => {
+      b = (b + 1831565813) | 0;
+      let c = Math.imul(b ^ (b >>> 15), 1 | b);
+      c ^= c + Math.imul(c ^ (c >>> 7), 61 | c);
+      return ((c ^ (c >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const setupHiDpiCanvas = (canvas, w, h) => {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.max(0, w);
+    const ch = Math.max(0, h);
+    const pw = Math.max(1, Math.round(cw * dpr));
+    const ph = Math.max(1, Math.round(ch * dpr));
+    if (canvas.width !== pw) canvas.width = pw;
+    if (canvas.height !== ph) canvas.height = ph;
+    const wPx = `${cw}px`;
+    const hPx = `${ch}px`;
+    if (canvas.style.width !== wPx) canvas.style.width = wPx;
+    if (canvas.style.height !== hPx) canvas.style.height = hPx;
+    const ctx = typeof canvas.getContext === 'function' ? canvas.getContext('2d') : null;
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return ctx;
+  };
+
+  // Official Holiday Frost procedural crystal engine (top-right + bottom-left haze, specks, fractal ferns, rim arc)
+  const OFFICIAL_FROST_DENOM = 175 * (1 + 0.36);
+  const OFFICIAL_FROST_DARK = {
+    hazeRgb: '196,224,255',
+    hazeAlpha0: 0.13,
+    hazeAlpha1: 0.05,
+    speckRgb: '230,242,255',
+    speckAlphaScale: 1,
+    fernRgb: '226,240,255',
+    fernAlphaScale: 1,
+    rimRgb: '235,246,255',
+    rimAlpha: 0.42
+  };
+  const OFFICIAL_FROST_LIGHT = {
+    hazeRgb: '110,162,218',
+    hazeAlpha0: 0.14,
+    hazeAlpha1: 0.055,
+    speckRgb: '74,128,188',
+    speckAlphaScale: 0.85,
+    fernRgb: '62,118,182',
+    fernAlphaScale: 1.05,
+    rimRgb: '92,152,216',
+    rimAlpha: 0.42
+  };
+  const OFFICIAL_SNOW_DARK = {
+    flakeRgb: '255,255,255',
+    flakeAlphaScale: 1,
+    puffRgb: '255,255,255',
+    puffAlphaScale: 0.85,
+    driftTopRgba: 'rgba(255,255,255,0.98)',
+    driftBottomRgba: 'rgba(206,224,246,0.95)',
+    driftStrokeRgba: ''
+  };
+  const OFFICIAL_SNOW_LIGHT = {
+    flakeRgb: '110,162,218',
+    flakeAlphaScale: 0.85,
+    puffRgb: '92,152,216',
+    puffAlphaScale: 0.78,
+    driftTopRgba: 'rgba(235,245,255,0.98)',
+    driftBottomRgba: 'rgba(168,204,240,0.92)',
+    driftStrokeRgba: 'rgba(92,152,216,0.38)'
+  };
+  const frostSpeckCache = new Map();
+  const frostFernCache = new Map();
+  const lruGet = (map, key) => {
+    const val = map.get(key);
+    if (val !== undefined) {
+      map.delete(key);
+      map.set(key, val);
+    }
+    return val;
+  };
+  const lruSet = (map, key, val) => {
+    if (map.size >= 16) {
+      const oldest = map.keys().next().value;
+      if (oldest !== undefined) map.delete(oldest);
+    }
+    map.set(key, val);
+  };
+  const frostTargetFromTextLen = (len) => 1 - Math.min(1, Math.max(0, Number(len) || 0) / 24) * 0.94;
+  const parseCornerRadius = (cs, prop) => {
+    const v = cs ? Number.parseFloat(cs[prop]) : NaN;
+    return Number.isFinite(v) && v > 0 ? v : 20;
+  };
+  function getFrostGeometry(seed, scale, cornerR) {
+    const baseKey = `${seed}:${scale.toFixed(3)}`;
+    let specks = lruGet(frostSpeckCache, baseKey);
+    if (!specks) {
+      const maxR = 175 * scale;
+      const rng = mulberry32(seed);
+      const count = Math.round(1300 * scale);
+      specks = [];
+      for (let i = 0; i < count; i++) {
+        const d = Math.pow(rng(), 1.7) * maxR;
+        const ang = (rng() * Math.PI) / 2;
+        const p = rng();
+        const big = rng() < 0.08;
+        specks.push({
+          x: Math.cos(ang) * d,
+          y: Math.sin(ang) * d,
+          d,
+          baseAlpha: 0.05 + p * 0.3,
+          size: big ? 1.4 : 0.8
+        });
+      }
+      lruSet(frostSpeckCache, baseKey, specks);
+    }
+    const fernKey = `${baseKey}:${cornerR.toFixed(1)}`;
+    let ferns = lruGet(frostFernCache, fernKey);
+    if (!ferns) {
+      const rng = mulberry32(seed + 99);
+      const raw = [];
+      for (let h = cornerR - 2; h < 150 * scale; h += 9 + rng() * 7) {
+        raw.push({ x: h, y: 0, a: Math.PI / 2 + (rng() - 0.5) * 0.9, d: h });
+      }
+      for (let h = cornerR - 2; h < 84 * scale + 12; h += 9 + rng() * 7) {
+        raw.push({ x: 0, y: h, a: (rng() - 0.5) * 0.9, d: h * 1.7 });
+      }
+      for (let h = 0; h < 2; h++) {
+        const k = Math.PI + ((h + 0.5) / 2) * (Math.PI / 2);
+        raw.push({
+          x: cornerR + Math.cos(k) * cornerR,
+          y: cornerR + Math.sin(k) * cornerR,
+          a: k + Math.PI + (rng() - 0.5) * 0.4,
+          d: 30 * scale
+        });
+      }
+      ferns = raw.map((m, idx) => {
+        const near = 1 - clamp01(m.d / (150 * scale));
+        const len = (5 + 24 * Math.pow(near, 1.3)) * Math.pow(scale, 0.5) * (0.6 + rng() * 0.7);
+        return {
+          seed: seed * 13 + idx * 101,
+          x: m.x,
+          y: m.y,
+          a: m.a,
+          len,
+          near,
+          baseAlpha: 0.1 + 0.3 * near
+        };
+      });
+      lruSet(frostFernCache, fernKey, ferns);
+    }
+    return { specks, ferns };
+  }
+  function drawFrostFern(ctx, seed, x0, y0, angle, len, depth, baseAlpha, progress) {
+    if (progress <= 0 || len < 2.5) return;
+    const rng = mulberry32(seed);
+    const steps = Math.max(3, Math.round(len / 4.5));
+    const stepLen = len / steps;
+    let qx = x0;
+    let qy = y0;
+    let ang = angle;
+    for (let d = 1; d <= steps; d++) {
+      ang += (rng() - 0.5) * 0.16;
+      const t = d / steps;
+      const prevT = (d - 1) / steps;
+      const u = rng();
+      const c = rng();
+      const nx = qx + Math.cos(ang) * stepLen;
+      const ny = qy + Math.sin(ang) * stepLen;
+      if (prevT < progress) {
+        const segFrac = clamp01((progress - prevT) * steps);
+        ctx.globalAlpha = clamp01(baseAlpha * (1 - t * 0.7));
+        ctx.lineWidth = Math.max(0.45, (1.05 - depth * 0.28) * (1 - t * 0.45));
+        ctx.beginPath();
+        ctx.moveTo(qx, qy);
+        ctx.lineTo(qx + (nx - qx) * segFrac, qy + (ny - qy) * segFrac);
+        ctx.stroke();
+        if ((depth < 1 || (depth < 2 && len > 13)) && d < steps && segFrac >= 1) {
+          const subLen = len * 0.36 * (1 - t * 0.8) * (0.7 + u * 0.6);
+          const subProg = clamp01(((progress - t) / (1 - t + 0.001)) * 1.15);
+          const subSeed = (seed * 31 + d * 7) % 2147483000;
+          drawFrostFern(ctx, subSeed + 1, nx, ny, ang + 0.95, subLen, depth + 1, baseAlpha * 0.8, subProg);
+          drawFrostFern(ctx, subSeed + 2, nx, ny, ang - 0.95, subLen * (0.6 + c * 0.6), depth + 1, baseAlpha * 0.8, subProg);
+        }
+      }
+      qx = nx;
+      qy = ny;
+    }
+  }
+  function drawFrostCorner(ctx, tx, ty, sx, sy, scale, seed, grow, cornerR, pal) {
+    const rad = 175 * scale * (0.25 + 0.75 * grow);
+    if (rad <= 1) return;
+    const r = Math.max(1, Math.min(cornerR, rad));
+    const geom = getFrostGeometry(seed, scale, r);
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.scale(sx, sy);
+    const haze = ctx.createRadialGradient(0, 0, 0, 0, 0, rad);
+    haze.addColorStop(0, `rgba(${pal.hazeRgb},${pal.hazeAlpha0 * grow})`);
+    haze.addColorStop(0.45, `rgba(${pal.hazeRgb},${pal.hazeAlpha1 * grow})`);
+    haze.addColorStop(1, `rgba(${pal.hazeRgb},0)`);
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, rad, rad);
+
+    const maxSpeckA = 0.35 * pal.speckAlphaScale * grow;
+    if (maxSpeckA > 0.002) {
+      const buckets = [[], [], [], [], [], [], [], []];
+      for (let i = 0; i < geom.specks.length; i++) {
+        const sp = geom.specks[i];
+        if (sp.d > rad) continue;
+        const idx = Math.min(7, Math.floor((((1 - sp.d / rad) * sp.baseAlpha * pal.speckAlphaScale * grow) / maxSpeckA) * 8));
+        if (idx >= 0) buckets[idx].push(sp);
+      }
+      ctx.fillStyle = `rgb(${pal.speckRgb})`;
+      for (let b = 0; b < 8; b++) {
+        const list = buckets[b];
+        if (!list.length) continue;
+        ctx.globalAlpha = clamp01(((b + 0.5) / 8) * maxSpeckA);
+        for (let i = 0; i < list.length; i++) {
+          const sp = list[i];
+          ctx.fillRect(sp.x, sp.y, sp.size, sp.size);
+        }
+      }
+    }
+
+    ctx.strokeStyle = `rgb(${pal.fernRgb})`;
+    for (let i = 0; i < geom.ferns.length; i++) {
+      const f = geom.ferns[i];
+      drawFrostFern(ctx, f.seed, f.x, f.y, f.a, f.len, 0, f.baseAlpha * pal.fernAlphaScale, clamp01(grow * 1.7 - (1 - f.near) * 0.7));
+    }
+
+    ctx.globalAlpha = 1;
+    const rim = ctx.createRadialGradient(0, 0, 0, 0, 0, rad * 0.9);
+    rim.addColorStop(0, `rgba(${pal.rimRgb},${pal.rimAlpha * grow})`);
+    rim.addColorStop(1, `rgba(${pal.rimRgb},0)`);
+    ctx.strokeStyle = rim;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rad, 0.5);
+    ctx.lineTo(r, 0.5);
+    ctx.arc(r, r, Math.max(0.5, r - 0.5), -Math.PI / 2, Math.PI, true);
+    ctx.lineTo(0.5, rad);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function drawOfficialFrost(ctx, width, height, grow, topRightR, bottomLeftR, pal) {
+    ctx.clearRect(0, 0, width, height);
+    if (grow < 0.01 || width <= 0 || height <= 0) return;
+    const scale = Math.min(1, (width * 0.92) / OFFICIAL_FROST_DENOM);
+    if (scale <= 0) return;
+    drawFrostCorner(ctx, width, 0, -1, 1, scale, 7, grow, topRightR, pal);
+    drawFrostCorner(ctx, 0, height, 1, -1, 0.36 * scale, 23, grow, bottomLeftR, pal);
+  }
+
+  // Official Holiday Snow simulation (accumulating multi-sine ridge + R=26 rounded corner hug + flakes + puffs)
+  function createOfficialSnowSim() {
+    const rng = mulberry32(5);
+    const flakes = [];
+    const puffs = [];
+    let width = 0;
+    let height = 0;
+    let ridge = { x: 0, y: 0, w: 0 };
+    let ctxFrac = 0;
+    let curH = new Float32Array(0);
+    let targetH = new Float32Array(0);
+    let cornerDrop = new Float32Array(0);
+    let pathDirty = true;
+    let cachedPath = null;
+    let cachedGrad = null;
+    let cachedGradCtx = null;
+    let cachedGradPal = null;
+    let cachedGradY = -1;
+
+    const rebuildTargets = (len) => {
+      const amp = 3.2 + 8.8 * Math.pow(clamp01(ctxFrac), 1.8);
+      for (let i = 0; i < len; i++) {
+        const taper = clamp01((Math.min(i, len - 1 - i) - 16) / 22);
+        targetH[i] = Math.max(0.3, amp * (0.72 + 0.16 * Math.sin(i * 0.045 + 1) + 0.08 * Math.sin(i * 0.13 + 4) + 0.04 * Math.sin(i * 0.31))) * taper;
+      }
+    };
+    const resetFlake = (fl, fromTop) => {
+      fl.x = rng() * width;
+      fl.y = fromTop ? -4 : rng() * Math.max(1, ridge.y);
+      fl.vy = 13 + rng() * 16;
+      fl.r = 0.6 + rng();
+      fl.a = 0.35 + rng() * 0.5;
+      fl.sw = 0.6 + rng() * 1.2;
+      fl.ph = rng() * 6.28;
+      return fl;
+    };
+    const spawnPuffs = (count, retain, scaleAll = false) => {
+      const len = curH.length;
+      if (len <= 24) return;
+      for (let i = 0; i < len; i++) {
+        if (scaleAll) {
+          curH[i] *= retain;
+        } else {
+          const tgt = targetH[i];
+          if (curH[i] > tgt) curH[i] = tgt + (curH[i] - tgt) * retain;
+        }
+      }
+      pathDirty = true;
+      for (let i = 0; i < count; i++) {
+        const idx = 12 + Math.floor(rng() * (len - 24));
+        puffs.push({
+          x: ridge.x + idx,
+          y: ridge.y + cornerDrop[idx] - curH[idx] - 1,
+          vx: (rng() - 0.5) * 46,
+          vy: -(8 + rng() * 30),
+          life: 0,
+          max: 0.7 + rng() * 0.6,
+          r: 0.7 + rng() * 0.9
+        });
+      }
+    };
+    const depositAt = (idx, radius) => {
+      const len = curH.length;
+      if (len <= 32 || idx <= 8 || idx >= len - 8) return false;
+      let changed = false;
+      for (let d = -5; d <= 5; d++) {
+        const n = idx + d;
+        if (n >= 0 && n < len) {
+          const cap = targetH[n] + 2.4 * clamp01((Math.min(n, len - 1 - n) - 16) / 22);
+          const next = Math.min(cap, curH[n] + 0.3 * radius * Math.exp((-d * d) / 8));
+          if (next > curH[n]) {
+            curH[n] = next;
+            changed = true;
+          }
+        }
+      }
+      if (changed) pathDirty = true;
+      return changed;
+    };
+
+    return {
+      resize(w, h, nextRidge) {
+        width = w;
+        height = h;
+        ridge = nextRidge;
+        const len = Math.max(2, Math.round(ridge.w));
+        if (len !== curH.length) {
+          curH = new Float32Array(len);
+          targetH = new Float32Array(len);
+          cornerDrop = new Float32Array(len);
+          rebuildTargets(len);
+          for (let i = 0; i < len; i++) {
+            curH[i] = targetH[i];
+            const edge = Math.min(i, len - 1 - i);
+            if (edge >= 26) {
+              cornerDrop[i] = 0;
+            } else {
+              const dx = 26 - edge;
+              cornerDrop[i] = 26 - Math.sqrt(Math.max(0, 676 - dx * dx));
+            }
+          }
+        }
+        pathDirty = true;
+        if (flakes.length === 0 && width > 0 && height > 0) {
+          for (let i = 0; i < 44; i++) {
+            flakes.push(resetFlake({ x: 0, y: 0, vy: 0, r: 0, a: 0, sw: 0, ph: 0 }, false));
+          }
+        }
+      },
+      setContextFraction(frac, opts) {
+        const next = clamp01(frac);
+        const prev = ctxFrac;
+        const compacted = Boolean(opts && opts.compacted) || prev - next >= 0.15;
+        ctxFrac = next;
+        const len = curH.length;
+        if (len > 0) {
+          rebuildTargets(len);
+          if (opts && opts.snap) {
+            for (let i = 0; i < len; i++) curH[i] = targetH[i];
+            pathDirty = true;
+          } else if (compacted) {
+            spawnPuffs(28, 0.15, true);
+          }
+        }
+      },
+      getContextFraction() { return ctxFrac; },
+      getRidgeSurfaceOffset(hostRelX) {
+        const len = curH.length;
+        if (len <= 32) return { valid: false, drop: 0, height: 3.2 };
+        const idx = Math.round(hostRelX + 5);
+        if (idx < 16 || idx >= len - 16) return { valid: false, drop: 0, height: 3.2 };
+        return { valid: true, drop: cornerDrop[idx], height: curH[idx], idx };
+      },
+      depositAtHostX(hostRelX, radius) {
+        const idx = Math.round(hostRelX + 5);
+        return depositAt(idx, radius);
+      },
+      puff(count, retain, scaleAll = false) { spawnPuffs(count, retain, scaleAll); },
+      spawnPetKick(hostRelX, dir) {
+        const len = curH.length;
+        if (len <= 32) return;
+        const idx = Math.max(16, Math.min(len - 17, Math.round(hostRelX + 5)));
+        puffs.push({
+          x: ridge.x + idx,
+          y: ridge.y + cornerDrop[idx] - curH[idx] - 0.5,
+          vx: -dir * (10 + rng() * 18) + (rng() - 0.5) * 10,
+          vy: -(8 + rng() * 16),
+          life: 0,
+          max: 0.45 + rng() * 0.35,
+          r: 0.65 + rng() * 0.65
+        });
+      },
+      clearPuffs() { puffs.length = 0; },
+      hasActivePuffs() { return puffs.length > 0; },
+      stepAndDraw(ctx, timeSec, dt, pal, drawFlakes = true) {
+        const len = curH.length;
+        ctx.clearRect(0, 0, width, height);
+        if (width <= 0 || height <= 0 || len <= 32) return;
+        if (dt > 0) {
+          const relax = Math.min(1, dt * 4);
+          let moved = false;
+          for (let i = 16; i < len - 16; i++) {
+            const tgt = targetH[i];
+            const maxH = tgt + 2.4 * clamp01((Math.min(i, len - 1 - i) - 16) / 22);
+            if (curH[i] < tgt - 0.02) {
+              curH[i] += (tgt - curH[i]) * relax;
+              moved = true;
+            } else if (curH[i] > maxH + 0.02) {
+              curH[i] += (maxH - curH[i]) * relax;
+              moved = true;
+            }
+          }
+          if (moved) pathDirty = true;
+
+          if (drawFlakes) {
+            const activeCount = Math.min(flakes.length, Math.round(20 + 24 * Math.pow(clamp01(ctxFrac), 1.5)));
+            ctx.fillStyle = `rgb(${pal.flakeRgb})`;
+            for (let i = 0; i < activeCount; i++) {
+              const fl = flakes[i];
+              const prevY = fl.y;
+              fl.y += fl.vy * dt;
+              fl.x += Math.sin(timeSec * fl.sw + fl.ph) * 7 * dt;
+              const j = Math.round(fl.x - ridge.x);
+              if (j > 8 && j < len - 8) {
+                const surfY = ridge.y + cornerDrop[j] - curH[j];
+                if (prevY < surfY && fl.y >= surfY) {
+                  depositAt(j, fl.r);
+                  resetFlake(fl, true);
+                  continue;
+                }
+              }
+              if (fl.y > height + 4) resetFlake(fl, true);
+              const alpha = fl.a * pal.flakeAlphaScale * clamp01(fl.y / 22) * (fl.y > ridge.y + 4 ? clamp01(1 - (fl.y - (ridge.y + 4)) / 18) : 1);
+              if (alpha > 0.01) {
+                ctx.globalAlpha = clamp01(alpha);
+                ctx.beginPath();
+                ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+
+        if (dt > 0 && puffs.length > 0) {
+          ctx.fillStyle = `rgb(${pal.puffRgb})`;
+          for (let i = puffs.length - 1; i >= 0; i--) {
+            const pf = puffs[i];
+            pf.life += dt;
+            if (pf.life > pf.max) {
+              puffs.splice(i, 1);
+              continue;
+            }
+            pf.vy += 70 * dt;
+            pf.x += pf.vx * dt;
+            pf.y += pf.vy * dt;
+            ctx.globalAlpha = clamp01(pal.puffAlphaScale * (1 - pf.life / pf.max));
+            ctx.beginPath();
+            ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        ctx.globalAlpha = 1;
+        if (pathDirty || !cachedPath) {
+          const path = typeof Path2D === 'function' ? new Path2D() : null;
+          if (path) {
+            path.moveTo(ridge.x + 16, ridge.y + cornerDrop[16] + 0.6);
+            for (let i = 16; i < len - 16; i++) {
+              path.lineTo(ridge.x + i, ridge.y + cornerDrop[i] - curH[i]);
+            }
+            for (let i = len - 16 - 1; i >= 16; i--) {
+              path.lineTo(ridge.x + i, ridge.y + cornerDrop[i] + 0.6);
+            }
+            path.closePath();
+            cachedPath = path;
+          }
+          pathDirty = false;
+        }
+        if (!cachedGrad || cachedGradCtx !== ctx || cachedGradPal !== pal || cachedGradY !== ridge.y) {
+          const grad = ctx.createLinearGradient(0, ridge.y - 12 - 2.4, 0, ridge.y + 3);
+          grad.addColorStop(0, pal.driftTopRgba);
+          grad.addColorStop(1, pal.driftBottomRgba);
+          cachedGrad = grad;
+          cachedGradCtx = ctx;
+          cachedGradPal = pal;
+          cachedGradY = ridge.y;
+        }
+        ctx.fillStyle = cachedGrad;
+        if (cachedPath) {
+          ctx.fill(cachedPath);
+          if (pal.driftStrokeRgba) {
+            ctx.strokeStyle = pal.driftStrokeRgba;
+            ctx.lineWidth = 0.75;
+            ctx.stroke(cachedPath);
+          }
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(ridge.x + 16, ridge.y + cornerDrop[16] + 0.6);
+          for (let i = 16; i < len - 16; i++) ctx.lineTo(ridge.x + i, ridge.y + cornerDrop[i] - curH[i]);
+          for (let i = len - 16 - 1; i >= 16; i--) ctx.lineTo(ridge.x + i, ridge.y + cornerDrop[i] + 0.6);
+          ctx.closePath();
+          ctx.fill();
+          if (pal.driftStrokeRgba) {
+            ctx.strokeStyle = pal.driftStrokeRgba;
+            ctx.lineWidth = 0.75;
+            ctx.stroke();
+          }
+        }
+      }
+    };
+  }
+
   let ambientMode = normalizeAmbient(getPrefs().ambient);
   let ambientScope = normalizeAmbientScope(getPrefs().ambientScope);
   let ambientBgCanvas = null;
@@ -10889,17 +11679,169 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
   let ambientCornersEl = null;
   let ambientFpCanvas = null;
   let ambientFpCtx = null;
+  let ambientSnowCanvas = null;
+  let ambientSnowCtx = null;
+  let ambientSnowSim = null;
+  let ambientSnowLastHostW = 0;
+  let ambientFrostCanvas = null;
+  let ambientFrostCtx = null;
+  let ambientFrostW = 0;
+  let ambientFrostH = 0;
+  let ambientFrostTopRightR = 20;
+  let ambientFrostBottomLeftR = 20;
+  let ambientFrostGrow = 1;
+  let ambientFrostTarget = 1;
+  let ambientFrostDirty = true;
+  let ambientLastTextLen = 0;
+  let ambientLastTypePuffTs = 0;
+  let ambientLastConvId = '';
+  let ambientInputCleanups = [];
   let ambientParticles = [];
   let ambientFootprints = [];
   let ambientSparks = [];
   let ambientRafId = 0;
   let ambientLastTs = 0;
   let ambientObs = null;
+  let ambientResizeObs = null;
   let ambientSyncTimer = null;
   let ambientDisposed = false;
   let ambientLastPaletteKey = '';
   let ambientZoneRect = { left: 0, top: 0, width: 0, height: 0, horizonY: 101, fullscreen: false };
   const petTrackMap = new WeakMap();
+
+  function syncAmbientActiveAttr() {
+    try {
+      const html = document.documentElement;
+      if (!html) return;
+      if (ambientMode && ambientMode !== 'off') {
+        if (html.getAttribute('data-ag-ambient-active') !== ambientMode) {
+          html.setAttribute('data-ag-ambient-active', ambientMode);
+        }
+      } else if (html.hasAttribute('data-ag-ambient-active')) {
+        html.removeAttribute('data-ag-ambient-active');
+      }
+    } catch (_) {}
+  }
+
+  function detectAmbientConvId() {
+    try {
+      const lp = (window.location && window.location.pathname) || '';
+      const lh = (window.location && window.location.hash) || '';
+      const um = (`${lp} ${lh}`).match(/\/c\/([0-9a-f-]{8,})/i);
+      const urlId = um ? um[1].toLowerCase() : '';
+      const views = document.querySelectorAll('[data-testid="conversation-view"]');
+      for (let i = views.length - 1; i >= 0; i--) {
+        const v = views[i];
+        const r = v && typeof v.getBoundingClientRect === 'function' ? v.getBoundingClientRect() : null;
+        if (!r || r.width <= 0 || r.height <= 0) continue;
+        const cid = String(v.getAttribute('data-cascade-id') || '').trim().toLowerCase();
+        if (urlId && cid === urlId) return cid;
+        if (/^[0-9a-f-]{8,}$/i.test(cid)) return cid;
+      }
+      return urlId;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function readAmbientContextFraction() {
+    const cid = detectAmbientConvId();
+    try {
+      const byId = window.__ag_metrics_by_id && typeof window.__ag_metrics_by_id === 'object' ? window.__ag_metrics_by_id : null;
+      const last = window.__ag_last_metrics && typeof window.__ag_last_metrics === 'object' ? window.__ag_last_metrics : null;
+      const p = (cid && byId && byId[cid]) || (last && (!cid || !last.cascadeId || String(last.cascadeId).toLowerCase() === cid) ? last : null);
+      if (p) {
+        if (typeof p.contextFraction === 'number' && Number.isFinite(p.contextFraction)) {
+          return { cid, frac: clamp01(p.contextFraction) };
+        }
+        const m = String(p.tooltipHtml || p.inlineHtml || '').match(/\((\d{1,3})%\)/);
+        if (m) return { cid, frac: clamp01(Number(m[1]) / 100) };
+      }
+      const nativeOv = document.querySelector('[data-testid="holiday-snow-overlay"][data-context-fraction]');
+      if (nativeOv) {
+        const nf = Number.parseFloat(nativeOv.getAttribute('data-context-fraction'));
+        if (Number.isFinite(nf)) return { cid, frac: clamp01(nf) };
+      }
+    } catch (_) {}
+    return { cid, frac: 0 };
+  }
+
+  function readComposerTextLength() {
+    if (!ambientAnchorCard || !ambientAnchorCard.isConnected) return 0;
+    try {
+      const ed = ambientAnchorCard.querySelector('[data-lexical-editor="true"], [contenteditable="true"], textarea');
+      if (!ed) return 0;
+      if (ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT') return String(ed.value || '').length;
+      const txt = String(ed.innerText || ed.textContent || '').replace(/[\u200B\uFEFF\r\n]/g, '');
+      return txt.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function handleComposerTextCheck() {
+    if (ambientMode !== 'snow' || !ambientAnchorCard || !ambientAnchorCard.isConnected) return;
+    const len = readComposerTextLength();
+    if (len === ambientLastTextLen) return;
+    const prev = ambientLastTextLen;
+    ambientLastTextLen = len;
+    const nextTarget = frostTargetFromTextLen(len);
+    if (Math.abs(nextTarget - ambientFrostTarget) > 0.001) {
+      ambientFrostTarget = nextTarget;
+      const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced && ambientFrostCanvas) {
+        ambientFrostCanvas.style.transition = 'opacity 220ms ease';
+        ambientFrostCanvas.style.opacity = ambientFrostTarget.toFixed(3);
+      } else {
+        ambientFrostDirty = true;
+      }
+    }
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced && ambientSnowSim && !document.hidden) {
+      const now = performance.now();
+      if (len === 0 && prev >= 2) {
+        ambientSnowSim.puff(22, 0.04);
+      } else if (len > 0 && now - ambientLastTypePuffTs > 90) {
+        ambientLastTypePuffTs = now;
+        ambientSnowSim.puff(5, 0.74);
+      }
+    }
+  }
+
+  function detachComposerInputListeners() {
+    while (ambientInputCleanups.length) {
+      const fn = ambientInputCleanups.pop();
+      try { fn(); } catch (_) {}
+    }
+  }
+
+  function attachComposerInputListeners(card) {
+    detachComposerInputListeners();
+    if (!card || !card.isConnected) return;
+    const onInput = () => handleComposerTextCheck();
+    const onKeyUp = () => handleComposerTextCheck();
+    card.addEventListener('input', onInput, true);
+    card.addEventListener('keyup', onKeyUp, true);
+    card.addEventListener('compositionend', onInput, true);
+    ambientInputCleanups.push(() => {
+      card.removeEventListener('input', onInput, true);
+      card.removeEventListener('keyup', onKeyUp, true);
+      card.removeEventListener('compositionend', onInput, true);
+    });
+  }
+
+  function syncAmbientSnowContext(forceSnap = false) {
+    if (!ambientSnowSim || ambientMode !== 'snow') return;
+    const { cid, frac } = readAmbientContextFraction();
+    const convChanged = Boolean(cid && ambientLastConvId && cid !== ambientLastConvId) || (!ambientLastConvId && Boolean(cid));
+    ambientLastConvId = cid || ambientLastConvId;
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ambientSnowSim.setContextFraction(frac, { snap: forceSnap || reduced || convChanged || document.hidden });
+    if (reduced && ambientSnowCtx) {
+      const t = getAmbientPalette();
+      ambientSnowSim.stepAndDraw(ambientSnowCtx, 0, 0, t.snowOfficial, ambientScope === 'official');
+    }
+  }
 
   function computeAmbientZoneRect() {
     if (ambientScope === 'fullscreen') {
@@ -10956,17 +11898,20 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
 
   function getAmbientPalette() {
     const html = document.documentElement;
-    const mode = html?.getAttribute?.('data-ag-theme-mode') === 'light' ? 'light' : 'dark';
+    const rawMode = html?.getAttribute?.('data-ag-theme-mode');
+    const isLight = rawMode === 'light' || (rawMode !== 'dark' && !html?.classList?.contains?.('dark') && !document.body?.classList?.contains?.('dark'));
     const preset = html?.getAttribute?.('data-ag-preset') || 'native';
     const darkPreset = html?.getAttribute?.('data-ag-dark-preset') || 'onyx';
-    if (mode === 'light') {
+    if (isLight) {
       return {
         key: `light:${preset}`,
         mode: 'light',
-        snowColor: 'rgba(110, 162, 212, 0.65)',
-        snowCap: '#d8e8f8',
-        snowShade: '#98bddf',
-        frostStroke: 'rgba(105, 158, 208, 0.34)',
+        snowOfficial: OFFICIAL_SNOW_LIGHT,
+        frostOfficial: OFFICIAL_FROST_LIGHT,
+        snowColor: 'rgb(110,162,218)',
+        snowCap: '#ebf5ff',
+        snowShade: 'rgba(92,152,216,0.38)',
+        frostStroke: 'rgba(62,118,182,0.42)',
         footprintMain: '#5e8fc2',
         accent: preset === 'morandi' ? '#C86D51' : (preset === 'absolutely' ? '#D97757' : '#3b82f6'),
         gold: '#f59e0b'
@@ -10975,10 +11920,12 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     return {
       key: `dark:${darkPreset}`,
       mode: 'dark',
-      snowColor: 'rgba(236, 245, 255, 0.86)',
-      snowCap: darkPreset === 'onyx' ? '#e2effb' : '#dce7f3',
-      snowShade: darkPreset === 'onyx' ? '#95b9d7' : '#9fb8d4',
-      frostStroke: 'rgba(216, 234, 252, 0.34)',
+      snowOfficial: OFFICIAL_SNOW_DARK,
+      frostOfficial: OFFICIAL_FROST_DARK,
+      snowColor: 'rgb(255,255,255)',
+      snowCap: '#ffffff',
+      snowShade: 'rgba(206,224,246,0.95)',
+      frostStroke: 'rgba(226,240,255,0.42)',
       footprintMain: '#6d90b8',
       accent: darkPreset === 'onyx' ? '#76A7B5' : '#E28566',
       gold: '#fde68a'
@@ -11045,10 +11992,21 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
 
   function makeAmbientParticle(eff, w, horizonY, randomY) {
     const maxFall = Math.max(120, (horizonY || 101) + 22);
+    if (eff === 'snow') {
+      return {
+        x: Math.random() * (w || 900),
+        y: randomY ? Math.random() * Math.max(1, (horizonY || 101) - 5) : -4,
+        r: 0.6 + Math.random(),
+        vy: 13 + Math.random() * 16,
+        sw: 0.6 + Math.random() * 1.2,
+        ph: Math.random() * 6.28,
+        alpha: 0.35 + Math.random() * 0.5
+      };
+    }
     return {
       x: Math.random() * (w || 900),
       y: randomY ? Math.random() * maxFall : (eff === 'stardust' ? maxFall - 4 : -6),
-      r: eff === 'snow' ? (1.0 + Math.random() * 1.6) : (2.1 + Math.random() * 2.1),
+      r: 2.1 + Math.random() * 2.1,
       vy: eff === 'stardust' ? -(0.22 + Math.random() * 0.34) : (0.32 + Math.random() * 0.54),
       vx: eff === 'sakura' ? (0.24 + Math.random() * 0.38) : (Math.random() - 0.5) * 0.28,
       phase: Math.random() * Math.PI * 2,
@@ -11059,35 +12017,136 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     };
   }
 
+  function resizeOfficialSnowAndFrost(forceRedraw = false) {
+    if (ambientMode !== 'snow') return;
+    const t = getAmbientPalette();
+    const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (ambientTopHost && ambientTopHost.isConnected && ambientSnowCanvas) {
+      const hostW = Math.round(ambientTopHost.clientWidth || ambientTopHost.getBoundingClientRect().width || 0);
+      if (hostW > 0 && (hostW !== ambientSnowLastHostW || !ambientSnowCtx || forceRedraw)) {
+        ambientSnowLastHostW = hostW;
+        const cw = hostW + 32;
+        ambientSnowCanvas.style.left = '-16px';
+        ambientSnowCanvas.style.top = '-101px';
+        ambientSnowCtx = setupHiDpiCanvas(ambientSnowCanvas, cw, 124);
+        if (!ambientSnowSim) ambientSnowSim = createOfficialSnowSim();
+        ambientSnowSim.resize(cw, 124, { x: 11, y: 96, w: hostW + 10 });
+        syncAmbientSnowContext(true);
+        if (ambientSnowCtx) {
+          ambientSnowSim.stepAndDraw(ambientSnowCtx, 0, 0, t.snowOfficial, ambientScope === 'official');
+        }
+      }
+    }
+    if (ambientAnchorCard && ambientAnchorCard.isConnected && ambientFrostCanvas && ambientCornersEl) {
+      const fw = Math.round(ambientCornersEl.clientWidth || ambientAnchorCard.clientWidth || 0);
+      const fh = Math.round(ambientCornersEl.clientHeight || ambientAnchorCard.clientHeight || 0);
+      if (fw > 0 && fh > 0) {
+        const cs = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(ambientAnchorCard) : null;
+        const tr = parseCornerRadius(cs, 'borderTopRightRadius');
+        const bl = parseCornerRadius(cs, 'borderBottomLeftRadius');
+        if (fw !== ambientFrostW || fh !== ambientFrostH || tr !== ambientFrostTopRightR || bl !== ambientFrostBottomLeftR || !ambientFrostCtx || forceRedraw) {
+          ambientFrostW = fw;
+          ambientFrostH = fh;
+          ambientFrostTopRightR = tr;
+          ambientFrostBottomLeftR = bl;
+          ambientFrostCtx = setupHiDpiCanvas(ambientFrostCanvas, fw, fh);
+          ambientFrostDirty = true;
+          if (ambientFrostCtx) {
+            if (reduced) {
+              ambientFrostCanvas.style.transition = 'opacity 220ms ease';
+              ambientFrostCanvas.style.opacity = ambientFrostTarget.toFixed(3);
+              drawOfficialFrost(ambientFrostCtx, fw, fh, 1, tr, bl, t.frostOfficial);
+            } else {
+              ambientFrostCanvas.style.transition = '';
+              ambientFrostCanvas.style.opacity = '1';
+              drawOfficialFrost(ambientFrostCtx, fw, fh, ambientFrostGrow, tr, bl, t.frostOfficial);
+            }
+            ambientFrostDirty = false;
+          }
+        }
+      }
+    }
+  }
+
   function renderAmbientComposerDeco() {
     if (!ambientTopEdgeEl || !ambientCornersEl) return;
     const t = getAmbientPalette();
     ambientLastPaletteKey = t.key;
     const eff = ambientMode;
+    ambientTopEdgeEl.setAttribute('data-mode', eff);
+    ambientCornersEl.setAttribute('data-mode', eff);
     if (eff === 'snow') {
-      ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><path d="M6,9 Q38,3 76,8 T152,7 T235,9 T320,6 T410,9 T495,6 T575,8 Q610,5 634,9 L634,12 Q575,11 495,12 T320,12 T152,12 T6,12 Z" fill="${t.snowCap}" opacity="0.95"/><path d="M6,10 Q60,8 120,10 T240,10 T380,10 T520,10 T634,10" stroke="${t.snowShade}" stroke-width="1" fill="none" opacity="0.65"/></svg>`;
-      const mkFrost = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbFg${flip}" cx="0%" cy="100%" r="85%"><stop offset="0%" stop-color="${t.snowCap}" stop-opacity="0.24"/><stop offset="60%" stop-color="${t.snowCap}" stop-opacity="0.07"/><stop offset="100%" stop-color="${t.snowCap}" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbFg${flip})"/><g stroke="${t.frostStroke}" stroke-width="0.9" fill="none" stroke-linecap="round"><path d="M2,78 L28,58 L45,62 M28,58 L24,38 L34,26 M24,38 L10,32"/><path d="M12,78 L54,68 L74,73 M54,68 L62,54 M16,66 L10,50"/><path d="M4,54 L18,46 M36,75 L46,66"/></g></svg>`;
-      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkFrost(0)}</div><div class="ag-ambient-corner-r">${mkFrost(1)}</div>`;
-    } else if (eff === 'stardust') {
-      ambientTopEdgeEl.innerHTML = `<div class="ag-ambient-aurora" style="background:linear-gradient(90deg,transparent 3%,${t.accent} 28%,${t.gold} 55%,${t.accent} 82%,transparent 97%);filter:blur(0.6px);"></div>`;
-      const mkStar = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbSg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="${t.accent}" stop-opacity="0.22"/><stop offset="100%" stop-color="${t.accent}" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbSg${flip})"/><circle cx="14" cy="64" r="1.4" fill="${t.gold}" opacity="0.8"/><circle cx="28" cy="54" r="1" fill="${t.accent}" opacity="0.75"/><circle cx="42" cy="70" r="1.2" fill="${t.gold}" opacity="0.65"/><path d="M22,67 L24,63 L26,67 Z" fill="${t.gold}" opacity="0.75"/></svg>`;
-      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkStar(0)}</div><div class="ag-ambient-corner-r">${mkStar(1)}</div>`;
-    } else if (eff === 'sakura') {
-      ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><ellipse cx="48" cy="8" rx="6" ry="2.6" transform="rotate(-12 48 8)" fill="#f9a8d4" opacity="0.9"/><ellipse cx="140" cy="8.5" rx="5.5" ry="2.3" transform="rotate(14 140 8.5)" fill="#fbcfe8" opacity="0.88"/><ellipse cx="268" cy="8" rx="6.5" ry="2.5" transform="rotate(-8 268 8)" fill="#f472b6" opacity="0.75"/><ellipse cx="410" cy="8.5" rx="5" ry="2.2" transform="rotate(18 410 8.5)" fill="#f9a8d4" opacity="0.9"/><ellipse cx="536" cy="8" rx="6" ry="2.4" transform="rotate(-15 536 8)" fill="#fbcfe8" opacity="0.85"/></svg>`;
-      const mkSak = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbPkg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="#f472b6" stop-opacity="0.20"/><stop offset="100%" stop-color="#f472b6" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbPkg${flip})"/><ellipse cx="16" cy="66" rx="5" ry="2.5" transform="rotate(-24 16 66)" fill="#f9a8d4" opacity="0.65"/><ellipse cx="32" cy="72" rx="4" ry="2" transform="rotate(18 32 72)" fill="#fbcfe8" opacity="0.7"/></svg>`;
-      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkSak(0)}</div><div class="ag-ambient-corner-r">${mkSak(1)}</div>`;
-    } else if (eff === 'autumn') {
-      ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><ellipse cx="72" cy="8.5" rx="6.5" ry="2.6" transform="rotate(-10 72 8.5)" fill="#e06d44" opacity="0.9"/><ellipse cx="196" cy="8" rx="5.5" ry="2.4" transform="rotate(16 196 8)" fill="#f59e0b" opacity="0.88"/><ellipse cx="352" cy="8.5" rx="6" ry="2.5" transform="rotate(-14 352 8.5)" fill="#d97757" opacity="0.88"/><ellipse cx="512" cy="8" rx="6.5" ry="2.4" transform="rotate(11 512 8)" fill="#f59e0b" opacity="0.82"/></svg>`;
-      const mkAut = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbAg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="#D97757" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97757" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbAg${flip})"/><ellipse cx="18" cy="68" rx="5.5" ry="2.6" transform="rotate(-22 18 68)" fill="#e06d44" opacity="0.65"/><circle cx="38" cy="60" r="1.4" fill="#fbbf24" opacity="0.75"/></svg>`;
-      ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkAut(0)}</div><div class="ag-ambient-corner-r">${mkAut(1)}</div>`;
+      if (!ambientSnowCanvas || !ambientSnowCanvas.isConnected) {
+        ambientTopEdgeEl.innerHTML = '';
+        ambientSnowCanvas = document.createElement('canvas');
+        ambientSnowCanvas.id = 'ag-ambient-snow-drift-canvas';
+        ambientSnowCanvas.setAttribute('aria-hidden', 'true');
+        ambientSnowCanvas.setAttribute('data-ag-no-i18n', '1');
+        ambientSnowCanvas.setAttribute('data-ag-no-ctx', '1');
+        ambientSnowCanvas.setAttribute('data-ag-owned', '1');
+        ambientTopEdgeEl.appendChild(ambientSnowCanvas);
+        ambientSnowCtx = null;
+        ambientSnowLastHostW = 0;
+        if (!ambientSnowSim) ambientSnowSim = createOfficialSnowSim();
+      }
+      if (!ambientFrostCanvas || !ambientFrostCanvas.isConnected) {
+        ambientCornersEl.innerHTML = '';
+        ambientFrostCanvas = document.createElement('canvas');
+        ambientFrostCanvas.id = 'ag-ambient-frost-canvas';
+        ambientFrostCanvas.setAttribute('aria-hidden', 'true');
+        ambientFrostCanvas.setAttribute('data-ag-no-i18n', '1');
+        ambientFrostCanvas.setAttribute('data-ag-no-ctx', '1');
+        ambientFrostCanvas.setAttribute('data-ag-owned', '1');
+        ambientCornersEl.appendChild(ambientFrostCanvas);
+        ambientFrostCtx = null;
+        ambientFrostW = 0;
+        ambientFrostH = 0;
+        ambientLastTextLen = readComposerTextLength();
+        ambientFrostTarget = frostTargetFromTextLen(ambientLastTextLen);
+        ambientFrostGrow = ambientFrostTarget;
+      }
+      ambientFrostDirty = true;
+      resizeOfficialSnowAndFrost(true);
+    } else {
+      ambientSnowCanvas = null;
+      ambientSnowCtx = null;
+      ambientSnowSim = null;
+      ambientSnowLastHostW = 0;
+      ambientFrostCanvas = null;
+      ambientFrostCtx = null;
+      ambientFrostW = 0;
+      ambientFrostH = 0;
+      if (eff === 'stardust') {
+        ambientTopEdgeEl.innerHTML = `<div class="ag-ambient-aurora" style="background:linear-gradient(90deg,transparent 3%,${t.accent} 28%,${t.gold} 55%,${t.accent} 82%,transparent 97%);filter:blur(0.6px);"></div>`;
+        const mkStar = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbSg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="${t.accent}" stop-opacity="0.22"/><stop offset="100%" stop-color="${t.accent}" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbSg${flip})"/><circle cx="14" cy="64" r="1.4" fill="${t.gold}" opacity="0.8"/><circle cx="28" cy="54" r="1" fill="${t.accent}" opacity="0.75"/><circle cx="42" cy="70" r="1.2" fill="${t.gold}" opacity="0.65"/><path d="M22,67 L24,63 L26,67 Z" fill="${t.gold}" opacity="0.75"/></svg>`;
+        ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkStar(0)}</div><div class="ag-ambient-corner-r">${mkStar(1)}</div>`;
+      } else if (eff === 'sakura') {
+        ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><ellipse cx="48" cy="8" rx="6" ry="2.6" transform="rotate(-12 48 8)" fill="#f9a8d4" opacity="0.9"/><ellipse cx="140" cy="8.5" rx="5.5" ry="2.3" transform="rotate(14 140 8.5)" fill="#fbcfe8" opacity="0.88"/><ellipse cx="268" cy="8" rx="6.5" ry="2.5" transform="rotate(-8 268 8)" fill="#f472b6" opacity="0.75"/><ellipse cx="410" cy="8.5" rx="5" ry="2.2" transform="rotate(18 410 8.5)" fill="#f9a8d4" opacity="0.9"/><ellipse cx="536" cy="8" rx="6" ry="2.4" transform="rotate(-15 536 8)" fill="#fbcfe8" opacity="0.85"/></svg>`;
+        const mkSak = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbPkg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="#f472b6" stop-opacity="0.20"/><stop offset="100%" stop-color="#f472b6" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbPkg${flip})"/><ellipse cx="16" cy="66" rx="5" ry="2.5" transform="rotate(-24 16 66)" fill="#f9a8d4" opacity="0.65"/><ellipse cx="32" cy="72" rx="4" ry="2" transform="rotate(18 32 72)" fill="#fbcfe8" opacity="0.7"/></svg>`;
+        ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkSak(0)}</div><div class="ag-ambient-corner-r">${mkSak(1)}</div>`;
+      } else if (eff === 'autumn') {
+        ambientTopEdgeEl.innerHTML = `<svg viewBox="0 0 640 16" preserveAspectRatio="none" style="width:100%;height:100%;display:block"><ellipse cx="72" cy="8.5" rx="6.5" ry="2.6" transform="rotate(-10 72 8.5)" fill="#e06d44" opacity="0.9"/><ellipse cx="196" cy="8" rx="5.5" ry="2.4" transform="rotate(16 196 8)" fill="#f59e0b" opacity="0.88"/><ellipse cx="352" cy="8.5" rx="6" ry="2.5" transform="rotate(-14 352 8.5)" fill="#d97757" opacity="0.88"/><ellipse cx="512" cy="8" rx="6.5" ry="2.4" transform="rotate(11 512 8)" fill="#f59e0b" opacity="0.82"/></svg>`;
+        const mkAut = (flip) => `<svg viewBox="0 0 120 80" style="width:100%;height:100%;display:block;${flip ? 'transform:scaleX(-1)' : ''}"><defs><radialGradient id="agAmbAg${flip}" cx="0%" cy="100%" r="80%"><stop offset="0%" stop-color="#D97757" stop-opacity="0.22"/><stop offset="100%" stop-color="#D97757" stop-opacity="0"/></radialGradient></defs><rect width="120" height="80" fill="url(#agAmbAg${flip})"/><ellipse cx="18" cy="68" rx="5.5" ry="2.6" transform="rotate(-22 18 68)" fill="#e06d44" opacity="0.65"/><circle cx="38" cy="60" r="1.4" fill="#fbbf24" opacity="0.75"/></svg>`;
+        ambientCornersEl.innerHTML = `<div class="ag-ambient-corner-l">${mkAut(0)}</div><div class="ag-ambient-corner-r">${mkAut(1)}</div>`;
+      }
     }
   }
 
   function unmountAmbientComposer() {
+    detachComposerInputListeners();
+    if (ambientResizeObs) { try { ambientResizeObs.disconnect(); } catch (_) {} ambientResizeObs = null; }
     if (ambientBgCanvas && ambientScope !== 'fullscreen') { try { ambientBgCanvas.style.display = 'none'; } catch (_) {} }
     if (ambientTopEdgeEl) { try { ambientTopEdgeEl.remove(); } catch (_) {} ambientTopEdgeEl = null; }
     if (ambientCornersEl) { try { ambientCornersEl.remove(); } catch (_) {} ambientCornersEl = null; }
     if (ambientFpCanvas) { try { ambientFpCanvas.remove(); } catch (_) {} ambientFpCanvas = null; ambientFpCtx = null; }
+    ambientSnowCanvas = null;
+    ambientSnowCtx = null;
+    ambientSnowSim = null;
+    ambientSnowLastHostW = 0;
+    ambientFrostCanvas = null;
+    ambientFrostCtx = null;
+    ambientFrostW = 0;
+    ambientFrostH = 0;
     if (ambientTopHost && ambientTopHost !== ambientAnchorCard) {
       try { ambientTopHost.removeAttribute('data-ag-ambient-anchor'); } catch (_) {}
     }
@@ -11105,28 +12164,37 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     if (ambientBgCanvas) { try { ambientBgCanvas.remove(); } catch (_) {} ambientBgCanvas = null; ambientBgCtx = null; }
     unmountAmbientComposer();
     ambientParticles = [];
+    try { document.documentElement?.removeAttribute?.('data-ag-ambient-active'); } catch (_) {}
   }
 
   function resizeAmbientCanvases() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const hideBgForOfficialSnow = ambientMode === 'snow' && ambientScope === 'official';
     if (ambientBgCanvas && ambientBgCtx) {
-      const zr = computeAmbientZoneRect();
-      ambientZoneRect = zr;
-      if (zr.width <= 0 || zr.height <= 0) {
+      if (hideBgForOfficialSnow) {
         if (ambientBgCanvas.style.display !== 'none') ambientBgCanvas.style.display = 'none';
       } else {
-        if (ambientBgCanvas.style.display !== 'block') ambientBgCanvas.style.display = 'block';
-        const lPx = zr.left + 'px', tPx = zr.top + 'px', wPx = zr.width + 'px', hPx = zr.height + 'px';
-        if (ambientBgCanvas.style.left !== lPx) ambientBgCanvas.style.left = lPx;
-        if (ambientBgCanvas.style.top !== tPx) ambientBgCanvas.style.top = tPx;
-        if (ambientBgCanvas.style.width !== wPx) ambientBgCanvas.style.width = wPx;
-        if (ambientBgCanvas.style.height !== hPx) ambientBgCanvas.style.height = hPx;
-        if (ambientBgCanvas.width !== Math.floor(zr.width * dpr) || ambientBgCanvas.height !== Math.floor(zr.height * dpr)) {
-          ambientBgCanvas.width = Math.max(1, Math.floor(zr.width * dpr));
-          ambientBgCanvas.height = Math.max(1, Math.floor(zr.height * dpr));
-          ambientBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const zr = computeAmbientZoneRect();
+        ambientZoneRect = zr;
+        if (zr.width <= 0 || zr.height <= 0) {
+          if (ambientBgCanvas.style.display !== 'none') ambientBgCanvas.style.display = 'none';
+        } else {
+          if (ambientBgCanvas.style.display !== 'block') ambientBgCanvas.style.display = 'block';
+          const lPx = zr.left + 'px', tPx = zr.top + 'px', wPx = zr.width + 'px', hPx = zr.height + 'px';
+          if (ambientBgCanvas.style.left !== lPx) ambientBgCanvas.style.left = lPx;
+          if (ambientBgCanvas.style.top !== tPx) ambientBgCanvas.style.top = tPx;
+          if (ambientBgCanvas.style.width !== wPx) ambientBgCanvas.style.width = wPx;
+          if (ambientBgCanvas.style.height !== hPx) ambientBgCanvas.style.height = hPx;
+          if (ambientBgCanvas.width !== Math.floor(zr.width * dpr) || ambientBgCanvas.height !== Math.floor(zr.height * dpr)) {
+            ambientBgCanvas.width = Math.max(1, Math.floor(zr.width * dpr));
+            ambientBgCanvas.height = Math.max(1, Math.floor(zr.height * dpr));
+            ambientBgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
         }
       }
+    }
+    if (ambientMode === 'snow') {
+      resizeOfficialSnowAndFrost(false);
     }
     if (ambientFpCanvas && ambientFpCtx && ambientTopHost && ambientTopHost.isConnected) {
       const r = ambientTopHost.getBoundingClientRect();
@@ -11144,6 +12212,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     const card = findAmbientComposerCard();
     if (!card) { unmountAmbientComposer(); return; }
     const nextTopHost = findAmbientTopHost(card) || card;
+    let needsResizeObserve = false;
     if (ambientAnchorCard !== card || !ambientCornersEl?.isConnected) {
       unmountAmbientComposer();
       ambientAnchorCard = card;
@@ -11155,10 +12224,15 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       ambientCornersEl.setAttribute('data-ag-no-ctx', '1');
       ambientCornersEl.setAttribute('data-ag-owned', '1');
       card.appendChild(ambientCornersEl);
+      attachComposerInputListeners(card);
+      needsResizeObserve = true;
     }
     if (ambientTopHost !== nextTopHost || !ambientTopEdgeEl?.isConnected || !ambientFpCanvas?.isConnected) {
       if (ambientTopEdgeEl) { try { ambientTopEdgeEl.remove(); } catch (_) {} ambientTopEdgeEl = null; }
       if (ambientFpCanvas) { try { ambientFpCanvas.remove(); } catch (_) {} ambientFpCanvas = null; ambientFpCtx = null; }
+      ambientSnowCanvas = null;
+      ambientSnowCtx = null;
+      ambientSnowLastHostW = 0;
       if (ambientTopHost && ambientTopHost !== ambientAnchorCard) {
         try { ambientTopHost.removeAttribute('data-ag-ambient-anchor'); } catch (_) {}
       }
@@ -11183,28 +12257,121 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       ambientFpCtx = typeof ambientFpCanvas.getContext === 'function' ? ambientFpCanvas.getContext('2d') : null;
       ambientFootprints = [];
       ambientSparks = [];
+      needsResizeObserve = true;
       renderAmbientComposerDeco();
       resizeAmbientCanvases();
+    }
+    if (needsResizeObserve && typeof ResizeObserver === 'function') {
+      if (ambientResizeObs) { try { ambientResizeObs.disconnect(); } catch (_) {} }
+      ambientResizeObs = new ResizeObserver(() => {
+        if (!ambientDisposed && ambientMode !== 'off') resizeAmbientCanvases();
+      });
+      if (ambientAnchorCard) ambientResizeObs.observe(ambientAnchorCard);
+      if (ambientTopHost && ambientTopHost !== ambientAnchorCard) ambientResizeObs.observe(ambientTopHost);
     }
   }
 
   function tickAmbient(ts) {
     ambientRafId = 0;
     if (ambientDisposed || ambientMode === 'off' || document.hidden) return;
-    const dt = Math.min(48, ts - (ambientLastTs || ts));
+    const dtMs = ambientLastTs > 0 ? Math.min(100, ts - ambientLastTs) : 16;
+    const dtSec = dtMs / 1000;
     ambientLastTs = ts;
     const t = getAmbientPalette();
     if (t.key !== ambientLastPaletteKey) renderAmbientComposerDeco();
 
-    if (ambientBgCanvas && ambientBgCtx) {
-      resizeAmbientCanvases();
+    const eff = ambientMode;
+    resizeAmbientCanvases();
+
+    if (eff === 'snow') {
+      // Check input text length (catches programmatic clears / send resets even without keyup)
+      handleComposerTextCheck();
+
+      // 1. Official Procedural Corner Frost melt / regrow interpolation
+      if (ambientFrostCtx && ambientFrostW > 0 && ambientFrostH > 0) {
+        const diff = ambientFrostTarget - ambientFrostGrow;
+        if (Math.abs(diff) > 0.003) {
+          ambientFrostGrow += diff * Math.min(1, Math.min(0.05, dtSec) * (diff > 0 ? 1.1 : 3.4));
+          drawOfficialFrost(ambientFrostCtx, ambientFrostW, ambientFrostH, ambientFrostGrow, ambientFrostTopRightR, ambientFrostBottomLeftR, t.frostOfficial);
+          ambientFrostDirty = false;
+        } else if (ambientFrostDirty || ambientFrostGrow !== ambientFrostTarget) {
+          ambientFrostGrow = ambientFrostTarget;
+          drawOfficialFrost(ambientFrostCtx, ambientFrostW, ambientFrostH, ambientFrostGrow, ambientFrostTopRightR, ambientFrostBottomLeftR, t.frostOfficial);
+          ambientFrostDirty = false;
+        }
+      }
+
+      // 2. Official Snow Drift + Snowflakes (official scope draws flakes directly on drift canvas; column/fullscreen draws flakes on bg canvas and deposits onto drift)
+      const useOfficialSingleCanvas = ambientScope === 'official';
+      if (ambientSnowSim && ambientSnowCtx) {
+        ambientSnowSim.stepAndDraw(ambientSnowCtx, ts / 1000, dtSec, t.snowOfficial, useOfficialSingleCanvas);
+      }
+      if (!useOfficialSingleCanvas && ambientBgCanvas && ambientBgCtx) {
+        const zr = ambientZoneRect;
+        const w = zr.width || 0;
+        const h = zr.height || 0;
+        const hy = zr.horizonY || 101;
+        if (w > 0 && h > 0) {
+          ambientBgCtx.clearRect(0, 0, w, h);
+          const sp = t.snowOfficial;
+          const ctxFrac = ambientSnowSim ? ambientSnowSim.getContextFraction() : 0;
+          const baseCount = Math.round(20 + 24 * Math.pow(clamp01(ctxFrac), 1.5));
+          const hostRect = (ambientTopHost && ambientTopHost.isConnected) ? ambientTopHost.getBoundingClientRect() : null;
+          const refW = hostRect && hostRect.width > 80 ? (hostRect.width + 32) : 640;
+          const areaScale = zr.fullscreen
+            ? Math.min(2.6, Math.max(1.2, (w * h) / (refW * 320)))
+            : Math.min(1.8, Math.max(1.0, w / refW));
+          const activeCount = Math.min(ambientParticles.length, Math.max(18, Math.round(baseCount * areaScale)));
+          const timeSec = ts / 1000;
+          const maxFall = zr.fullscreen ? h + 14 : (hy + 23);
+          ambientBgCtx.fillStyle = `rgb(${sp.flakeRgb})`;
+          for (let i = 0; i < activeCount; i++) {
+            const p = ambientParticles[i];
+            const prevY = p.y;
+            p.y += p.vy * dtSec;
+            p.x += Math.sin(timeSec * p.sw + p.ph) * 7 * dtSec;
+            // Deposit onto official snow drift when crossing top of composer
+            if (hostRect && ambientSnowSim) {
+              const sx = zr.left + p.x;
+              const sy = zr.top + p.y;
+              const prevSy = zr.top + prevY;
+              const relHostX = sx - hostRect.left;
+              if (relHostX > 3 && relHostX < hostRect.width - 3) {
+                const surf = ambientSnowSim.getRidgeSurfaceOffset(relHostX);
+                if (surf.valid) {
+                  const surfScreenY = hostRect.top - 5 + surf.drop - surf.height;
+                  if (prevSy < surfScreenY && sy >= surfScreenY) {
+                    ambientSnowSim.depositAtHostX(relHostX, p.r);
+                    ambientParticles[i] = makeAmbientParticle('snow', w, hy, false);
+                    continue;
+                  }
+                }
+              }
+            }
+            if (p.y > maxFall || p.x > w + 12 || p.x < -12) {
+              ambientParticles[i] = makeAmbientParticle('snow', w, hy, false);
+              continue;
+            }
+            const fadeTop = clamp01(p.y / 22);
+            const fadeBot = zr.fullscreen ? 1 : (p.y > hy - 1 ? clamp01(1 - (p.y - (hy - 1)) / 18) : 1);
+            const alpha = p.alpha * sp.flakeAlphaScale * fadeTop * fadeBot;
+            if (alpha > 0.01) {
+              ambientBgCtx.globalAlpha = clamp01(alpha);
+              ambientBgCtx.beginPath();
+              ambientBgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+              ambientBgCtx.fill();
+            }
+          }
+          ambientBgCtx.globalAlpha = 1;
+        }
+      }
+    } else if (ambientBgCanvas && ambientBgCtx) {
       const zr = ambientZoneRect;
       const w = zr.width || 0;
       const h = zr.height || 0;
       const hy = zr.horizonY || 101;
       if (w > 0 && h > 0) {
         ambientBgCtx.clearRect(0, 0, w, h);
-        const eff = ambientMode;
         const maxFall = zr.fullscreen ? h + 14 : (hy + 23);
         for (let i = 0; i < ambientParticles.length; i++) {
           const p = ambientParticles[i];
@@ -11220,13 +12387,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
             : (Math.min(1, Math.max(0, p.y / 22)) * (p.y > hy + 4 ? Math.max(0, 1 - (p.y - (hy + 4)) / 18) : 1));
           if (edgeFade <= 0.01) continue;
           ambientBgCtx.save();
-          if (eff === 'snow') {
-            ambientBgCtx.fillStyle = t.snowColor;
-            ambientBgCtx.globalAlpha = p.alpha * edgeFade;
-            ambientBgCtx.beginPath();
-            ambientBgCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ambientBgCtx.fill();
-          } else if (eff === 'stardust') {
+          if (eff === 'stardust') {
             const pulse = 0.45 + 0.55 * Math.abs(Math.sin(p.phase * 1.3));
             const col = p.hue > 0.45 ? t.gold : t.accent;
             ambientBgCtx.fillStyle = col;
@@ -11288,35 +12449,41 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
           const dir = relX >= tr.lastX ? 1 : -1;
           tr.lastX = relX;
           tr.parity = 1 - tr.parity;
-          const fy = 15 + tr.parity * 2;
+          let fy = 15 + tr.parity * 2;
+          if (eff === 'snow' && ambientSnowSim) {
+            const surf = ambientSnowSim.getRidgeSurfaceOffset(relX);
+            if (surf.valid) {
+              fy = Math.max(3, Math.min(20, Math.round(11 + surf.drop - surf.height * 0.55) + tr.parity));
+              if (Math.random() < 0.65) ambientSnowSim.spawnPetKick(relX, dir);
+            }
+          }
           ambientFootprints.push({ x: relX, y: fy, dir, life: 1.0 });
-          if (Math.random() < 0.6) {
+          if (eff !== 'snow' && Math.random() < 0.6) {
             ambientSparks.push({
               x: relX,
               y: fy,
               vx: -dir * (0.25 + Math.random() * 0.5),
               vy: -(0.3 + Math.random() * 0.55),
               life: 1.0,
-              color: ambientMode === 'snow' ? t.snowCap : (ambientMode === 'sakura' ? '#f9a8d4' : (ambientMode === 'stardust' ? t.gold : '#f59e0b'))
+              color: eff === 'sakura' ? '#f9a8d4' : (eff === 'stardust' ? t.gold : '#f59e0b')
             });
           }
         }
       }
 
-      const eff = ambientMode;
       for (let i = ambientFootprints.length - 1; i >= 0; i--) {
         const fp = ambientFootprints[i];
-        fp.life -= dt / 3600;
+        fp.life -= dtMs / 3600;
         if (fp.life <= 0) { ambientFootprints.splice(i, 1); continue; }
         const a = Math.min(1, fp.life * 1.25);
         ambientFpCtx.save();
         if (eff === 'snow') {
-          ambientFpCtx.globalAlpha = a * 0.86;
+          ambientFpCtx.globalAlpha = a * 0.72;
           ambientFpCtx.fillStyle = t.footprintMain;
           ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
           ambientFpCtx.fillRect(Math.round(fp.x + (fp.dir > 0 ? 3 : -2)), Math.round(fp.y - 1), 2, 1);
           ambientFpCtx.fillStyle = '#ffffff';
-          ambientFpCtx.globalAlpha = a * 0.45;
+          ambientFpCtx.globalAlpha = a * 0.42;
           ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y + 2), 3, 1);
         } else if (eff === 'stardust') {
           ambientFpCtx.globalAlpha = a * 0.85;
@@ -11360,6 +12527,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
   function syncAmbientEffect(forceReinit = false) {
     if (ambientDisposed) return;
     const eff = ambientMode;
+    syncAmbientActiveAttr();
     if (eff === 'off') {
       unmountAllAmbient();
       return;
@@ -11379,8 +12547,9 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     mountAmbientComposer();
     renderAmbientComposerDeco();
     resizeAmbientCanvases();
+    if (eff === 'snow') syncAmbientSnowContext(forceReinit);
     if (forceReinit || !ambientParticles.length) {
-      const cnt = AMBIENT_COUNTS[eff] || 28;
+      const cnt = eff === 'snow' ? 110 : (AMBIENT_COUNTS[eff] || 28);
       const w = ambientZoneRect.width || window.innerWidth || 900;
       const hy = ambientZoneRect.horizonY || 101;
       ambientParticles = Array.from({ length: cnt }, () => makeAmbientParticle(eff, w, hy, true));
@@ -11399,6 +12568,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     ambientSyncTimer = setTimeout(() => {
       ambientSyncTimer = null;
       mountAmbientComposer();
+      if (ambientMode === 'snow') syncAmbientSnowContext(false);
     }, 120);
   }
 
@@ -11415,16 +12585,25 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       }
     } catch (_) {}
   };
+  const onAmbientMetricsSync = () => {
+    if (ambientMode === 'snow' && !ambientDisposed) {
+      syncAmbientSnowContext(false);
+    }
+  };
   const onAmbientVisibility = () => {
     if (!document.hidden && ambientMode !== 'off' && !ambientRafId && !ambientDisposed) {
       ambientLastTs = 0;
-      ambientRafId = requestAnimationFrame(tickAmbient);
+      const reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced) ambientRafId = requestAnimationFrame(tickAmbient);
+    } else if (document.hidden && ambientSnowSim) {
+      ambientSnowSim.clearPuffs();
     }
   };
   const onAmbientResize = () => {
     if (ambientMode !== 'off') resizeAmbientCanvases();
   };
   document.addEventListener('__ag_v10_addon_prefs_sync', onAmbientPrefsSync);
+  document.addEventListener('__ag_v10_metrics_sync', onAmbientMetricsSync);
   document.addEventListener('visibilitychange', onAmbientVisibility);
   window.addEventListener('resize', onAmbientResize);
 
@@ -11434,7 +12613,10 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
       for (let i = 0; i < muts.length; i++) {
         const m = muts[i];
         if (m.type === 'attributes') {
-          if (m.target === document.documentElement) { renderAmbientComposerDeco(); return; }
+          if (m.target === document.documentElement || m.target === document.body) {
+            renderAmbientComposerDeco();
+            return;
+          }
         }
         const t = m.target;
         if (t && typeof t.closest === 'function' && t.closest('#ag-ambient-top-edge, #ag-ambient-corners, #ag-ambient-footprints-canvas, .ag-cs-crab, [data-testid="autoscroll-viewport"]')) continue;
@@ -11442,7 +12624,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
         return;
       }
     });
-    ambientObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset'] });
+    ambientObs.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset'] });
     ambientObs.observe(document.body, { childList: true, subtree: true });
   }
   syncAmbientEffect(true);
@@ -11451,6 +12633,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
     if (ambientSyncTimer) { clearTimeout(ambientSyncTimer); ambientSyncTimer = null; }
     if (ambientObs) { try { ambientObs.disconnect(); } catch (_) {} ambientObs = null; }
     document.removeEventListener('__ag_v10_addon_prefs_sync', onAmbientPrefsSync);
+    document.removeEventListener('__ag_v10_metrics_sync', onAmbientMetricsSync);
     document.removeEventListener('visibilitychange', onAmbientVisibility);
     window.removeEventListener('resize', onAmbientResize);
     unmountAllAmbient();
@@ -11746,7 +12929,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
         const attr = (av.getAttribute('data-cascade-id') || '').trim();
         if (/^[0-9a-f-]{8,}$/i.test(attr)) return attr.toLowerCase();
       }
-      const ib = fVis('[data-testid="agent-input-box"]') || document.querySelector('[data-testid="agent-input-box"]');
+      const ib = fVis('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer') || document.querySelector('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer');
       const anc = ib && ib.closest ? ib.closest('[data-cascade-id]') : null;
       if (anc && isVis(anc)) {
         const a = (anc.getAttribute('data-cascade-id') || '').trim();
@@ -13151,7 +14334,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
         const attr = String(av.getAttribute('data-cascade-id') || '').trim();
         if (/^[0-9a-f-]{8,}$/i.test(attr)) return attr.toLowerCase();
       }
-      const ibs = Array.from(document.querySelectorAll('[data-testid="agent-input-box"]'));
+      const ibs = Array.from(document.querySelectorAll('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer'));
       const ib = ibs.find(isVisibleEl) || ibs[0] || null;
       const anc = ib && ib.closest ? ib.closest('[data-cascade-id]') : null;
       if (anc && isVisibleEl(anc)) {

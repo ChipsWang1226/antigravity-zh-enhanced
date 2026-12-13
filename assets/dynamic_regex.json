@@ -2010,5 +2010,161 @@
   [
     "^Select model, current ([^\\n]+)$",
     "选择模型，当前为 $1"
+  ],
+  [
+    "^Saved Gemini API key ending in ([^\\n]+)$",
+    "已保存尾号为 $1 的 Gemini API 密钥"
+  ],
+  [
+    "^Changes take effect after relaunching ([^\\n]+)\\.$",
+    "更改将在重启 $1 后生效。"
+  ],
+  [
+    "^Your 5-hour usage limit has been reached\\. It will refresh on ([^\\n]+)\\.$",
+    "已达到您的 5 小时用量上限，将于 $1 刷新。"
+  ],
+  [
+    "^Your quota for ([^\\n]+) has been reached\\. Switch to another available model to continue\\.$",
+    "您使用 $1 的配额已用尽，请切换至其他可用模型以继续。"
+  ],
+  [
+    "^Your quota for ([^\\n]+) will reset on ([^\\n]+)\\.$",
+    "您使用 $1 的配额将于 $2 重置。"
+  ],
+  [
+    "^Your quota for this model will reset on ([^\\n]+)\\.$",
+    "您使用此模型的配额将于 $1 重置。"
+  ],
+  [
+    "^Your quota for this model resets on ([^\\n]+)\\.$",
+    "您使用此模型的配额将于 $1 重置。"
+  ],
+  [
+    "^Your quota for this model resets at ([^\\n]+)\\.$",
+    "您使用此模型的配额将于 $1 重置。"
+  ],
+  [
+    "^Waking in ([0-9]+) hours?\\.$",
+    "将在 $1 小时后唤醒。"
+  ],
+  [
+    "^Until Tomorrow, ([^\\n]+)\\.$",
+    "直到明天 $1。"
+  ],
+  [
+    "^Account this MCP server uses:\\s*([^\\n]+)$",
+    "此 MCP 服务器使用的账号：$1"
+  ],
+  [
+    "^Agent permissions preset:\\s*([^\\n]+)$",
+    "智能体权限预设：$1"
+  ],
+  [
+    "^Agent permissions preset selector, current:\\s*([^\\n]+)$",
+    "智能体权限预设选择器，当前：$1"
+  ],
+  [
+    "^Failed to create project:\\s*(.+)$",
+    "创建项目失败：$1"
+  ],
+  [
+    "^Failed to save project:\\s*(.+)$",
+    "保存项目失败：$1"
+  ],
+  [
+    "^Failed to save project settings:\\s*(.+)$",
+    "保存项目设置失败：$1"
+  ],
+  [
+    "^Failed to save project permissions:\\s*(.+)$",
+    "保存项目权限失败：$1"
+  ],
+  [
+    "^Failed to delete project:\\s*(.+)$",
+    "删除项目失败：$1"
+  ],
+  [
+    "^Failed to create workspace:\\s*(.+)$",
+    "创建工作区失败：$1"
+  ],
+  [
+    "^Failed to delete workspace:\\s*(.+)$",
+    "删除工作区失败：$1"
+  ],
+  [
+    "^Failed to create worktree:\\s*(.+)$",
+    "创建工作树失败：$1"
+  ],
+  [
+    "^Failed to select workspace:\\s*(.+)$",
+    "选择工作区失败：$1"
+  ],
+  [
+    "^Error deleting MCP server:\\s*(.+)$",
+    "删除 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error disconnecting MCP server:\\s*(.+)$",
+    "断开 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error installing MCP server:\\s*(.+)$",
+    "安装 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error refreshing MCP servers:\\s*(.+)$",
+    "刷新 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error restarting MCP server:\\s*(.+)$",
+    "重启 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error signing in to MCP server:\\s*(.+)$",
+    "登录 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error toggling MCP server:\\s*(.+)$",
+    "切换 MCP 服务器出错：$1"
+  ],
+  [
+    "^Error toggling tool:\\s*(.+)$",
+    "切换工具出错：$1"
+  ],
+  [
+    "^Error updating agent:\\s*(.+)$",
+    "更新智能体出错：$1"
+  ],
+  [
+    "^Scroll to Bottom \\(([0-9,]+) unread\\)$",
+    "滚动到底部（$1 条未读）"
+  ],
+  [
+    "^Failed to relaunch ([^\\n]+)\\. Please relaunch manually\\.$",
+    "重启 $1 失败，请手动重启。"
+  ],
+  [
+    "^Set up ([^\\n]+)$",
+    "配置 $1"
+  ],
+  [
+    "^([^\\n]+) needs a few details from you before it can run\\.$",
+    "$1 需要您提供几项信息后才能运行。"
+  ],
+  [
+    "^Failed to update remote control setting:\\s*(.+)$",
+    "更新远程控制设置失败：$1"
+  ],
+  [
+    "^([0-9]+) banked resets$",
+    "$1 次备用重置"
+  ],
+  [
+    "^Redeemed ([^\\n]+)! ([^\\n]+) (?:is|are) back to 100%\\.$",
+    "已兑换 $1！$2 已恢复至 100%。"
+  ],
+  [
+    "^,\\s*expires\\s+([A-Z][a-z]{2,8}\\s+[0-9]{1,2}(?:,\\s*[0-9]{4})?)$",
+    "，有效期至 $1"
   ]
 ]

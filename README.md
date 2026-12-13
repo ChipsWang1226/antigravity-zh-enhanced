@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.21)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.30)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -13,18 +13,18 @@
 ## 💻 适用环境与前置要求
 
 - **操作系统**：**仅支持 macOS 桌面端**（Apple Silicon / Intel 均可；脚本直接读取 `/Applications/Antigravity.app` 并调用 macOS 原生 `codesign` 与 `JavaScriptCore`）。
-- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.38.0`）。
+- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.40.0`）。
 - **运行依赖**：macOS 系统自带或已安装的 `python3`（纯标准库实现，**无需任何第三方 `pip` 依赖**，也无需安装 Node.js）。
 
 ---
 
 ## ✨ 功能特性与实机展示
 
-### 1. 深度混合模式汉化 & Antigravity 2.38.0 全量适配
+### 1. 深度混合模式汉化 & Antigravity 2.40.0 全量适配
 
-- **4,273 条混合模式静态词典 + 503 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，全面补齐 Antigravity 2.38.0 界面细节与 Markdown Toast 提示框（`Conversation Archived` 等），并保留 `Fork` 等常用开发术语原汁英文（见 [`CHANGELOG.md`](CHANGELOG.md)）。
-- **完整适配 Antigravity 2.38.0（含 2.37.0 补漏）**：全面补全定时自动化运行模式（`同对话/新对话`）、Account 隐私遮蔽（`隐藏昵称与邮箱`）与企业组织名、Browser 按站点 Cookie 管理与 Chrome 导入、Permissions 企业预设 V2、Environments「网络密钥 / 环境变量」整页与弹窗、Models `API Keys`、App 权限、限时雪花与 `Hide snow`、排队消息说明、Review 200 行分页（`显示更多`）、Live Voice 通话评分以及模型选择器分组/升级/低配额提示。
-- **原生客户端修复与更新自适应**：内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、14 处 macOS 原生菜单/托盘汉化、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
+- **4,438 条混合模式静态词典 + 542 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，全面补齐 Antigravity 2.39.0 / 2.40.0 界面细节与 Markdown Toast 提示框（`Conversation Archived` 等），并保留 `Fork` 等常用开发术语原汁英文（见 [`CHANGELOG.md`](CHANGELOG.md)）。
+- **完整适配 Antigravity 2.39.0 & 2.40.0**：全面覆盖个人 Gemini API 密钥、引导式模型选择、设置搜索、Fork 分屏提示、收藏与暂缓提醒（Snooze）、5 小时配额上限与计费方案弹窗、电脑操控（Computer Use）、MCP 服务器管理、内置浏览器「静音/取消静音标签页」、长对话「回到顶部」与未读计数、侧边栏插件折叠与筛选、企业组织策略提示、插件权限审核及 Banked Resets 备用重置确认弹窗。
+- **Electron 原生菜单/弹窗深度汉化与更新自适应**：内置 `preload.js` 原生右键菜单 IPC 翻译拦截与 **45 处** macOS 原生菜单/托盘/更新项/电脑操控/SSH/WSL 系统弹窗汉化，结合 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
 
 ---
 
@@ -77,7 +77,7 @@
 ### 6. 桌面氛围特效（Ambient Effects）+ 3 档飘落范围（`v1.6.10` 新增）
 
 - 在「**系统设置 → 外观设置 → 智能增强工具 → 桌面氛围特效**」中提供 4 套四季动态氛围效果，并与像素宠物实时联动留下交互足迹：
-  - **❄️ 初雪冰霜**：飘雪粒子、积雪霜角与像素宠物踩雪脚印；
+  - **❄️ 初雪冰霜（`v1.6.30` 1:1 官方物理雪霜引擎重做）**：贴合圆角卡片的多重正弦动态积雪脊（随上下文占用率联动雪量）、程序化蕨叶霜花晶体（打字平滑融霜、停笔重新结霜）以及像素宠物踏雪飞溅与脚印；
   - **✨ 萤火星尘**：微光粒子、极光顶边与星辉脚印；
   - **🌸 樱吹雪**：粉白落花与花瓣足迹；
   - **🍁 秋枫余烬**：暖橙秋叶与余烬足迹。
@@ -170,7 +170,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.6.21 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.6.30 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
@@ -237,7 +237,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.6.21）
+├── version.json                  # 版本信息文件（当前 v1.6.30）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
 ├── data/                         # 仓库自包含基础混合词库与动态正则源数据
@@ -251,8 +251,8 @@ python3 test_suite.py
 ├── upstream_neko/                # 上游 Gemini 猫娘五帧皮肤与离线 WAV 音效资源（MIT 协议留档）
 ├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 4,273 条最终融合静态词典
-│   ├── dynamic_regex.json        # 503 条首字符分桶动态正则模板
+│   ├── dictionary.json           # 4,438 条最终融合静态词典
+│   ├── dynamic_regex.json        # 542 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / Inline Diff / Omni 网关 / 热更新模块
 │   ├── runtime_template.js       # 渲染进程运行时引擎模板
