@@ -43,6 +43,7 @@ PATCH_DISPLAY = VERSION_INFO["display"]
 PATCH_BUILD_ID = VERSION_INFO["buildId"]
 
 ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
+SRC_PLUGINS_DIR = os.path.join(WORKSPACE_DIR, "src", "plugins")
 UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
 UPSTREAM_PRISM_DIR = os.path.join(WORKSPACE_DIR, "upstream_prism")
 UPSTREAM_EFFORT_DIR = os.path.join(WORKSPACE_DIR, "upstream_effort_slider")
@@ -69,6 +70,7 @@ RUNTIME_ASSETS = (
     "patch_backend.js",
     "rehydrate_after_compact.py",
 )
+RUNTIME_SRC_PLUGINS = ("quota_bar_guard.css", "mascot_prefix.js", "mascot_suffix.js", "effort_slider_suffix.js")
 RUNTIME_UPSTREAM_GHANG = ("quota-bar.css", "quota-bar.js", "remote-metrics.js")
 RUNTIME_UPSTREAM_PRISM = ("dual-mascot-rig.js", "mascot-hop-transition.js")
 RUNTIME_UPSTREAM_EFFORT = ("client.js",)
@@ -114,71 +116,12 @@ PATCH_MARKERS = (
     "Antigravity Chinese Localization Patch",
 )
 
-QUOTA_BAR_GUARD_BODY = """#ag-titlebar-quota-pill {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: 8px !important;
-  height: 22px !important;
-  min-height: 22px !important;
-  max-height: 22px !important;
-  padding: 0 9px !important;
-  margin-left: 18px !important;
-  box-sizing: border-box !important;
-  border-radius: 999px !important;
-  border: 1px solid var(--ag-qb-border, rgba(44, 42, 41, 0.12)) !important;
-  background: var(--ag-qb-pill-bg, rgba(44, 42, 41, 0.055)) !important;
-  color: var(--ag-qb-text, #2C2A29) !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  flex: 0 0 auto !important;
-  vertical-align: middle !important;
-}
-#ag-titlebar-quota-pill:hover,
-#ag-titlebar-quota-pill[aria-expanded="true"] {
-  background: var(--ag-qb-pill-hover-bg, rgba(44, 42, 41, 0.105)) !important;
-  border-color: var(--ag-qb-border-hover, rgba(44, 42, 41, 0.22)) !important;
-}
-#ag-titlebar-quota-pill .ag-qb-pill-item {
-  display: inline-flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  align-items: center !important;
-  gap: 4px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-#ag-titlebar-quota-pill .ag-qb-pill-name {
-  display: inline-block !important;
-  font-size: 11px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-#ag-titlebar-quota-pill .ag-qb-pill-tag {
-  font-size: 10.5px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-#ag-titlebar-quota-pill .ag-qb-pct-text {
-  font-size: 10.5px !important;
-  line-height: 1 !important;
-  white-space: nowrap !important;
-}
-.ag-qb-ring-svg {
-  display: inline-block !important;
-  flex-shrink: 0 !important;
-  overflow: visible !important;
-  fill: none !important;
-  vertical-align: middle !important;
-}
-.ag-qb-ring-track,
-.ag-qb-ring-arc {
-  fill: none !important;
-}"""
+def _read_plugin_asset(filename: str) -> str:
+    with open(os.path.join(SRC_PLUGINS_DIR, filename), "r", encoding="utf-8") as f:
+        return f.read()
+
+
+QUOTA_BAR_GUARD_BODY = _read_plugin_asset("quota_bar_guard.css")
 
 
 def sha256_file(path: str) -> str:
@@ -459,376 +402,8 @@ def build_mascot_plugin_js(hop_src: str, rig_src: str) -> str:
         "        const { camp: c, streaming: st, streamTier: tr, hasError: er, yieldMode: ym, leapOffsetY: ly, popoverRightWidth: pw, leftReserveWidth: lw, rightReserveWidth: rw, orchestrator: or, reducedMotion: rm, mascot: ms, quadEnabled: qe, miniPileEnabled: mp, freeDrag: fd } = next;\n"
         "        if (fd !== undefined) freeDrag = !!fd;",
     )
-    prefix = """((ctx) => {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  if (window.top !== window) return;
-  if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
-  if (ctx?.config?.enabled === false) return;
-
-  const STYLE_ID = 'ag-prism-mascot-stage-css';
-  const MODES = ['crab', 'quad', 'quad-minis', 'minis', 'off'];
-  const MODE_LABELS = {
-    crab: '双宠 (小猫 + Clawd)',
-    quad: '四宠全员',
-    'quad-minis': '四宠 + 迷你蟹群',
-    minis: '双宠 + 迷你蟹群',
-    off: '已隐藏桌面宠物',
-  };
-  const STAGE_CSS = `
-html[data-ag-cs-has-crab="1"] [data-testid="conversation-view"] [data-testid="autoscroll-viewport"]>div.mx-auto.w-full{padding-bottom:76px !important;}
-[data-ag-cs-crab-anchor="composer"]{position:relative !important;overflow:visible !important;}
-[data-ag-cs-crab-anchor="queued"]{position:relative !important;overflow:visible !important;}
-[data-ag-cs-crab-host-wrap="1"]{overflow:visible !important;}
-.ag-cs-crab{position:absolute;right:6px;bottom:100%;z-index:8;width:104px;height:72px;pointer-events:none;user-select:none;transition:opacity .15s ease;}
-.ag-cs-crab.ag-cs-dual-stage,.ag-cs-dual-stage{position:absolute;inset-inline:0;width:auto;bottom:calc(100% - 9px);height:84px;z-index:22;visibility:visible;pointer-events:none;user-select:none;overflow:visible;}
-[data-ag-cs-crab-anchor="queued"] > .ag-cs-dual-stage,
-[data-ag-cs-crab-anchor="composer-outer"] > .ag-cs-dual-stage{bottom:calc(100% - 6px);}
-[data-ag-cs-crab-anchor="composer-outer"]{position:relative !important;overflow:visible !important;}
-.ag-cs-crab[data-ag-mascot-pass="1"],.ag-cs-crab[data-ag-mascot-pass="1"] :is(.ag-v2-mascot-actor,.ag-v2-mini-pile,.ag-v2-mini-crab-canvas,canvas){pointer-events:none !important;cursor:default !important;}
-.ag-cs-crab[data-ag-mascot-pass="1"]{opacity:.9 !important;}
-.ag-cs-dual-stage .ag-v2-mascot-actor{position:absolute;inset:auto auto 0 0;width:96px;height:84px;pointer-events:auto;cursor:grab;touch-action:none;transition:transform .22s cubic-bezier(.22,1,.36,1);outline:0;}
-.ag-cs-dual-stage .ag-v2-mascot-actor:focus,.ag-cs-dual-stage .ag-v2-mascot-actor:focus-visible{outline:none !important;box-shadow:none !important;}
-.ag-cs-dual-stage .ag-v2-mascot-actor::after{content:"";position:absolute;left:50%;bottom:5px;width:44px;height:8px;transform:translateX(-50%);border-radius:999px;background:radial-gradient(50% 50% at 50% 50%,#0000006B,#00000029 58%,#0000);pointer-events:none;z-index:0;}
-html:not([data-ag-theme-mode="dark"]) .ag-cs-dual-stage .ag-v2-mascot-actor::after{background:radial-gradient(50% 50% at 50% 50%,#0F172A33,#0F172A12 58%,#0000);}
-.ag-cs-dual-stage .ag-v2-mascot-actor:active,.ag-cs-dual-stage .ag-v2-mascot-actor[data-direct="1"]{transition:none !important;will-change:transform;}
-.ag-cs-dual-stage .ag-v2-mascot-actor:active,.ag-cs-dual-stage .ag-v2-mascot-actor[data-dragging="1"]{cursor:grabbing !important;}
-.ag-cs-dual-stage .ag-v2-mascot-canvas{position:relative;z-index:1;width:96px;height:84px;display:block;image-rendering:pixelated;pointer-events:none;}
-.ag-cs-dual-stage .ag-v2-mini-pile{position:absolute;left:12px;bottom:1px;height:32px;display:none;align-items:flex-end;pointer-events:none;z-index:20;}
-.ag-cs-dual-stage .ag-v2-mini-crab-canvas{position:absolute;inset:auto auto 0 0;width:40px;height:32px;image-rendering:pixelated;pointer-events:none;transition:transform .1s linear;}
-.ag-cs-crab[data-ag-mascot-peek="1"],html[data-ag-cs-model-menu="1"] .ag-cs-crab{z-index:8 !important;pointer-events:none !important;user-select:none !important;clip-path:inset(-48px -24px 8px -24px) !important;}
-.ag-cs-crab[data-ag-mascot-peek="1"] :is(.ag-v2-mascot-actor,.ag-v2-mini-pile,.ag-v2-mini-crab-canvas,canvas){pointer-events:none !important;cursor:default !important;}
-.ag-cs-crab[data-ag-mascot-peek="1"] .ag-v2-mascot-actor::after{opacity:0 !important;}
-.ag-mascot-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:2147483645;padding:6px 12px;border-radius:999px;font-size:12px;font-weight:500;color:#f8fafc;background:rgba(15,23,42,.88);border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.36);pointer-events:none;backdrop-filter:blur(10px);}
-`;
-  let styleEl = document.getElementById(STYLE_ID);
-  if (!styleEl) {
-    styleEl = document.createElement('style');
-    styleEl.id = STYLE_ID;
-    (document.head || document.documentElement).appendChild(styleEl);
-  }
-  styleEl.textContent = STAGE_CSS;
-"""
-    suffix = """
-  function readMascotMode() {
-    try {
-      if (typeof ctx?.getAddonPrefs === 'function') {
-        const p = ctx.getAddonPrefs();
-        if (p && typeof p.mascot === 'string' && p.mascot) return p.mascot;
-      }
-      if (typeof window.__ag_v10_get_addon_prefs === 'function') {
-        const p = window.__ag_v10_get_addon_prefs();
-        if (p && typeof p.mascot === 'string' && p.mascot) return p.mascot;
-      }
-    } catch (_) {}
-    return 'crab';
-  }
-  function readMascotDragMode() {
-    try {
-      if (typeof ctx?.getAddonPrefs === 'function') {
-        const p = ctx.getAddonPrefs();
-        if (p && p.mascotDrag === 'window') return 'window';
-      }
-      if (typeof window.__ag_v10_get_addon_prefs === 'function') {
-        const p = window.__ag_v10_get_addon_prefs();
-        if (p && p.mascotDrag === 'window') return 'window';
-      }
-    } catch (_) {}
-    return 'default';
-  }
-  function saveMascotMode(nextSpec) {
-    if (typeof ctx?.setAddonPrefs === 'function') ctx.setAddonPrefs({ mascot: nextSpec });
-    else if (typeof window.__ag_v10_set_addon_prefs === 'function') window.__ag_v10_set_addon_prefs({ mascot: nextSpec });
-  }
-
-  let currentMode = readMascotMode();
-  let currentDragMode = readMascotDragMode();
-  let stageEl = null;
-  let anchorCard = null;
-  let anchorKind = 'composer';
-  let anchorHoverEl = null;
-  let anchorWrap = null;
-  let rig = null;
-  let wasStreaming = false;
-  let syncTimer = null;
-  let observer = null;
-  let disposed = false;
-
-  function showToast(text) {
-    try {
-      const prev = document.getElementById('ag-mascot-mode-toast');
-      if (prev) prev.remove();
-      const el = document.createElement('div');
-      el.id = 'ag-mascot-mode-toast';
-      el.className = 'ag-mascot-toast';
-      el.setAttribute('data-ag-no-i18n', '1');
-      el.textContent = text;
-      document.body.appendChild(el);
-      setTimeout(() => { try { el.remove(); } catch (_) {} }, 2000);
-    } catch (_) {}
-  }
-
-  function findPrimaryCard() {
-    const cards = document.querySelectorAll('[data-testid="agent-input-box"] .surface-composer-card, [id="antigravity.agentSidePanelInputBox"] .surface-composer-card, .surface-composer > .surface-composer-card');
-    for (const c of cards) {
-      if (!c || !c.isConnected) continue;
-      if (c.closest('[data-testid="subagent-tab-conversation"], [data-testid="side-question-tab-conversation"]')) continue;
-      const r = c.getBoundingClientRect();
-      if (r && r.width > 80 && r.height > 20) return c;
-    }
-    return null;
-  }
-
-  function findMascotHost(card) {
-    if (!card || !card.isConnected) return { host: card, kind: 'composer', hoverEl: null, wrapEl: null };
-    const cardRect = card.getBoundingClientRect();
-    if (!cardRect || cardRect.width < 80) return { host: card, kind: 'composer', hoverEl: null, wrapEl: null };
-    const composer = card.closest('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer') || card.parentElement;
-    const composerRect = (composer && composer.getBoundingClientRect) ? composer.getBoundingClientRect() : cardRect;
-    const isValidTray = (el, refTop) => {
-      if (!el || !el.isConnected || el === card || el.nodeType !== 1) return false;
-      if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return false;
-      if (el.classList && (el.classList.contains('surface-composer-card') || el.classList.contains('voice-glow-ring') || el.classList.contains('ag-cs-crab'))) return false;
-      if (el.matches?.('[data-testid="autoscroll-viewport"], [data-testid="conversation-view"]') || el.querySelector?.('[data-testid="autoscroll-viewport"]')) return false;
-      const r = el.getBoundingClientRect();
-      if (!r || r.width < Math.max(120, cardRect.width * 0.45) || r.height < 22 || r.height > 260) return false;
-      const cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
-      if (cs && (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity || '1') <= 0.01)) return false;
-      if (r.bottom > refTop + 10 || refTop - r.bottom > 22) return false;
-      if (Math.abs(r.left - cardRect.left) > 48) return false;
-      return true;
-    };
-    // 1. Separate queued-messages card placed right above composer wrapper
-    let cur = composer;
-    for (let depth = 0; cur && depth < 3; depth++) {
-      let prev = cur.previousElementSibling;
-      while (prev) {
-        const pr = prev.getBoundingClientRect ? prev.getBoundingClientRect() : null;
-        if (pr && pr.height >= 2) {
-          if (isValidTray(prev, composerRect.top)) {
-            const txt = String(prev.textContent || '');
-            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
-            if (looksLikeQueue) return { host: prev, kind: 'queued', hoverEl: prev, wrapEl: null };
-          }
-          break;
-        }
-        prev = prev.previousElementSibling;
-      }
-      cur = cur.parentElement;
-    }
-    // 2. Internal top tray inside .surface-composer (e.g. 本地电脑/项目/分支栏 or queued tray inside composer)
-    if (composer && composer.children) {
-      for (let i = 0; i < composer.children.length; i++) {
-        const ch = composer.children[i];
-        if (ch === card) break;
-        if (isValidTray(ch, cardRect.top)) {
-          return { host: composer, kind: 'composer-outer', hoverEl: ch, wrapEl: null };
-        }
-      }
-    }
-    return { host: card, kind: 'composer', hoverEl: null, wrapEl: null };
-  }
-
-  function detectModelState(card) {
-    const ib = card ? (card.closest('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"]') || card.parentElement) : document;
-    const btn = (ib && ib.querySelector('[data-testid="model-selector-trigger"]')) || document.querySelector('[data-testid="model-selector-trigger"]');
-    const txt = String(btn?.textContent || '').toLowerCase();
-    const isOrch = /orchestrator/.test(txt);
-    let camp = 'gemini';
-    if (/claude|opus|sonnet|haiku/.test(txt)) camp = 'claude';
-    else if (/gpt|openai|codex|o1|o3|o4/.test(txt)) camp = 'gpt';
-    else if (/deepseek/.test(txt)) camp = 'deepseek';
-    const streaming = Boolean(
-      (ib && ib.querySelector('[data-testid="input-cancel-button"], [data-testid="stop-button"]')) ||
-      document.querySelector('[data-testid="agent-input-box"] [data-testid="input-cancel-button"], [id="antigravity.agentSidePanelInputBox"] [data-testid="input-cancel-button"], .surface-composer [data-testid="input-cancel-button"]')
-    );
-    const hasOpenMenu = Boolean(
-      document.querySelector('[data-testid="model-selector-panel"], [data-testid="slash-command-menu"], [data-testid="permissions-menu"], [data-testid="interaction-takeover-card"]')
-    );
-    return { camp, isOrch, streaming, yieldMode: hasOpenMenu ? 'peek' : 'none' };
-  }
-
-  function unmountRig() {
-    if (rig) {
-      try { (rig.dispose || rig.destroy)?.call(rig); } catch (_) {}
-      rig = null;
-    }
-    if (stageEl) {
-      try { stageEl.remove(); } catch (_) {}
-      stageEl = null;
-    }
-    if (anchorCard) {
-      try { anchorCard.removeAttribute('data-ag-cs-crab-anchor'); } catch (_) {}
-      anchorCard = null;
-    }
-    if (anchorWrap) {
-      try { anchorWrap.removeAttribute('data-ag-cs-crab-host-wrap'); } catch (_) {}
-      anchorWrap = null;
-    }
-    anchorKind = 'composer';
-    anchorHoverEl = null;
-    try { document.documentElement.removeAttribute('data-ag-cs-has-crab'); } catch (_) {}
-  }
-
-  function syncMascot() {
-    if (disposed) return;
-    if (currentMode === 'off') { unmountRig(); return; }
-    const card = findPrimaryCard();
-    if (!card) { unmountRig(); return; }
-    const resolved = findMascotHost(card);
-    const host = resolved.host || card;
-    const nextKind = resolved.kind || 'composer';
-    const nextWrap = resolved.wrapEl || null;
-    anchorHoverEl = resolved.hoverEl || null;
-    const info = detectModelState(card);
-    if (wasStreaming && !info.streaming && rig && typeof rig.notify === 'function') {
-      try { rig.notify('streamDone', { error: false }); } catch (_) {}
-    }
-    wasStreaming = info.streaming;
-
-    if (!stageEl) {
-      stageEl = document.createElement('div');
-      stageEl.className = 'ag-cs-crab ag-cs-dual-stage';
-      stageEl.setAttribute('data-mascot-stage', 'true');
-      stageEl.setAttribute('aria-hidden', 'true');
-      stageEl.setAttribute('data-ag-no-i18n', '1');
-      stageEl.setAttribute('data-ag-no-ctx', '1');
-      stageEl.setAttribute('data-ag-owned', '1');
-    }
-    if (anchorWrap && anchorWrap !== nextWrap) {
-      try { anchorWrap.removeAttribute('data-ag-cs-crab-host-wrap'); } catch (_) {}
-      anchorWrap = null;
-    }
-    if (nextWrap) {
-      nextWrap.setAttribute('data-ag-cs-crab-host-wrap', '1');
-      anchorWrap = nextWrap;
-    }
-    if (anchorCard !== host || anchorKind !== nextKind || stageEl.parentElement !== host) {
-      if (anchorCard && anchorCard !== host) {
-        try { anchorCard.removeAttribute('data-ag-cs-crab-anchor'); } catch (_) {}
-      }
-      host.setAttribute('data-ag-cs-crab-anchor', nextKind);
-      host.appendChild(stageEl);
-      anchorCard = host;
-      anchorKind = nextKind;
-      if (!anchorHoverEl) stageEl.removeAttribute('data-ag-mascot-pass');
-    }
-    document.documentElement.setAttribute('data-ag-cs-has-crab', '1');
-    stageEl.toggleAttribute('data-ag-mascot-peek', info.yieldMode === 'peek');
-
-    const state = {
-      camp: info.camp,
-      mascot: currentMode,
-      streaming: info.streaming,
-      streamTier: info.isOrch ? 3 : 2,
-      hasError: false,
-      yieldMode: info.yieldMode,
-      leapOffsetY: 0,
-      popoverRightWidth: 0,
-      leftReserveWidth: 0,
-      rightReserveWidth: 0,
-      miniPileEnabled: /minis$|\+m$/.test(currentMode),
-      orchestrator: info.isOrch,
-      reducedMotion: false,
-      freeDrag: currentDragMode === 'window',
-    };
-    const rigApi = window.__agDualMascotRig;
-    if (!rig && rigApi && typeof rigApi.mountDualMascotStage === 'function') {
-      try { rig = rigApi.mountDualMascotStage(stageEl, state); } catch (_) { rig = null; }
-    } else if (rig && typeof rig.setState === 'function') {
-      try { rig.setState(state); } catch (_) {}
-    }
-  }
-
-  function scheduleSync() {
-    if (disposed || syncTimer) return;
-    syncTimer = setTimeout(() => { syncTimer = null; syncMascot(); }, 90);
-  }
-
-  const onPrefsSync = (ev) => {
-    try {
-      const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
-      let dirty = false;
-      if (p && typeof p.mascot === 'string' && p.mascot !== currentMode) {
-        currentMode = p.mascot;
-        dirty = true;
-      }
-      const nextDrag = p && p.mascotDrag === 'window' ? 'window' : 'default';
-      if (nextDrag !== currentDragMode) {
-        currentDragMode = nextDrag;
-        dirty = true;
-      }
-      if (dirty) syncMascot();
-    } catch (_) {}
-  };
-  document.addEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
-
-  const onPetContext = (ev) => {
-    const t = ev.target;
-    if (!t || typeof t.closest !== 'function' || !t.closest('.ag-cs-crab, .ag-v2-mascot-actor')) return;
-    if (ev.altKey) {
-      ev.preventDefault();
-      ev.stopImmediatePropagation();
-      document.dispatchEvent(new CustomEvent('__ag_v10_open_mascot_modal'));
-      return;
-    }
-    if (!ev.shiftKey) return;
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-    const idx = MODES.indexOf(currentMode);
-    currentMode = MODES[(idx + 1) % MODES.length];
-    saveMascotMode(currentMode);
-    showToast('宠物模式：' + (MODE_LABELS[currentMode] || currentMode));
-    syncMascot();
-  };
-  document.addEventListener('contextmenu', onPetContext, true);
-
-  const onPointerMoveQueuedPass = (ev) => {
-    if (!stageEl) return;
-    const targetEl = anchorHoverEl;
-    if (!targetEl || !targetEl.isConnected) {
-      if (stageEl.hasAttribute('data-ag-mascot-pass')) stageEl.removeAttribute('data-ag-mascot-pass');
-      return;
-    }
-    const r = targetEl.getBoundingClientRect();
-    const insideBody = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top + 8 && ev.clientY <= r.bottom;
-    stageEl.toggleAttribute('data-ag-mascot-pass', insideBody);
-  };
-  document.addEventListener('pointermove', onPointerMoveQueuedPass, { passive: true });
-
-  function startMascotBoot() {
-    if (disposed) return;
-    if (typeof MutationObserver === 'function' && document.body && !observer) {
-      observer = new MutationObserver((muts) => {
-        for (let i = 0; i < muts.length; i++) {
-          const t = muts[i].target;
-          if (t && typeof t.closest === 'function' && t.closest('.ag-cs-crab')) return;
-        }
-        scheduleSync();
-      });
-      observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ag-theme-mode', 'aria-expanded', 'disabled'] });
-    }
-    syncMascot();
-  }
-  if (document.body) {
-    startMascotBoot();
-  } else {
-    document.addEventListener('DOMContentLoaded', startMascotBoot, { once: true });
-  }
-
-  ctx?.onCleanup?.(() => {
-    disposed = true;
-    document.removeEventListener('DOMContentLoaded', startMascotBoot);
-    if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
-    if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
-    document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
-    document.removeEventListener('contextmenu', onPetContext, true);
-    document.removeEventListener('pointermove', onPointerMoveQueuedPass, true);
-    document.removeEventListener('pointermove', onPointerMoveQueuedPass);
-    unmountRig();
-    try { window.__agDualMascotRig?.dispose?.(document); } catch (_) {}
-    try { document.getElementById(STYLE_ID)?.remove?.(); } catch (_) {}
-  });
-})(typeof ctx !== 'undefined' ? ctx : undefined);"""
+    prefix = _read_plugin_asset("mascot_prefix.js")
+    suffix = _read_plugin_asset("mascot_suffix.js")
     return prefix + "\n" + hop_src + "\n" + adapted_rig + "\n" + suffix
 
 
@@ -867,40 +442,7 @@ def build_effort_slider_plugin_js(client_src: str) -> str:
   if (ctx?.config?.enabled === false) return;
   window.__agCodexEffortSliderDisableAutoBoot = true;
 """
-    suffix = """
-  function isSliderEnabled() {
-    try {
-      const p = typeof ctx?.getAddonPrefs === 'function' ? ctx.getAddonPrefs() : window.__ag_v10_get_addon_prefs?.();
-      return !p || p.effortSlider !== false;
-    } catch (_) { return true; }
-  }
-  function syncSliderState(wantOn) {
-    if (wantOn) {
-      if (!document.body) {
-        document.addEventListener('DOMContentLoaded', () => { if (isSliderEnabled()) syncSliderState(true); }, { once: true });
-        return;
-      }
-      if (!window.__agCodexEffortSliderInstance && window.AntigravityCodexEffortSlider?.installCodexEffortSlider) {
-        try { window.AntigravityCodexEffortSlider.installCodexEffortSlider({ document, window }); } catch (_) {}
-      }
-    } else {
-      try { window.__agCodexEffortSliderInstance?.stop?.(); } catch (_) {}
-      try { document.getElementById('ag-codex-effort-slider-styles')?.remove?.(); } catch (_) {}
-    }
-  }
-  syncSliderState(isSliderEnabled());
-  const onPrefsSync = (ev) => {
-    try {
-      const p = typeof ev.detail === 'string' ? JSON.parse(ev.detail) : ev.detail;
-      if (p && typeof p.effortSlider === 'boolean') syncSliderState(p.effortSlider);
-    } catch (_) {}
-  };
-  document.addEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
-  ctx?.onCleanup?.(() => {
-    document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
-    syncSliderState(false);
-  });
-})(typeof ctx !== 'undefined' ? ctx : undefined);"""
+    suffix = _read_plugin_asset("effort_slider_suffix.js")
     return prefix + "\n" + tuned + "\n" + suffix
 
 
@@ -1326,11 +868,33 @@ def patch_native_electron_files(extract_dir: str) -> int:
         os.path.join("dist", "remote", "remoteManager.js"): [
             ("title: 'Choose an SSH config file',", "title: '选择 SSH 配置文件',"),
             ("title: 'Choose another SSH config file',", "title: '选择其他 SSH 配置文件',"),
+            ("buttons: ['Choose Another File…', 'Cancel'],", "buttons: ['选择其他文件…', '取消'],"),
             ("title: 'SSH connection failed',", "title: 'SSH 连接失败',"),
             ("title: 'Stop SSH server',", "title: '停止 SSH 服务器',"),
+            ("buttons: ['Stop Server', 'Cancel'],", "buttons: ['停止服务器', '取消'],"),
+            ("message: `Stop the Antigravity server on ${entry.label}?`,", "message: `确定要停止 ${entry.label} 上的 Antigravity 服务器吗？`,"),
             ("detail: 'Reconnect first, then stop its server.',", "detail: '请先重新连接，再停止其服务器。',"),
             ("title: 'Microphone access',", "title: '麦克风权限',"),
             ("title: 'Shared home directory',", "title: '共享主目录',"),
+        ],
+        os.path.join("dist", "remote", "sshPrompts.js"): [
+            ("buttons: confirm ? ['Yes', 'No'] : ['Cancel'],", "buttons: confirm ? ['是', '否'] : ['取消'],"),
+        ],
+        os.path.join("dist", "deviceChooser.js"): [
+            ("hid: 'HID device',", "hid: 'HID 设备',"),
+            ("usb: 'USB device',", "usb: 'USB 设备',"),
+            ("serial: 'serial port',", "serial: '串口设备',"),
+            ("title: 'Connect a device',", "title: '连接设备',"),
+            ("message: `${origin} wants to connect to a ${KIND_NOUNS[kind]}`,", "message: `${origin} 请求连接${KIND_NOUNS[kind]}`,"),
+            ("? 'Select a device:'", "? '请选择设备：'"),
+            (": 'No compatible devices found.',", ": '未找到兼容设备。',"),
+            ("buttons: [...snapshot.map(({ label }) => label), 'Cancel'],", "buttons: [...snapshot.map(({ label }) => label), '取消'],"),
+        ],
+        os.path.join("dist", "webauthn.js"): [
+            ("title: 'Choose a Passkey',", "title: '选择通行密钥 (Passkey)',"),
+            ("message: `Sign in to ${rpLabel}`,", "message: `登录到 ${rpLabel}`,"),
+            ("detail: 'Select a passkey account to continue:',", "detail: '请选择一个通行密钥账号以继续：',"),
+            ("buttons: [...accountLabels, 'Cancel'],", "buttons: [...accountLabels, '取消'],"),
         ],
         os.path.join("dist", "computer", "desktopTrayController.js"): [
             ("needs_confirmation: 'Needs confirmation',", "needs_confirmation: '需要确认',"),
@@ -1483,6 +1047,8 @@ def sync_runtime_mirror() -> bool:
     ]
     for fn in RUNTIME_ASSETS:
         required_files.append((os.path.join(ASSETS_DIR, fn), os.path.join("assets", fn), fn.endswith(".py")))
+    for fn in RUNTIME_SRC_PLUGINS:
+        required_files.append((os.path.join(SRC_PLUGINS_DIR, fn), os.path.join("src", "plugins", fn), False))
     for fn in RUNTIME_UPSTREAM_GHANG:
         required_files.append((os.path.join(UPSTREAM_GHANG_DIR, fn), os.path.join("upstream_ghang", fn), False))
     for fn in RUNTIME_UPSTREAM_PRISM:
@@ -1929,6 +1495,7 @@ def verify() -> bool:
         os.path.join(RUNTIME_DIR, "version.json"),
     ]
     mirror_required.extend(os.path.join(RUNTIME_DIR, "assets", fn) for fn in RUNTIME_ASSETS)
+    mirror_required.extend(os.path.join(RUNTIME_DIR, "src", "plugins", fn) for fn in RUNTIME_SRC_PLUGINS)
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_ghang", fn) for fn in RUNTIME_UPSTREAM_GHANG)
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_prism", fn) for fn in RUNTIME_UPSTREAM_PRISM)
     mirror_required.extend(os.path.join(RUNTIME_DIR, "upstream_effort_slider", fn) for fn in RUNTIME_UPSTREAM_EFFORT)

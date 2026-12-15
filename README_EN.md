@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.30)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.6.31)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -13,18 +13,18 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 ## 💻 Requirements
 
 - **OS**: **macOS Desktop only** (Apple Silicon & Intel supported; the installer patches `/Applications/Antigravity.app` and uses native macOS `codesign` and `JavaScriptCore`).
-- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.40.0`).
+- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.41.1`).
 - **Runtime**: Built-in or installed `python3` (pure Python standard library — **no `pip` packages** and no Node.js required).
 
 ---
 
 ## ✨ Key Features & Visual Walkthrough
 
-### 1. Hybrid Localization & Full Antigravity 2.40.0 Coverage
+### 1. Hybrid Localization & Full Antigravity 2.41.1 Coverage
 
-- **4,438 Hybrid Static Entries + 542 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills, with full Antigravity `2.39.0` & `2.40.0` UI coverage including Markdown Toast notifications (`Conversation Archived`, etc.) while keeping `Fork` and core dev terms in English (see [`CHANGELOG.md`](CHANGELOG.md)).
-- **Full Antigravity `2.39.0` & `2.40.0` Adaptation**: Covers personal Gemini API Keys, Guided Model Selection, Settings Search, Conversation Forking banners, Snooze & Bookmarks, 5-hour quota & billing plan dialogs, Computer Use, MCP server controls, built-in browser `Mute / Unmute Tab`, long-thread `Scroll to Top` / unread counters, inline Sidebar `Expand / Collapse Plugins` & workspace/project filters, enterprise admin policy notices, plugin permission reviews, and Banked Resets confirmation modals.
-- **Deep Native Electron Localization & Auto-Repatch**: Features a `preload.js` native `showContextMenu` IPC translator hook and **45** native macOS menu, tray, updater, Computer Use, SSH, and WSL dialog localizations, alongside TanStack Router settings deadlock healing, double-zoom shortcut guard, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
+- **4,913 Hybrid Static Entries + 626 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills, with full Antigravity `2.39.0`–`2.41.1` UI coverage including Markdown Toast notifications (`Conversation Archived`, etc.) while keeping `Fork` and core dev terms in English (see [`CHANGELOG.md`](CHANGELOG.md)).
+- **Full Antigravity `2.41.1` Adaptation & Modular Slimming**: Covers Desktop Computer Use permissions & actions, Voice Dictation, Queued Messages redesign, Jupyter Notebook execution, Workspace Trust, Keybinding customization, live browser tab handoff, multi-account defaults, personal Gemini API Keys, Guided Model Selection, MCP/Hooks, Remote Control, and Banked Resets, with curly-apostrophe dynamic regex normalization and updated Neko `2.41.1` confirmation selectors (details in [`CHANGELOG.md`](CHANGELOG.md)).
+- **Deep Native Electron Localization & Auto-Repatch**: Features a `preload.js` native `showContextMenu` IPC translator hook and **61** native macOS menu, tray, updater, Computer Use, WebHID/WebUSB device chooser, Passkey, SSH, and WSL dialog localizations, alongside TanStack Router settings deadlock healing, double-zoom shortcut guard, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
 
 ---
 
@@ -179,12 +179,8 @@ python3 antigravity_patcher.py install
 > ```
 > Then quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it. See [`CHANGELOG.md`](CHANGELOG.md) for full release notes.
 
-> **Optional: Use Preset Customization Only (`patch_user/`)**  
-> This repository also includes a ready-to-use `patch_user/` preset (`config.json`, `custom.css`, `custom.js`, `i18n.override.json`). If you already have a compatible patcher installed and only want the theme preset (`native` light / `onyx` dark, compact metrics, and quota bar), copy it directly to `~/.gemini/antigravity/patch_user/`:
-> ```bash
-> mkdir -p ~/.gemini/antigravity/patch_user
-> cp -r patch_user/* ~/.gemini/antigravity/patch_user/
-> ```
+> **Personal Customization Layer (`~/.gemini/antigravity/patch_user/`)**  
+> Running `python3 antigravity_patcher.py install` automatically initializes and maintains `config.json`, `custom.css`, `custom.js`, and `i18n.override.json` under `~/.gemini/antigravity/patch_user/` (including `native` light / `onyx` dark presets, compact metrics, and the persistent quota bar) while preserving all of your personal overrides across upgrades.
 
 > **Important**: After installing or restoring, quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it for the patch to take full effect.
 
@@ -220,7 +216,7 @@ python3 restore_english.py --ide
 ## 🛠️ Customization & Rebuilding Assets
 
 - **Hot Customization**: Edit `custom.css`, `custom.js`, `i18n.override.json`, or `config.json` in `~/.gemini/antigravity/patch_user/` (keep the `__AG_PLUGIN_*__` and `__AG_QUOTA_BAR_GUARD_*__` markers intact).
-- **Rebuild Assets**: `build_assets.py` is self-contained and builds `assets/` from `data/`, `upstream_chuanban/`, and `upstream_ghang/`:
+- **Rebuild Assets**: `build_assets.py` is self-contained and builds `assets/` from modular sources in `data/`, `src/`, `upstream_chuanban/`, and `upstream_ghang/`:
 
 ```bash
 # Rebuild assets/* and run JavaScriptCore syntax verification
@@ -236,27 +232,30 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.6.30)
+├── version.json                  # Version metadata (current v1.6.31)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
-├── data/                         # Base hybrid dictionary & dynamic regex sources
-│   ├── base_dictionary.json      # 3,148 base hybrid entries
-│   └── base_regex.json           # 434 base dynamic regex templates
+├── data/                         # Hybrid dictionary, dynamic regex & exemption sources
+│   ├── base_dictionary.json      # Base hybrid entries
+│   ├── base_regex.json           # Base dynamic regex templates
+│   ├── supplemental_dictionary.json # 2.38–2.41.1 supplemental entries
+│   ├── supplemental_regex.json   # 2.38–2.41.1 supplemental dynamic regex templates
+│   └── exempt_keys.json          # Strict global English exemptions
+├── src/                          # Modular patch sources (backend / runtime / plugins / styles)
 ├── upstream_chuanban/            # Upstream theme & rule snapshot (MIT)
 ├── upstream_ghang/               # Upstream quota bar & remote metrics snapshot (MIT)
 ├── upstream_prism/               # Upstream desktop pixel mascot rig & artwork (GPL-3.0)
 ├── upstream_effort_slider/       # Upstream original Codex/Claude effort slider (MIT)
 ├── upstream_file_preview/        # Upstream prebuilt File Preview Sidecar plugin (MIT)
 ├── upstream_neko/                # Upstream Gemini Neko 5-frame skins & offline WAV sounds (MIT)
-├── patch_user/                   # Preset theme & quota bar config (optional standalone use)
 ├── assets/                       # Built patch assets
-│   ├── dictionary.json           # 4,438 merged static entries
-│   ├── dynamic_regex.json        # 542 bucketed dynamic regex templates
+│   ├── dictionary.json           # 4,913 merged static entries
+│   ├── dynamic_regex.json        # 626 bucketed dynamic regex templates
 │   ├── theme.css                 # Three-stage theme & component stylesheet
 │   ├── patch_backend.js          # Zero-CDP Electron main-process backend (SQLite, Inline Diff, Omni gateway)
 │   ├── runtime_template.js       # Renderer runtime template
 │   └── rehydrate_after_compact.py # Post-compaction context rehydration PreInvocation hook script
-├── build_assets.py               # Self-contained asset build script
+├── build_assets.py               # Self-contained asset build script (reads data/ + src/ + upstream_*)
 ├── antigravity_patcher.py        # Zero-dependency Python 3 installer CLI (install / verify / status / restore)
 ├── restore_english.py            # One-click restore to official English app.asar
 ├── test_suite.py                 # JavaScriptCore test suite & 10,000-node benchmark

@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.30)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.6.31)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -13,18 +13,18 @@
 ## 💻 适用环境与前置要求
 
 - **操作系统**：**仅支持 macOS 桌面端**（Apple Silicon / Intel 均可；脚本直接读取 `/Applications/Antigravity.app` 并调用 macOS 原生 `codesign` 与 `JavaScriptCore`）。
-- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.40.0`）。
+- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.41.1`）。
 - **运行依赖**：macOS 系统自带或已安装的 `python3`（纯标准库实现，**无需任何第三方 `pip` 依赖**，也无需安装 Node.js）。
 
 ---
 
 ## ✨ 功能特性与实机展示
 
-### 1. 深度混合模式汉化 & Antigravity 2.40.0 全量适配
+### 1. 深度混合模式汉化 & Antigravity 2.41.1 全量适配
 
-- **4,438 条混合模式静态词典 + 542 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，全面补齐 Antigravity 2.39.0 / 2.40.0 界面细节与 Markdown Toast 提示框（`Conversation Archived` 等），并保留 `Fork` 等常用开发术语原汁英文（见 [`CHANGELOG.md`](CHANGELOG.md)）。
-- **完整适配 Antigravity 2.39.0 & 2.40.0**：全面覆盖个人 Gemini API 密钥、引导式模型选择、设置搜索、Fork 分屏提示、收藏与暂缓提醒（Snooze）、5 小时配额上限与计费方案弹窗、电脑操控（Computer Use）、MCP 服务器管理、内置浏览器「静音/取消静音标签页」、长对话「回到顶部」与未读计数、侧边栏插件折叠与筛选、企业组织策略提示、插件权限审核及 Banked Resets 备用重置确认弹窗。
-- **Electron 原生菜单/弹窗深度汉化与更新自适应**：内置 `preload.js` 原生右键菜单 IPC 翻译拦截与 **45 处** macOS 原生菜单/托盘/更新项/电脑操控/SSH/WSL 系统弹窗汉化，结合 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
+- **4,913 条混合模式静态词典 + 626 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，全面补齐 Antigravity `2.39.0`–`2.41.1` 界面细节与 Markdown Toast 提示框（`Conversation Archived` 等），并保留 `Fork` 等常用开发术语原汁英文（见 [`CHANGELOG.md`](CHANGELOG.md)）。
+- **完整适配 Antigravity 2.41.1**：全面覆盖桌面操控（Computer Use）权限引导与操作文案、语音听写、排队消息改版、Jupyter Notebook、工作区信任、按键绑定、浏览器标签页接管、多账号默认切换、个人 Gemini API 密钥、引导式模型选择、MCP / Hooks、远程控制与 Banked Resets，同时修复动态正则弯撇号兼容与猫娘 2.41.1 权限确认探测（详见 [`CHANGELOG.md`](CHANGELOG.md)）。
+- **Electron 原生菜单/弹窗深度汉化与更新自适应**：内置 `preload.js` 原生右键菜单 IPC 翻译拦截与 **61 处** macOS 原生菜单/托盘/更新项/电脑操控/设备选择/Passkey/SSH/WSL 系统弹窗汉化，结合 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
 
 ---
 
@@ -180,12 +180,8 @@ python3 antigravity_patcher.py install
 > ```
 > 完成后按 **`⌘ (Command) + Q`** 彻底退出重开即可，详细变更见 [`CHANGELOG.md`](CHANGELOG.md)。
 
-> **可选：单独使用预设美化配置（`patch_user/`）**  
-> 本仓库同时附带了现成的 `patch_user/` 预设目录（包含 `config.json`、`custom.css`、`custom.js`、`i18n.override.json`）。如果你已安装过补丁器、仅想同步这套主题预设（亮色 `native` / 暗色 `onyx`、紧凑指标与额度条），可直接将其复制到 `~/.gemini/antigravity/patch_user/`：
-> ```bash
-> mkdir -p ~/.gemini/antigravity/patch_user
-> cp -r patch_user/* ~/.gemini/antigravity/patch_user/
-> ```
+> **个人定制层（`~/.gemini/antigravity/patch_user/`）说明**  
+> 执行 `python3 antigravity_patcher.py install` 时会自动在 `~/.gemini/antigravity/patch_user/` 初始化并维护 `config.json`、`custom.css`、`custom.js` 与 `i18n.override.json`（含亮色 `native` / 暗色 `onyx` 预设、紧凑指标与常驻额度条），升级时会自动保留你写入的个人定制内容与词条覆盖。
 
 > **重要**：每次执行安装或还原后，请在 Antigravity 桌面端按 **`⌘ (Command) + Q`** 彻底退出应用后再重新打开，新补丁才会完整加载生效。
 
@@ -221,7 +217,7 @@ python3 restore_english.py --ide
 ## 🛠️ 个人定制与开发构建
 
 - **零重打包热定制**：编辑 `~/.gemini/antigravity/patch_user/` 下的 `custom.css`、`custom.js`、`i18n.override.json` 或 `config.json`（保留其中的 `__AG_PLUGIN_*__` 与 `__AG_QUOTA_BAR_GUARD_*__` 标记块即可，额外自定义内容不受升级覆盖影响）。
-- **重新构建融合资产**：`build_assets.py` 完全自包含，直接从仓库内的 `data/base_dictionary.json`、`data/base_regex.json`、`upstream_chuanban/` 与 `upstream_ghang/` 读取源文件构建 `assets/`：
+- **重新构建融合资产**：`build_assets.py` 完全自包含，直接从仓库内的 `data/`、`src/`、`upstream_chuanban/` 与 `upstream_ghang/` 读取模块化源文件构建 `assets/`：
 
 ```bash
 # 重新生成 assets/* 并自动运行 JavaScriptCore 语法校验
@@ -237,27 +233,30 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.6.30）
+├── version.json                  # 版本信息文件（当前 v1.6.31）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
-├── data/                         # 仓库自包含基础混合词库与动态正则源数据
-│   ├── base_dictionary.json      # 3,148 条基础混合模式词库
-│   └── base_regex.json           # 434 条基础动态正则模板
+├── data/                         # 仓库自包含词典、动态正则与豁免源数据
+│   ├── base_dictionary.json      # 基础混合模式词库
+│   ├── base_regex.json           # 基础动态正则模板
+│   ├── supplemental_dictionary.json # 2.38–2.41.1 增量汉化词库
+│   ├── supplemental_regex.json   # 2.38–2.41.1 增量动态正则模板
+│   └── exempt_keys.json          # 全局严格英文豁免表
+├── src/                          # 模块化补丁源码（backend / runtime / plugins / styles）
 ├── upstream_chuanban/            # 上游主题与规则快照（MIT 协议留档）
 ├── upstream_ghang/               # 上游配额条与远程指标插件快照（MIT 协议留档）
 ├── upstream_prism/               # 上游桌面像素宠物引擎与美术资源（GPL-3.0 协议留档）
 ├── upstream_effort_slider/       # 上游原版 Codex/Claude 推理等级滑块（MIT 协议留档）
 ├── upstream_file_preview/        # 上游全格式侧边栏预览插件预构建产物（MIT 协议留档）
 ├── upstream_neko/                # 上游 Gemini 猫娘五帧皮肤与离线 WAV 音效资源（MIT 协议留档）
-├── patch_user/                   # 预设美化配置与额度条插件（可选单独同步使用）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 4,438 条最终融合静态词典
-│   ├── dynamic_regex.json        # 542 条首字符分桶动态正则模板
+│   ├── dictionary.json           # 4,913 条最终融合静态词典
+│   ├── dynamic_regex.json        # 626 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / Inline Diff / Omni 网关 / 热更新模块
 │   ├── runtime_template.js       # 渲染进程运行时引擎模板
 │   └── rehydrate_after_compact.py # 长对话压缩后防失忆 PreInvocation Hook 脚本
-├── build_assets.py               # 自包含资产构建脚本（读取 data/ + upstream_* 构建 assets/）
+├── build_assets.py               # 自包含资产构建脚本（读取 data/ + src/ + upstream_* 构建 assets/）
 ├── antigravity_patcher.py        # 零依赖 Python 3 主部署 CLI (install / verify / status / restore)
 ├── restore_english.py            # 一键还原官方纯净原版 (app.asar)
 ├── test_suite.py                 # JavaScriptCore 自动化验证套件与 10,000 节点压测

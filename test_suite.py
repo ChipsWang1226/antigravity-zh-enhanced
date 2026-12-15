@@ -1099,6 +1099,39 @@ assertEq('2.39.0 Original conversation was deleted', v239Area.childNodes[14].chi
 assertEq('2.39.0 Computer is working', v239Area.childNodes[15].childNodes[0].textContent, '电脑操控运行中');
 v239Area.remove();
 
+const v241Area = makeEl('div', null, {
+  children: [
+    makeEl('span', 'A password or secure field is on screen'),
+    makeEl('span', 'Executed notebook cells'),
+    makeEl('span', 'Message queued. Sends after agent finishes working. Actions available: Send Now, Edit, Delete.'),
+    makeEl('span', 'Workspace Trust is not available'),
+    makeEl('span', 'Waiting to confirm a sensitive action'),
+    makeEl('span', 'Antigravity needs Accessibility to use your computer.'),
+    makeEl('span', 'example.com\u2019s server IP address could not be found.'),
+    makeEl('span', 'Couldn\u2019t verify this app with Antigravity. Allow stays disabled \u2014 retry or deny.'),
+    makeEl('span', 'Always isn\u2019t offered for Mail: it can reach your messages, files, or the web.'),
+    makeEl('span', 'Message pending. 3 messages pending. Sends after the current step.'),
+    makeEl('span', 'Agent permissions preset selector, current: Auto'),
+    makeEl('span', 'Added MCP server "figma", but it failed to start: timeout')
+  ]
+});
+bodyEl.appendChild(v241Area);
+__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [v241Area] }]);
+flushMockRafs();
+assertEq('2.41.1 Secure field on screen', v241Area.childNodes[0].childNodes[0].textContent, '屏幕上包含密码或安全字段');
+assertEq('2.41.1 Executed notebook cells', v241Area.childNodes[1].childNodes[0].textContent, '已执行 Notebook 单元格');
+assertEq('2.41.1 Queued message redesign', v241Area.childNodes[2].childNodes[0].textContent, '消息已排队。将在智能体完成工作后发送。可用操作：立即发送、编辑、删除。');
+assertEq('2.41.1 Workspace Trust unavailable', v241Area.childNodes[3].childNodes[0].textContent, '工作区信任不可用');
+assertEq('2.41.1 Waiting sensitive action', v241Area.childNodes[4].childNodes[0].textContent, '等待确认敏感操作');
+assertEq('2.41.1 Computer Use permission dynamic', v241Area.childNodes[5].childNodes[0].textContent, 'Antigravity 需要“Accessibility”权限才能使用您的电脑。');
+assertEq('2.41.1 Curly apostrophe dynamic regex (IP)', v241Area.childNodes[6].childNodes[0].textContent, '找不到 example.com 的服务器 IP 地址。');
+assertEq('2.41.1 Curly apostrophe dynamic regex (Couldn’t)', v241Area.childNodes[7].childNodes[0].textContent, '无法通过 Antigravity 验证此应用。“允许”选项将保持停用状态，请重试或拒绝。');
+assertEq('2.41.1 Curly apostrophe dynamic regex (isn’t)', v241Area.childNodes[8].childNodes[0].textContent, '未针对 Mail 提供“始终允许”选项：该应用可访问您的消息、文件或网页。');
+assertEq('2.41.1 Queued pending count dynamic', v241Area.childNodes[9].childNodes[0].textContent, '消息待发送。共有 3 条待发送消息。将在当前步骤完成后发送。');
+assertEq('2.41.1 Permissions preset selector dynamic', v241Area.childNodes[10].childNodes[0].textContent, '智能体权限预设选择器，当前：Auto');
+assertEq('2.41.1 MCP server failed to start dynamic', v241Area.childNodes[11].childNodes[0].textContent, '已添加 MCP 服务器“figma”，但未能启动：timeout');
+v241Area.remove();
+
 const resetFontRes = window.__ag_reset_font_prefs_fn(true);
 assertTrue(
   'V10.2 Reset removes #ag-v10-font-override & restores defaults',
@@ -2818,6 +2851,7 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
 
     with tempfile.TemporaryDirectory(prefix="ag_native_patch_test_") as tmp_native_dir:
         os.makedirs(os.path.join(tmp_native_dir, "dist", "computer"), exist_ok=True)
+        os.makedirs(os.path.join(tmp_native_dir, "dist", "remote"), exist_ok=True)
         with open(os.path.join(tmp_native_dir, "dist", "tray.js"), "w", encoding="utf-8") as f:
             f.write(
                 "function formatRunningAgentsLabel(count) {\n"
@@ -2837,11 +2871,31 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
             )
         with open(os.path.join(tmp_native_dir, "dist", "preload.js"), "w", encoding="utf-8") as f:
             f.write("const api = { showContextMenu: (items) => electron_1.ipcRenderer.invoke('window:show-context-menu', items), };\n")
+        with open(os.path.join(tmp_native_dir, "dist", "deviceChooser.js"), "w", encoding="utf-8") as f:
+            f.write(
+                "const KIND_NOUNS = { hid: 'HID device', usb: 'USB device', serial: 'serial port', };\n"
+                "title: 'Connect a device',\n"
+                "message: `${origin} wants to connect to a ${KIND_NOUNS[kind]}`,\n"
+                "? 'Select a device:'\n: 'No compatible devices found.',\n"
+                "buttons: [...snapshot.map(({ label }) => label), 'Cancel'],\n"
+            )
+        with open(os.path.join(tmp_native_dir, "dist", "webauthn.js"), "w", encoding="utf-8") as f:
+            f.write(
+                "title: 'Choose a Passkey',\n"
+                "message: `Sign in to ${rpLabel}`,\n"
+                "detail: 'Select a passkey account to continue:',\n"
+                "buttons: [...accountLabels, 'Cancel'],\n"
+            )
+        with open(os.path.join(tmp_native_dir, "dist", "remote", "sshPrompts.js"), "w", encoding="utf-8") as f:
+            f.write("buttons: confirm ? ['Yes', 'No'] : ['Cancel'],\n")
         patched_cnt = antigravity_patcher.patch_native_electron_files(tmp_native_dir)
-        assert patched_cnt == 9, f"patch_native_electron_files 期望替换 9 处，实际 {patched_cnt}"
+        assert patched_cnt == 22, f"patch_native_electron_files 期望替换 22 处，实际 {patched_cnt}"
         assert "个智能体运行中" in open(os.path.join(tmp_native_dir, "dist", "tray.js"), encoding="utf-8").read()
         assert 'MenuUpdateStep["RestartToUpdate"] = "重启以更新"' in open(os.path.join(tmp_native_dir, "dist", "updater.js"), encoding="utf-8").read()
         assert "__ag_translate_context_menu_items(items" in open(os.path.join(tmp_native_dir, "dist", "preload.js"), encoding="utf-8").read()
+        assert "title: '连接设备'," in open(os.path.join(tmp_native_dir, "dist", "deviceChooser.js"), encoding="utf-8").read()
+        assert "title: '选择通行密钥 (Passkey)'," in open(os.path.join(tmp_native_dir, "dist", "webauthn.js"), encoding="utf-8").read()
+        assert "buttons: confirm ? ['是', '否'] : ['取消']," in open(os.path.join(tmp_native_dir, "dist", "remote", "sshPrompts.js"), encoding="utf-8").read()
     print("NATIVE_ELECTRON_PATCH_TEST_OK")
 
     compiled_js = antigravity_patcher.generate_injection_script()

@@ -1,0 +1,190 @@
+/* __AG_V10_FONT_PICKER_CSS_START__ */
+.ag-font-section-header {
+  border-top: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 9%, transparent);
+  margin-top: 2px;
+  padding-top: 10px !important;
+}
+.ag-font-section-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--foreground, #1f2328);
+}
+.ag-font-section-sub {
+  font-size: 11px;
+  color: var(--muted-foreground, #6e7781);
+}
+.ag-font-reset-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 14%, transparent);
+  background: color-mix(in srgb, var(--foreground, #1f2328) 4%, transparent);
+  color: var(--foreground, #1f2328);
+  transition: background-color 120ms ease, border-color 120ms ease, opacity 120ms ease;
+}
+.ag-font-reset-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent);
+}
+.ag-font-reset-btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.ag-font-row-label {
+  font-size: 13px;
+  color: var(--foreground, #1f2328);
+}
+.ag-font-select {
+  color-scheme: light;
+  min-width: 184px;
+  max-width: 230px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 12px;
+  line-height: 28px;
+  color: var(--foreground, #1f2328);
+  background-color: var(--background, #ffffff);
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 16%, transparent);
+  outline: none;
+  cursor: pointer;
+}
+.ag-font-select:hover {
+  border-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent);
+}
+.ag-font-select:focus-visible {
+  border-color: var(--primary, #0969da);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #0969da) 20%, transparent);
+}
+.ag-font-size-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--foreground, #1f2328) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent);
+}
+.ag-font-size-btn {
+  min-width: 30px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground, #6e7781);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
+}
+.ag-font-size-btn:hover {
+  color: var(--foreground, #1f2328);
+}
+.ag-font-size-btn[data-active="true"] {
+  background: var(--background, #ffffff);
+  color: var(--foreground, #1f2328);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-section-header {
+  border-top-color: rgba(255, 255, 255, 0.1);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-select {
+  color-scheme: dark;
+  color: var(--foreground, #e6edf3);
+  background-color: var(--card, #1e2127);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-select option,
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-select optgroup {
+  background-color: var(--card, #1e2127);
+  color: var(--foreground, #e6edf3);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-reset-btn {
+  color: var(--foreground, #e6edf3);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.15);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-size-group {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-size-btn[data-active="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+:root,
+html[data-ag-preset="native"] {
+  --ag-upd-accent: #2563EB;
+  --ag-upd-fg: #1D4ED8;
+  --ag-upd-bg: rgba(37, 99, 235, 0.11);
+  --ag-upd-border: rgba(37, 99, 235, 0.28);
+  --ag-upd-btn-fg: #FFFFFF;
+}
+html[data-ag-theme-mode="dark"],
+html[data-ag-theme-mode="dark"][data-ag-preset="native"],
+body.dark {
+  --ag-upd-accent: #60A5FA;
+  --ag-upd-fg: #93C5FD;
+  --ag-upd-bg: rgba(96, 165, 250, 0.14);
+  --ag-upd-border: rgba(96, 165, 250, 0.30);
+  --ag-upd-btn-fg: #0F172A;
+}
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="morandi"],
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="high-contrast"] {
+  --ag-upd-accent: #C86D51;
+  --ag-upd-fg: #B0593E;
+  --ag-upd-bg: rgba(200, 109, 81, 0.13);
+  --ag-upd-border: rgba(200, 109, 81, 0.34);
+  --ag-upd-btn-fg: #FAF8F3;
+}
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="absolutely"] {
+  --ag-upd-accent: #D97757;
+  --ag-upd-fg: #C25A39;
+  --ag-upd-bg: rgba(217, 119, 87, 0.13);
+  --ag-upd-border: rgba(217, 119, 87, 0.35);
+  --ag-upd-btn-fg: #FFFFFF;
+}
+html[data-ag-theme-mode="dark"]:not([data-ag-preset="native"]) {
+  --ag-upd-accent: #76A7B5;
+  --ag-upd-fg: #A8D0DC;
+  --ag-upd-bg: rgba(110, 154, 166, 0.17);
+  --ag-upd-border: rgba(134, 184, 198, 0.34);
+  --ag-upd-btn-fg: #F5F8F9;
+}
+html[data-ag-theme-mode="dark"]:not([data-ag-preset="native"])[data-ag-dark-preset="claude-warm"] {
+  --ag-upd-accent: #E28566;
+  --ag-upd-fg: #F1AA92;
+  --ag-upd-bg: rgba(217, 119, 87, 0.16);
+  --ag-upd-border: rgba(217, 119, 87, 0.36);
+  --ag-upd-btn-fg: #FFFBF2;
+}
+[data-ag-patch-update-row="1"][data-has-update="true"] {
+  border-left: 2.5px solid var(--ag-upd-accent, #2563EB);
+  background: var(--ag-upd-bg, rgba(37, 99, 235, 0.08)) !important;
+  border-radius: 8px;
+}
+.ag-upd-inline-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ag-upd-fg, #1D4ED8);
+  background: var(--ag-upd-bg, rgba(37, 99, 235, 0.11));
+  border: 1px solid var(--ag-upd-border, rgba(37, 99, 235, 0.28));
+}
+[data-ag-patch-update-btn="1"][data-active="true"] {
+  background: var(--ag-upd-accent, #2563EB);
+  color: var(--ag-upd-btn-fg, #FFFFFF);
+  border-color: transparent;
+}
+[data-ag-patch-update-btn="1"][data-active="true"]:hover:not(:disabled) {
+  filter: brightness(1.07);
+  background: var(--ag-upd-accent, #2563EB);
+}
+/* __AG_V10_FONT_PICKER_CSS_END__ */

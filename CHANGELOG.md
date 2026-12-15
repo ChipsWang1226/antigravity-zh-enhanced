@@ -6,6 +6,47 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.6.31] - 2026-12-15 (`20261215-v1.6.31`)
+
+### 🌐 Antigravity 2.41.1 全量界面与原生弹窗汉化适配（Full 2.41.1 Localization）
+
+- **全量扫盲补齐 2.41.1 界面与动态文案**：基于 Antigravity `2.41.1` 实机内嵌前端全量文案逐条核对并过滤内部术语，融合静态词典经护栏清洗后扩至 **`4,913` 条**，动态正则模板由 `542` 条扩至 **`626` 条（`+84`）**：
+  - **桌面操控（Computer Use）**：补齐 macOS / Windows 系统设置权限引导、隐私/密码字段保护提示、受保护窗口校验与后台操作动作文案（`Focus app` / `Press key` / `Move pointer` / `Scroll` / `Type text` 等）；
+  - **排队消息改版 / 语音听写 / Jupyter Notebook / 工作区信任 / 按键绑定**：覆盖排队消息状态与批量操作、语音听写异常与每日配额提示、Notebook 单元格读写/执行提示、工作区信任状态、VS Code / 独立快捷键方案说明、浏览器标签页接管、多账号默认切换、MCP/Hooks 报错与远程机器重连提示。
+- **Electron 原生弹窗汉化扩至 61 处**（`antigravity_patcher.py`）：
+  - 新增 `dist/deviceChooser.js`（WebHID / WebUSB / 串口设备选择原生弹窗）、`dist/webauthn.js`（Passkey 通行密钥选择原生弹窗）、`dist/remote/sshPrompts.js`（SSH 确认按钮）及 `dist/remote/remoteManager.js`（切换配置文件/停止服务器按钮与提示）汉化。
+
+### 🧹 代码瘦身精简与工程模块化重构（Code Slimming & Modularization）
+
+- **构建脚本彻底模块化瘦身**：将原 15,500+ 行单文件 `build_assets.py` 拆分为 `src/backend/`、`src/runtime/mw/`、`src/runtime/patches/`、`src/plugins/`、`src/styles/` 与 `data/`（`exempt_keys.json`、`supplemental_dictionary.json`、`supplemental_regex.json`），主构建脚本精简至 ~1,890 行。
+- **移除冗余副本与新增构建期护栏**：移除仓库根目录重复维护的 4,900+ 行 `patch_user/` 模板副本（安装时由 `antigravity_patcher.py install` 直接从 `src/plugins/` 与 `upstream_*` 自动生成并保留用户个人定制）；新增 `dedupe_and_validate_dictionary()`（自动清除恒等映射、合并大小写同值冗余并强制零翻译分裂冲突）、清理 `base_dictionary.json` 残留豁免词及 3 条重复动态正则，并在运行时新增 `dedupeBundledPluginCss()` 避免配额条 CSS 重复挂载。
+
+### 🐛 Bug 修复与 2.41.1 兼容性加固（Bug Fixes）
+
+- **修复动态正则不兼容弯撇号（`’` / `‘`）的漏译 Bug**（`src/runtime/patches/i18n_compute_head.js`）：在执行动态正则分桶匹配及用户自定义 `_exemptRegexes` 前统一将弯撇号归一化为直撇号 `'`，修复 2.41.1 中含 `Couldn’t` / `isn’t` / `'s` 等动态文案漏匹配问题。
+- **修复 Gemini 猫娘挂件在 2.41.1 下的权限确认按钮探测**（`src/runtime/mw/06_neko_widget.js`）：适配 2.41.1 新增的 `inline-permission-scope-*`、`inline-card-option-*`、`inline-card-dismiss`、`inline-card-freeform-submit` 与 `declared-permissions-next` 选择器，确保点击允许/选项后即时消除待确认提醒。
+- **氛围特效防官方霜花关闭按钮叠加**（`src/runtime/mw/00_header.js`）：开启补丁氛围特效时同步隐藏官方 `[data-testid="holiday-frost-dismiss-button"]`。
+- **测试回归**：`test_suite.py` 新增 2.41.1 静态/动态文案、弯撇号动态正则归一化与 22 处原生 Electron 弹窗替换单元测试，全部通过。
+
+> **English Summary**: Full Antigravity `2.41.1` localization adaptation (`4,913` deduplicated static entries, `626` bucketed dynamic regex rules, and `61` native Electron dialog/tray/menu localizations including WebHID/WebUSB device chooser, Passkey chooser, and SSH prompts), comprehensive repository slimming & modularization (splitting monolithic `build_assets.py` into `src/` + `data/`, removing duplicated repo-root `patch_user/` copies, adding build-time dictionary dedupe/conflict guards and runtime quota-bar CSS deduplication), plus bug fixes for curly-apostrophe (`’`/`‘`) normalization in dynamic regexes, Gemini Neko's `2.41.1` `inline-permission-scope-*` / `inline-card-option-*` confirmation detection, and hiding the official `holiday-frost-dismiss-button` when patch ambient effects are active.
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.30...v1.6.31](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.30...v1.6.31)
+
+---
+
 ## [v1.6.30] - 2026-12-13 (`20261213-v1.6.30`)
 
 ### ❄️ 视觉特效重做：「初雪冰霜」1:1 复刻官方物理雪坡 & 程序化霜花引擎（Ambient Snow & Frost Overhaul）

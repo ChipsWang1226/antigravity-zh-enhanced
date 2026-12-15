@@ -1,0 +1,65 @@
+#ag-titlebar-quota-pill {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  padding: 0 9px !important;
+  margin-left: 18px !important;
+  box-sizing: border-box !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--ag-qb-border, rgba(44, 42, 41, 0.12)) !important;
+  background: var(--ag-qb-pill-bg, rgba(44, 42, 41, 0.055)) !important;
+  color: var(--ag-qb-text, #2C2A29) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  flex: 0 0 auto !important;
+  vertical-align: middle !important;
+}
+#ag-titlebar-quota-pill:hover,
+#ag-titlebar-quota-pill[aria-expanded="true"] {
+  background: var(--ag-qb-pill-hover-bg, rgba(44, 42, 41, 0.105)) !important;
+  border-color: var(--ag-qb-border-hover, rgba(44, 42, 41, 0.22)) !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pill-item {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 4px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pill-name {
+  display: inline-block !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pill-tag {
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+#ag-titlebar-quota-pill .ag-qb-pct-text {
+  font-size: 10.5px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+.ag-qb-ring-svg {
+  display: inline-block !important;
+  flex-shrink: 0 !important;
+  overflow: visible !important;
+  fill: none !important;
+  vertical-align: middle !important;
+}
+.ag-qb-ring-track,
+.ag-qb-ring-arc {
+  fill: none !important;
+}

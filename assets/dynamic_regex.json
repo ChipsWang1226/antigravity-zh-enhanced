@@ -2166,5 +2166,341 @@
   [
     "^,\\s*expires\\s+([A-Z][a-z]{2,8}\\s+[0-9]{1,2}(?:,\\s*[0-9]{4})?)$",
     "，有效期至 $1"
+  ],
+  [
+    "^([^\\n]+) needs ([^\\n]+) to use your computer\\.$",
+    "$1 需要“$2”权限才能使用您的电脑。"
+  ],
+  [
+    "^([^\\n]+) needs both permissions to use your computer\\.$",
+    "$1 需要这两项权限才能使用您的电脑。"
+  ],
+  [
+    "^Add ([^\\n]+) in System Settings and enable it\\.$",
+    "在“系统设置”中添加并启用 $1。"
+  ],
+  [
+    "^Add ([^\\n]+) in System Settings and enable it\\. Already enabled\\? Remove and re-add ([^\\n]+)\\.$",
+    "在“系统设置”中添加并启用 $1。已启用？请移除并重新添加 $2。"
+  ],
+  [
+    "^Enable ([^\\n]+) in System Settings, or drag it in\\.$",
+    "在“系统设置”中启用 $1，或将其拖入列表中。"
+  ],
+  [
+    "^Enable ([^\\n]+) in System Settings, or drag it in\\. Already enabled\\? Remove and re-add ([^\\n]+)\\.$",
+    "在“系统设置”中启用 $1，或将其拖入列表中。已启用？请移除并重新添加 $2。"
+  ],
+  [
+    "^Allow stays disabled until ([^\\n]+) verifies this app\\. You can wait, retry, or deny\\.$",
+    "在 $1 验证此应用前，“允许”选项将保持停用状态。您可以等待、重试或拒绝。"
+  ],
+  [
+    "^Couldn\\x27t verify this app with ([^\\n]+)\\. Allow stays disabled — retry or deny\\.$",
+    "无法通过 $1 验证此应用。“允许”选项将保持停用状态，请重试或拒绝。"
+  ],
+  [
+    "^Always isn\\x27t offered for ([^\\n]+): it can reach your messages, files, or the web\\.$",
+    "未针对 $1 提供“始终允许”选项：该应用可访问您的消息、文件或网页。"
+  ],
+  [
+    "^Enter credentials directly in ([^\\n]+), then reply in chat\\.$",
+    "直接在 $1 中输入凭据，然后在聊天中回复。"
+  ],
+  [
+    "^Pressing ([^\\n]+)$",
+    "正在按下 $1"
+  ],
+  [
+    "^([0-9-]+)px horizontally,\\s*([0-9-]+)px vertically$",
+    "水平 $1px，垂直 $2px"
+  ],
+  [
+    "^([0-9-]+)px vertically$",
+    "垂直 $1px"
+  ],
+  [
+    "^([0-9-]+)px horizontally$",
+    "水平 $1px"
+  ],
+  [
+    "^([^\\n]+) waits while you use its tab; other agents keep working\\. Select Done to hand the tab back\\.$",
+    "$1 会在您使用其标签页期间保持等待；其他智能体会继续工作。选择“完成”即可交还标签页。"
+  ],
+  [
+    "^([^\\n]+) has stopped; other agents keep working\\. The tab is yours until you select Done\\.$",
+    "$1 已停止；其他智能体会继续工作。在您选择“完成”之前，您可以一直使用此标签页。"
+  ],
+  [
+    "^([^\\n]+) · paused$",
+    "$1 · 已暂停"
+  ],
+  [
+    "^Browser tools \\(([^\\n]+)\\)$",
+    "浏览器工具 ($1)"
+  ],
+  [
+    "^Always open ([^\\n]+) links without asking$",
+    "始终打开 $1 链接，不再询问"
+  ],
+  [
+    "^Could not import cookies for ([^\\n]+)\\.$",
+    "无法为 $1 导入 Cookie。"
+  ],
+  [
+    "^([^\\n]+) refused to connect\\.$",
+    "$1 拒绝了连接请求。"
+  ],
+  [
+    "^([^\\n]+) took too long to respond\\.$",
+    "$1 响应时间过长。"
+  ],
+  [
+    "^([^\\n]+)\\x27s server IP address could not be found\\.$",
+    "找不到 $1 的服务器 IP 地址。"
+  ],
+  [
+    "^Message pending\\. Waiting for agent to stop\\.$",
+    "消息待发送。正在等待智能体停止。"
+  ],
+  [
+    "^Message pending\\. ([0-9]+) messages pending\\. Waiting for agent to stop\\.$",
+    "消息待发送。共有 $1 条待发送消息。正在等待智能体停止。"
+  ],
+  [
+    "^Message pending\\. Sends after the current step\\.$",
+    "消息待发送。将在当前步骤完成后发送。"
+  ],
+  [
+    "^Message pending\\. ([0-9]+) messages pending\\. Sends after the current step\\.$",
+    "消息待发送。共有 $1 条待发送消息。将在当前步骤完成后发送。"
+  ],
+  [
+    "^Message pending\\. Agent is idle\\.$",
+    "消息待发送。智能体处于空闲状态。"
+  ],
+  [
+    "^Message pending\\. ([0-9]+) messages pending\\. Agent is idle\\.$",
+    "消息待发送。共有 $1 条待发送消息。智能体处于空闲状态。"
+  ],
+  [
+    "^Message pending\\. Agent is idle\\. Use Send all or cancel\\.$",
+    "消息待发送。智能体处于空闲状态。请使用“全部发送”或取消。"
+  ],
+  [
+    "^Message pending\\. ([0-9]+) messages pending\\. Agent is idle\\. Use Send all or cancel\\.$",
+    "消息待发送。共有 $1 条待发送消息。智能体处于空闲状态。请使用“全部发送”或取消。"
+  ],
+  [
+    "^Message pending\\. ([0-9]+) messages pending\\.$",
+    "消息待发送。共有 $1 条待发送消息。"
+  ],
+  [
+    "^([0-9]+) pending messages? not sent\\. Use Send all or cancel\\.$",
+    "有 $1 条待发送消息尚未发送。请使用“全部发送”或取消。"
+  ],
+  [
+    "^([0-9]+) pending messages? not sent\\.$",
+    "有 $1 条待发送消息尚未发送。"
+  ],
+  [
+    "^([^\\n]+) On empty prompt, sends next in queue$",
+    "$1 输入内容为空时，发送队列中的下一条消息"
+  ],
+  [
+    "^([^\\n]+) is not responding\\.$",
+    "$1 无响应。"
+  ],
+  [
+    "^([^\\n]+) runs an older version of Antigravity\\.$",
+    "$1 上运行的是旧版 Antigravity。"
+  ],
+  [
+    "^([^\\n]+) · This computer · Same conversation$",
+    "$1 · 此计算机 · 同一对话"
+  ],
+  [
+    "^([^\\n]+), ([^\\n]+), Offline$",
+    "$1，$2，离线"
+  ],
+  [
+    "^([^\\n]+) · Not signed in$",
+    "$1 · 未登录"
+  ],
+  [
+    "^([^\\n]+) uploaded to Remote$",
+    "$1 已上传到远程"
+  ],
+  [
+    "^([^\\n]+) file uploads are not currently supported in remote mode$",
+    "远程模式下暂不支持上传 $1 文件"
+  ],
+  [
+    "^Error: Artifacts from ([^\\n]+) conversations are not available here\\.$",
+    "错误：来自 $1 对话的产物在此处不可用。"
+  ],
+  [
+    "^([^\\n]+) needs you to sign in before it can be used\\.$",
+    "“$1”需要您登录后才能使用。"
+  ],
+  [
+    "^Added MCP server \\\"([^\\n]+)\\\", but it failed to start: ([^\\n]+)$",
+    "已添加 MCP 服务器“$1”，但未能启动：$2"
+  ],
+  [
+    "^Add New Handler to ([^\\n]+)$",
+    "向“$1”添加新处理程序"
+  ],
+  [
+    "^Disable ([^\\n]+) tool for ([^\\n]+)$",
+    "停用 $2 的 $1 工具"
+  ],
+  [
+    "^Enable ([^\\n]+) tool for ([^\\n]+)$",
+    "启用 $2 的 $1 工具"
+  ],
+  [
+    "^Handler #([0-9]+)$",
+    "处理程序 #$1"
+  ],
+  [
+    "^UI Plugin ([0-9]+)$",
+    "UI 插件 $1"
+  ],
+  [
+    "^Could not apply the selected permissions: ([^\\n]+)$",
+    "无法应用所选权限：$1"
+  ],
+  [
+    "^Failed to select workspace: ([^\\n]+)$",
+    "未能选择工作区：$1"
+  ],
+  [
+    "^Revoke: ([^\\n]+)$",
+    "撤销：$1"
+  ],
+  [
+    "^Tool: ([^\\n]+)$",
+    "工具：$1"
+  ],
+  [
+    "^([^\\n]+) is now the default account$",
+    "$1 现已成为默认账号"
+  ],
+  [
+    "^Add label for ([^\\n]+)$",
+    "为 $1 添加标签"
+  ],
+  [
+    "^An automation with (?:the )?ID [“\\\"]?([^\\n”\\\"]+)[”\\\"]? already exists\\.$",
+    "已存在 ID 为“$1”的自动化任务。"
+  ],
+  [
+    "^Automation backlog \\(([^\\n]+)\\)$",
+    "自动化积压（$1）"
+  ],
+  [
+    "^Edit ([^\\n]+) in chat$",
+    "在对话中修改“$1”"
+  ],
+  [
+    "^Audio file size exceeds ([0-9.]+)MB limit$",
+    "音频文件大小超过 $1 MB 上限"
+  ],
+  [
+    "^Document file size exceeds ([0-9.]+)MB limit$",
+    "文档文件大小超过 $1 MB 上限"
+  ],
+  [
+    "^Automatically create a new ([^\\n]+) workspace when the conversation starts$",
+    "在对话开始时自动创建新的 $1 工作区"
+  ],
+  [
+    "^Automatically create a new ([^\\n]+) workspace when the conversation starts, Worktree from ([^\\n]+)$",
+    "在对话开始时自动创建新的 $1 工作区，并基于 $2 创建工作树"
+  ],
+  [
+    "^Automatically create a new ([^\\n]+) workspace when the conversation starts, and reuse ([^\\n]+)$",
+    "在对话开始时自动创建新的 $1 工作区，并复用 $2"
+  ],
+  [
+    "^Available for ([^\\n]+) project$",
+    "可用于 $1 项目"
+  ],
+  [
+    "^Back ([0-9]+)s \\(←\\)$",
+    "后退 $1 秒 (←)"
+  ],
+  [
+    "^Forward ([0-9]+)s \\(→\\)$",
+    "前进 $1 秒 (→)"
+  ],
+  [
+    "^([^\\n]+)\\. Hide plan$",
+    "$1。隐藏计划"
+  ],
+  [
+    "^([^\\n]+)\\. Show plan$",
+    "$1。显示计划"
+  ],
+  [
+    "^([^\\n]+)\\. Click to retry\\.$",
+    "$1。点击即可重试。"
+  ],
+  [
+    "^Enter a URL \\(e\\.g\\. ([^\\n]+)\\)$",
+    "输入 URL（例如 $1）"
+  ],
+  [
+    "^Enter a value for ([^\\n]+)\\.$",
+    "请输入“$1”的值。"
+  ],
+  [
+    "^Couldn\\x27t load older messages, retry, showing ([0-9]+) of ([0-9]+)$",
+    "无法加载较早的消息，重试，已显示 $1 条，共 $2 条"
+  ],
+  [
+    "^Resume ([0-9]+) comment drafts?$",
+    "继续编辑 $1 份评论草稿"
+  ],
+  [
+    "^Using ([^\\n]+) microphone\\.?$",
+    "正在使用 $1 麦克风"
+  ],
+  [
+    "^([^\\n]+) · Expires ([^\\n]+) \\(([^\\n]+) left\\)$",
+    "$1 · $2 到期（剩余 $3）"
+  ],
+  [
+    "^([0-9]+) attachments?$",
+    "$1 个附件"
+  ],
+  [
+    "^([0-9]+) items?$",
+    "$1 项"
+  ],
+  [
+    "^([^\\n]+) agents are busy$",
+    "$1 智能体正忙"
+  ],
+  [
+    "^([^\\n]+): Connect GitHub$",
+    "$1：连接 GitHub"
+  ],
+  [
+    "^Search ([^\\n]+)…$",
+    "搜索 $1…"
+  ],
+  [
+    "^Adding\\.\\.\\. ([^\\n]+)$",
+    "正在添加“$1”…"
+  ],
+  [
+    "^Running: ([^\\n]+)$",
+    "运行中：$1"
+  ],
+  [
+    "^Error: ([^\\n]+)$",
+    "错误：$1"
   ]
 ]
