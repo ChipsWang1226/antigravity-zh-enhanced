@@ -766,5 +766,1969 @@
   [
     "^Error: ([^\\n]+)$",
     "错误：$1"
+  ],
+  [
+    "^Moved queued message to position ([0-9,]+) of ([0-9,]+)$",
+    "已将排队消息移至第 $1 位（共 $2 条）"
+  ],
+  [
+    "^(.+?) can't be controlled by Computer Use\\. Browser Use is disabled by your organization's administrator\\.$",
+    "计算机使用无法控制 $1。您的组织管理员已停用浏览器使用。"
+  ],
+  [
+    "^Plugins environment: (.+?)$",
+    "插件环境：$1"
+  ],
+  [
+    "^Move this conversation to \"(.+?)\"\\?$",
+    "要将此对话移动到“$1”吗？"
+  ],
+  [
+    "^Zoom final result of (.+?)$",
+    "放大 $1 的最终结果"
+  ],
+  [
+    "^Authenticated as (.+?)$",
+    "已以 $1 身份通过身份验证"
+  ],
+  [
+    "^Decline invitation to (.+?)$",
+    "拒绝加入“$1”的邀请"
+  ],
+  [
+    "^Confirmation required: (.+?)$",
+    "需要确认：$1"
+  ],
+  [
+    "^Intended primarily for previewing local development servers \\(e\\.g\\., (.+?)\\)\\.$",
+    "主要用于预览本地开发服务器（例如 $1）。"
+  ],
+  [
+    "^Open image ([0-9,]+) of ([0-9,]+), ([0-9,]+) more$",
+    "打开第 $1 张图片，共 $2 张，还有 $3 张"
+  ],
+  [
+    "^No settings match (.+?)$",
+    "未找到与 $1 匹配的设置"
+  ],
+  [
+    "^No hosts in (.+?) yet\\. Type one above\\.$",
+    "$1 中尚无主机。请在上方输入。"
+  ],
+  [
+    "^The (.+?) workspace is not running$",
+    "$1 工作区未运行"
+  ],
+  [
+    "^From workflow: (.+?)$",
+    "来自工作流：$1"
+  ],
+  [
+    "^Relaunch (.+?) to apply Screen Recording\\.$",
+    "重新启动 $1 以使“屏幕录制”权限生效。"
+  ],
+  [
+    "^Connect your account to browse (.+?)\\.$",
+    "请连接您的账号以浏览 $1。"
+  ],
+  [
+    "^Added (.+?), but it failed to start$",
+    "已添加“$1”，但未能启动"
+  ],
+  [
+    "^([0-9,]+) items selected$",
+    "已选择 $1 项"
+  ],
+  [
+    "^(1) item selected$",
+    "已选择 $1 项"
+  ],
+  [
+    "^(1) hidden host$",
+    "$1 台已隐藏的主机"
+  ],
+  [
+    "^Yes, allow downloads from (.+?) for this run$",
+    "是，在本次运行中允许从 $1 下载"
+  ],
+  [
+    "^Removed (.+?) from Recent$",
+    "已将 $1 从最近使用中移除"
+  ],
+  [
+    "^Combined attachments can't exceed ([0-9.]+\\s*[KMGTP]?B) per message\\.$",
+    "每条消息的附件总大小不能超过 $1。"
+  ],
+  [
+    "^Cancel sending message: (.+?)$",
+    "取消发送消息：$1"
+  ],
+  [
+    "^Agent note: (.+?)$",
+    "智能体备注：$1"
+  ],
+  [
+    "^Controls permissions for (.+?) conversations\\.$",
+    "控制 $1 对话的权限。"
+  ],
+  [
+    "^(.+?)px vertically$",
+    "垂直 $1px"
+  ],
+  [
+    "^Open image preview ([0-9,]+) of ([0-9,]+), (.+?), ([0-9,]+) more$",
+    "打开第 $1 个图片预览（共 $2 个），“$3”，还有 $4 个"
+  ],
+  [
+    "^Couldn't open (.+?)$",
+    "无法打开 $1"
+  ],
+  [
+    "^Failed to turn on (.+?): (.+?)$",
+    "未能开启“$1”：$2"
+  ],
+  [
+    "^Workflow app access \\((.+?)\\)$",
+    "工作流应用访问权限（$1）"
+  ],
+  [
+    "^Revoke all: (.+?)$",
+    "全部撤销：$1"
+  ],
+  [
+    "^File name must be at most ([0-9,]+) characters$",
+    "文件名不得超过 $1 个字符"
+  ],
+  [
+    "^File name \"(.+?)\" is not allowed$",
+    "不允许使用文件名“$1”"
+  ],
+  [
+    "^Updated ([0-9,]+) plugins$",
+    "已更新 $1 个插件"
+  ],
+  [
+    "^Open video preview ([0-9,]+) of ([0-9,]+), (.+?)$",
+    "打开第 $1 个视频预览（共 $2 个），“$3”"
+  ],
+  [
+    "^Share in (.+?)$",
+    "在 $1 中分享"
+  ],
+  [
+    "^(.+?) is no longer open$",
+    "$1 已不再处于打开状态"
+  ],
+  [
+    "^Select Environment \\((.+?)\\)$",
+    "选择环境（$1）"
+  ],
+  [
+    "^Opened from (.+?) — edits here update the single shared list\\.$",
+    "从 $1 打开，此处的修改会更新同一个共享列表。"
+  ],
+  [
+    "^Upload failed for (.+?)$",
+    "$1 上传失败"
+  ],
+  [
+    "^(.+?), read-only$",
+    "$1（只读）"
+  ],
+  [
+    "^Invalid embed: (.+?)$",
+    "无效的嵌入内容：$1"
+  ],
+  [
+    "^Failed to start \"(.+?)\"\\.$",
+    "未能启动“$1”。"
+  ],
+  [
+    "^Live tab of (.+?)$",
+    "“$1”的实时标签页"
+  ],
+  [
+    "^Open image ([0-9,]+) of ([0-9,]+), (.+?)$",
+    "打开第 $1 张图片，共 $2 张，“$3”"
+  ],
+  [
+    "^Adds (.+?) · Removes (.+?)$",
+    "添加 $1 · 移除 $2"
+  ],
+  [
+    "^Open (.+?) panel$",
+    "打开 $1 面板"
+  ],
+  [
+    "^You need at least ([0-9,]+) AI Credits to send messages\\. To continue using (.+?) now, purchase more AI Credits\\.$",
+    "您至少需要 $1 个 AI 点数才能发送消息。如要立即继续使用 $2，请购买更多 AI 点数。"
+  ],
+  [
+    "^View video attachment ([0-9,]+)$",
+    "查看视频附件 $1"
+  ],
+  [
+    "^Modified in (.+?)$",
+    "已在 $1 中修改"
+  ],
+  [
+    "^Reorder: (.+?)$",
+    "调整顺序：$1"
+  ],
+  [
+    "^Question (.+?) of ([0-9,]+)$",
+    "第 $1 个问题，共 $2 个"
+  ],
+  [
+    "^No sites match “(.+?)”\\.$",
+    "未找到与“$1”匹配的网站。"
+  ],
+  [
+    "^Open image ([0-9,]+) of ([0-9,]+)$",
+    "打开第 $1 张图片，共 $2 张"
+  ],
+  [
+    "^(.+?) is unavailable\\.$",
+    "$1 不可用。"
+  ],
+  [
+    "^Open image preview ([0-9,]+) of ([0-9,]+), ([0-9,]+) more$",
+    "打开第 $1 个图片预览（共 $2 个），还有 $3 个"
+  ],
+  [
+    "^Models for (.+?)$",
+    "适用于“$1”的模型"
+  ],
+  [
+    "^Sign-ins to (.+?) are kept in the cloud with your account\\.$",
+    "登录 $1 的凭据会随您的账号保存在云端。"
+  ],
+  [
+    "^Open image preview ([0-9,]+) of ([0-9,]+), (.+?)$",
+    "打开第 $1 个图片预览（共 $2 个），“$3”"
+  ],
+  [
+    "^Trust folders in (.+?)\\?$",
+    "要信任“$1”中的文件夹吗？"
+  ],
+  [
+    "^(.+?) Pick a model to change it\\.$",
+    "$1请选择模型进行更改。"
+  ],
+  [
+    "^Failed to save cloud permission settings: (.+?)$",
+    "未能保存云端权限设置：$1"
+  ],
+  [
+    "^Your quota for (.+?) resets at (.+?)\\.$",
+    "您使用 $1 的配额将于 $2 重置。"
+  ],
+  [
+    "^No app found for (.+?)\\.$",
+    "未找到 $1 对应的应用。"
+  ],
+  [
+    "^([0-9,]+) auto-updated$",
+    "$1 个已自动更新"
+  ],
+  [
+    "^Commit ([0-9,]+) file changes$",
+    "提交 $1 项文件更改"
+  ],
+  [
+    "^Commit (1) file change$",
+    "提交 $1 项文件更改"
+  ],
+  [
+    "^([0-9,]+) lines removed$",
+    "移除 $1 行"
+  ],
+  [
+    "^Plugins environment: (.+?) \\(Offline\\)$",
+    "插件环境：$1（离线）"
+  ],
+  [
+    "^… \\(([0-9,]+) lines above hidden\\)$",
+    "…（已隐藏上方 $1 行）"
+  ],
+  [
+    "^… \\((1) line above hidden\\)$",
+    "…（已隐藏上方 $1 行）"
+  ],
+  [
+    "^Web search prioritized results from (.+?)\\. The LLM decided that this would yield the best results\\. If this is not desired, you can simply tell the agent to search without a domain filter\\.$",
+    "网页搜索优先显示了来自 $1 的结果。LLM 判定这样能获得最佳结果。如果您不希望这样，只需让智能体不使用域名筛选条件进行搜索即可。"
+  ],
+  [
+    "^Folder is nested deeper than ([0-9,]+)$",
+    "文件夹嵌套深度超过 $1 层"
+  ],
+  [
+    "^Moved (.+?) down$",
+    "已将“$1”下移"
+  ],
+  [
+    "^Failed to unarchive project: (.+?)$",
+    "未能取消归档项目：$1"
+  ],
+  [
+    "^([0-9,]+) tools excluded$",
+    "$1 个工具已排除"
+  ],
+  [
+    "^(1) tool excluded$",
+    "$1 个工具已排除"
+  ],
+  [
+    "^Attachment error: (.+?)$",
+    "附件错误：$1"
+  ],
+  [
+    "^Open image preview ([0-9,]+) of ([0-9,]+)$",
+    "打开第 $1 个图片预览（共 $2 个）"
+  ],
+  [
+    "^\"(.+?)\" exceeds the ([0-9,]+) MB file size limit$",
+    "“$1”超过 $2 MB 的文件大小上限"
+  ],
+  [
+    "^Output: (.+?) / 1M tokens$",
+    "输出：$1 / 1M token"
+  ],
+  [
+    "^System default \\((.+?)\\)$",
+    "系统默认（$1）"
+  ],
+  [
+    "^Imported ([0-9,]+) items into Antigravity\\.$",
+    "已将 $1 项内容导入 Antigravity。"
+  ],
+  [
+    "^Imported (1) item into Antigravity\\.$",
+    "已将 $1 项内容导入 Antigravity。"
+  ],
+  [
+    "^Relaunch the app for (.+?)$",
+    "为“$1”权限重新启动应用"
+  ],
+  [
+    "^Voice mode, (.+?)$",
+    "语音模式，$1"
+  ],
+  [
+    "^Topic: (.+?)$",
+    "主题：$1"
+  ],
+  [
+    "^Hook will only trigger if the tool name matches (.+?)\\.$",
+    "仅当工具名称与 $1 匹配时才会触发 Hook。"
+  ],
+  [
+    "^Error ID: (.+?)$",
+    "错误 ID：$1"
+  ],
+  [
+    "^Couldn't make (.+?) the default: (.+?)$",
+    "无法将“$1”设为默认：$2"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by an Environment Variable in this scope\\. Choose a different name or delete the existing credential\\.$",
+    "环境变量“$1”已被此范围内的环境变量使用。请选择其他名称，或删除现有凭据。"
+  ],
+  [
+    "^Connected ([0-9,]+) hrs ago$",
+    "$1 小时前连接"
+  ],
+  [
+    "^Connected (1) hr ago$",
+    "$1 小时前连接"
+  ],
+  [
+    "^(.+?), always on\\.$",
+    "$1，始终开启。"
+  ],
+  [
+    "^Welcome to (.+?)$",
+    "欢迎使用 $1"
+  ],
+  [
+    "^Workflow confirmation \\((.+?)\\)$",
+    "工作流确认（$1）"
+  ],
+  [
+    "^(.+?) \\(write-in\\)$",
+    "$1（手填）"
+  ],
+  [
+    "^([0-9,]+) banked resets available$",
+    "$1 次储备重置可用"
+  ],
+  [
+    "^(1) banked reset available$",
+    "$1 次储备重置可用"
+  ],
+  [
+    "^Could not attach folder \"(.+?)\": (.+?)$",
+    "无法附加文件夹“$1”：$2"
+  ],
+  [
+    "^Select Worktree \\((.+?)\\)$",
+    "选择工作树（$1）"
+  ],
+  [
+    "^Worked for (.+?)$",
+    "处理用时 $1"
+  ],
+  [
+    "^Failed to delete \"(.+?)\"$",
+    "未能删除“$1”"
+  ],
+  [
+    "^Welcome back, (.+?)\\. Where should we pick up\\?$",
+    "$1，欢迎回来。您想从哪里继续？"
+  ],
+  [
+    "^([0-9,]+) project invitations$",
+    "$1 个项目邀请"
+  ],
+  [
+    "^Conversation: (.+?)$",
+    "所属对话：$1"
+  ],
+  [
+    "^Conflicts with \"(.+?)\" \\((.+?)\\)$",
+    "与“$1”冲突（$2）"
+  ],
+  [
+    "^Show submitted \\(([0-9,]+)\\)$",
+    "显示已提交内容（$1 项）"
+  ],
+  [
+    "^Messaging subagents isn't supported in (.+?) conversations yet\\.$",
+    "暂不支持在 $1 对话中向子智能体发送消息。"
+  ],
+  [
+    "^Switch to (.+?)$",
+    "切换到 $1"
+  ],
+  [
+    "^SSH config: (.+?)$",
+    "SSH 配置：$1"
+  ],
+  [
+    "^Open video preview ([0-9,]+) of ([0-9,]+), ([0-9,]+) more$",
+    "打开第 $1 个视频预览（共 $2 个），还有 $3 个"
+  ],
+  [
+    "^Failed to send interaction: (.+?)$",
+    "发送交互失败：$1"
+  ],
+  [
+    "^([0-9,]+) lines added$",
+    "新增 $1 行"
+  ],
+  [
+    "^(1) active conversation$",
+    "$1 个活跃对话"
+  ],
+  [
+    "^Show in Sidebar \\(([0-9,]+)/([0-9,]+)\\)$",
+    "在边栏中显示（$1/$2）"
+  ],
+  [
+    "^Could not open folder: (.+?)$",
+    "无法打开文件夹：$1"
+  ],
+  [
+    "^Moved (.+?) up$",
+    "已将“$1”上移"
+  ],
+  [
+    "^Couldn't load saved credentials: (.+?)$",
+    "无法加载已保存的凭据：$1"
+  ],
+  [
+    "^Open Voice transcript, (.+?)$",
+    "打开语音对话记录，$1"
+  ],
+  [
+    "^Marked (1) conversation as read$",
+    "已将 $1 个对话标记为已读"
+  ],
+  [
+    "^Used for: (.+?)$",
+    "用于：$1"
+  ],
+  [
+    "^Open URL in system browser: (.+?)$",
+    "在系统浏览器中打开 URL：$1"
+  ],
+  [
+    "^From workflow: (.+?) \\((.+?)\\)$",
+    "来自工作流：$1 ($2)"
+  ],
+  [
+    "^Trusted through (.+?)$",
+    "通过 $1 获得信任"
+  ],
+  [
+    "^Live preview unavailable · (.+?)$",
+    "实时预览不可用 · $1"
+  ],
+  [
+    "^([0-9,]+) new team agents$",
+    "$1 个新团队智能体"
+  ],
+  [
+    "^How do you want to use the (.+?) Agent\\?$",
+    "您想如何使用 $1 智能体？"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by an Environment Variable \\(\"(.+?)\"\\) in this scope\\. Choose a different name or delete the existing credential\\.$",
+    "环境变量“$1”已被此范围内的环境变量（“$2”）使用。请选择其他名称，或删除现有凭据。"
+  ],
+  [
+    "^Open (.+?) link\\?$",
+    "要打开 $1 链接吗？"
+  ],
+  [
+    "^Clicked element \"(.+?)\"$",
+    "已点击元素“$1”"
+  ],
+  [
+    "^Failed to load trajectory: (.+?)$",
+    "未能加载轨迹：$1"
+  ],
+  [
+    "^Accept invitation to (.+?)$",
+    "接受加入“$1”的邀请"
+  ],
+  [
+    "^Always allow (.+?)$",
+    "始终允许 $1"
+  ],
+  [
+    "^Couldn't delete cookies for (.+?)\\. Try again\\.$",
+    "无法删除 $1 的 Cookie。请重试。"
+  ],
+  [
+    "^Organization: (.+?)$",
+    "组织：$1"
+  ],
+  [
+    "^Environment variable name can only use letters, numbers, and underscores, and cannot start with a number or (.+?)\\.$",
+    "环境变量名称只能包含字母、数字和下划线，且不能以数字或 $1 开头。"
+  ],
+  [
+    "^([0-9,]+) plugins\\. All plugins in this bundle are blocked by organization policy\\.$",
+    "$1 个插件。此组合包中的所有插件均已被组织政策阻止。"
+  ],
+  [
+    "^(1) plugin\\. All plugins in this bundle are blocked by organization policy\\.$",
+    "$1 个插件。此组合包中的所有插件均已被组织政策阻止。"
+  ],
+  [
+    "^Connected ([0-9,]+) mins ago$",
+    "$1 分钟前连接"
+  ],
+  [
+    "^Connected (1) min ago$",
+    "$1 分钟前连接"
+  ],
+  [
+    "^Command: (.+?)$",
+    "命令：$1"
+  ],
+  [
+    "^Rewind to before (.+?)$",
+    "回溯到“$1”之前"
+  ],
+  [
+    "^Upload all local \\(([0-9,]+)\\)$",
+    "上传所有本地 skill（$1 个）"
+  ],
+  [
+    "^Hold (.+?) to add to Agent$",
+    "按住 $1 键添加到智能体"
+  ],
+  [
+    "^Exceeded the rules token budget\\. Full rule content \\(([0-9,]+) tokens\\) was replaced with a lightweight file-path pointer in context\\.$",
+    "已超出规则 token 预算。完整规则内容（$1 个 token）已在上下文中替换为轻量的文件路径指针。"
+  ],
+  [
+    "^Server \"(.+?)\" not found in config$",
+    "在配置中未找到服务器“$1”"
+  ],
+  [
+    "^Remaining plugins in this bundle are blocked by organization policy: (.+?)$",
+    "此组合包中的其余插件均已被组织政策阻止：$1"
+  ],
+  [
+    "^Folder is larger than ([0-9,]+)MB$",
+    "文件夹大小超过 $1 MB"
+  ],
+  [
+    "^Stopping ([0-9,]+) tasks$",
+    "正在停止 $1 项任务"
+  ],
+  [
+    "^Stopping (1) task$",
+    "正在停止 $1 项任务"
+  ],
+  [
+    "^Dismiss: (.+?)$",
+    "关闭：$1"
+  ],
+  [
+    "^Agents created by (.+?) run in a dedicated workspace with its own permissions, which you can change anytime in the workspace settings page\\.$",
+    "由 $1 创建的智能体会在具有独立权限的专用工作区中运行，您随时可以在工作区设置页面中更改权限。"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by another credential in this scope\\. Choose a different name or replace the existing credential\\.$",
+    "环境变量“$1”已被此范围内的其他凭据使用。请选择其他名称，或替换现有凭据。"
+  ],
+  [
+    "^GitHub token validation failed \\(status (.+?)\\)\\.$",
+    "GitHub 令牌验证失败（状态码：$1）。"
+  ],
+  [
+    "^MCP error: (.+?)$",
+    "MCP 错误：$1"
+  ],
+  [
+    "^Retry uploading (.+?)$",
+    "重试上传 $1"
+  ],
+  [
+    "^Update Antigravity on (.+?) to continue here\\.$",
+    "请更新 $1 上的 Antigravity，以便在此处继续。"
+  ],
+  [
+    "^Final result screenshot of (.+?) — (.+?)$",
+    "$1 的最终结果屏幕截图 - $2"
+  ],
+  [
+    "^MCP server \"(.+?)\" does not have any installation commands\\.$",
+    "MCP 服务器“$1”没有任何安装命令。"
+  ],
+  [
+    "^Expand threads for (.+?)$",
+    "展开“$1”的线程"
+  ],
+  [
+    "^Reads (.+?), read-only$",
+    "读取 $1（只读）"
+  ],
+  [
+    "^Finish signing in to (.+?) in your browser\\.$",
+    "请在浏览器中完成 $1 的登录。"
+  ],
+  [
+    "^No (.+?) projects$",
+    "暂无 $1 项目"
+  ],
+  [
+    "^Generation Steps \\(([0-9,]+)\\)$",
+    "生成步骤（$1 步）"
+  ],
+  [
+    "^Server domain is not allowed for this plugin\\. Allowed domains: (.+?)\\.$",
+    "此插件不允许使用该服务器域名。允许的域名：$1。"
+  ],
+  [
+    "^Copy (.+?) command$",
+    "复制 $1 命令"
+  ],
+  [
+    "^Error submitting auth code: (.+?)$",
+    "提交授权码时出错：$1"
+  ],
+  [
+    "^Checkpoint #([0-9,]+) \\(Intent Only\\)$",
+    "检查点 #$1（仅意图）"
+  ],
+  [
+    "^Review setup for (.+?)$",
+    "检查“$1”的设置"
+  ],
+  [
+    "^No (.+?) workspaces$",
+    "暂无 $1 工作区"
+  ],
+  [
+    "^Hey (.+?), what should we build today\\?$",
+    "$1，您好！今天想构建什么？"
+  ],
+  [
+    "^Updated with (.+?)$",
+    "已随 $1 一同更新"
+  ],
+  [
+    "^GitHub: (.+?)$",
+    "GitHub：$1"
+  ],
+  [
+    "^Failed to update \"(.+?)\"$",
+    "未能更新“$1”"
+  ],
+  [
+    "^Open Live transcript, (.+?)\\. (.+?)$",
+    "打开 Live 对话记录，$1。$2"
+  ],
+  [
+    "^Playback speed (.+?)x$",
+    "播放速度：$1 倍"
+  ],
+  [
+    "^Enter a valid public https:// URL for (.+?) with only a hostname \\(no path, port, query, or IP address\\)\\.$",
+    "请为 $1 输入仅包含主机名的有效公开 https:// URL（不含路径、端口、查询参数或 IP 地址）。"
+  ],
+  [
+    "^Hid (.+?) from sidebar$",
+    "已从边栏隐藏“$1”"
+  ],
+  [
+    "^Failed to add server: (.+?)$",
+    "未能添加服务器：$1"
+  ],
+  [
+    "^Required to continue: (.+?)$",
+    "继续所需：$1"
+  ],
+  [
+    "^Review ([0-9,]+) comments$",
+    "检查 $1 条评论"
+  ],
+  [
+    "^Review (1) comment$",
+    "检查 $1 条评论"
+  ],
+  [
+    "^Are you sure you want to delete (.+?)\\?$",
+    "确定要删除“$1”吗？"
+  ],
+  [
+    "^More options for (.+?)$",
+    "“$1”的更多选项"
+  ],
+  [
+    "^([0-9,]+) plugins\\. Remaining plugins are blocked by organization policy\\.$",
+    "$1 个插件。其余插件已被组织政策阻止。"
+  ],
+  [
+    "^(1) plugin\\. Remaining plugins are blocked by organization policy\\.$",
+    "$1 个插件。其余插件已被组织政策阻止。"
+  ],
+  [
+    "^Send in (.+?)$",
+    "在 $1 中发送"
+  ],
+  [
+    "^Exited with code (.+?)\\.$",
+    "已退出，退出代码为 $1。"
+  ],
+  [
+    "^Setup required to finish updating (.+?)$",
+    "需要设置才能完成“$1”的更新"
+  ],
+  [
+    "^Your plan's baseline quota will refresh on (.+?)\\.$",
+    "您方案的基础配额将于 $1 刷新。"
+  ],
+  [
+    "^Select all in (.+?)$",
+    "全选“$1”中的所有项"
+  ],
+  [
+    "^Attackers might be trying to steal your information from (.+?) \\(for example, passwords, messages, or credit cards\\)\\.$",
+    "攻击者可能会尝试从 $1 盗取您的信息（例如密码、消息或信用卡）。"
+  ],
+  [
+    "^This project was created for the (.+?) automation\\.$",
+    "此项目是为自动化任务“$1”创建的。"
+  ],
+  [
+    "^([0-9,]+) updates available$",
+    "有 $1 项可用更新"
+  ],
+  [
+    "^Couldn't remove (.+?) from Recent$",
+    "无法将 $1 从最近使用中移除"
+  ],
+  [
+    "^(.+?), review agent invitations$",
+    "$1，查看智能体邀请"
+  ],
+  [
+    "^Blocked or slow to embed\\. Open it in (.+?) instead\\.$",
+    "嵌入受阻或加载缓慢。请改为在 $1 中打开。"
+  ],
+  [
+    "^Preparing tool calls \\(([0-9,]+)\\)$",
+    "正在准备工具调用（$1）"
+  ],
+  [
+    "^Added ([0-9,]+) team agents to sidebar$",
+    "已将 $1 个团队智能体添加到边栏"
+  ],
+  [
+    "^(.+?) blocked by organization policy$",
+    "“$1”已被组织政策阻止"
+  ],
+  [
+    "^Thinking effort for (.+?)$",
+    "$1 的思考力度"
+  ],
+  [
+    "^You don't have access to this (.+?) link, so its title couldn't be added\\.$",
+    "您无权访问此 $1 链接，因此无法添加其标题。"
+  ],
+  [
+    "^Text file size exceeds ([0-9,]+)MB limit$",
+    "文本文件大小超过 $1 MB 上限"
+  ],
+  [
+    "^Answered: “(.+?)”$",
+    "已回答：“$1”"
+  ],
+  [
+    "^Couldn't switch accounts: (.+?)$",
+    "无法切换账号：$1"
+  ],
+  [
+    "^(.+?) can't be controlled by Computer Use\\. Set up Browser Use in Browser Settings to handle web pages\\.$",
+    "计算机使用无法控制 $1。请在“浏览器设置”中设置浏览器使用，以处理网页。"
+  ],
+  [
+    "^Worktree from (.+?)$",
+    "基于 $1 创建工作树"
+  ],
+  [
+    "^Please fill in all required fields: (.+?)$",
+    "请填写所有必填字段：$1"
+  ],
+  [
+    "^(.+?) is minimized$",
+    "“$1”已最小化"
+  ],
+  [
+    "^([0-9,]+) text resources$",
+    "$1 个文本资源"
+  ],
+  [
+    "^(1) text resource$",
+    "$1 个文本资源"
+  ],
+  [
+    "^Your quota for (.+?) resets on (.+?)\\.$",
+    "您使用 $1 的配额将于 $2 重置。"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by another credential in this scope\\. Choose a different key or replace the existing credential\\.$",
+    "环境变量“$1”已被此范围内的其他凭据使用。请选择其他键，或替换现有凭据。"
+  ],
+  [
+    "^Google Chat: (.+?)$",
+    "Google Chat：$1"
+  ],
+  [
+    "^(.+?) in (.+?), always on\\.$",
+    "$1（在 $2 中），始终开启。"
+  ],
+  [
+    "^Task completed in (.+?)$",
+    "已在 $1 中完成任务"
+  ],
+  [
+    "^Choose model for (.+?)$",
+    "为“$1”选择模型"
+  ],
+  [
+    "^Required to save: (.+?)$",
+    "保存所需：$1"
+  ],
+  [
+    "^You need more AI Credits to send messages\\. To continue using (.+?) now, purchase more AI Credits\\.$",
+    "您需要更多 AI 点数才能发送消息。如要立即继续使用 $1，请购买更多 AI 点数。"
+  ],
+  [
+    "^Move (.+?) earlier$",
+    "将 $1 向前移动"
+  ],
+  [
+    "^Removed with update in (.+?)$",
+    "已在更新 $1 时移除"
+  ],
+  [
+    "^Input: (.+?) / 1M tokens$",
+    "输入：$1 / 1M token"
+  ],
+  [
+    "^Error restarting (.+?): (.+?)$",
+    "重启 $1 时出错：$2"
+  ],
+  [
+    "^View image attachment ([0-9,]+)$",
+    "查看图片附件 $1"
+  ],
+  [
+    "^Could not attach image: (.+?)$",
+    "无法附加图片：$1"
+  ],
+  [
+    "^([0-9,]+) rule items from selected apps$",
+    "来自所选应用的 $1 项规则"
+  ],
+  [
+    "^(1) rule item from selected apps$",
+    "来自所选应用的 $1 项规则"
+  ],
+  [
+    "^There was an error determining the code changes that this undo action will make: (.+?)$",
+    "确定此撤销操作将产生的代码更改时出错：$1"
+  ],
+  [
+    "^Permanently delete your (.+?) conversations, projects, scheduled tasks, connected plugins and settings\\. Data in the desktop app and your Google account are not affected\\.$",
+    "永久删除您的 $1 对话、项目、定时任务、已连接的插件和设置。桌面应用和您的 Google 账号中的数据不受影响。"
+  ],
+  [
+    "^Send feedback as (.+?)$",
+    "以 $1 身份发送反馈"
+  ],
+  [
+    "^Maximum ([0-9,]+) attachments reached$",
+    "已达到 $1 个附件的上限"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by \"(.+?)\" in this scope\\. Choose a different name or replace the existing credential\\.$",
+    "环境变量“$1”已被此范围内的“$2”使用。请选择其他名称，或替换现有凭据。"
+  ],
+  [
+    "^Confirm action in (.+?)$",
+    "确认 $1 中的操作"
+  ],
+  [
+    "^Minimum value is ([0-9,]+)$",
+    "最小值为 $1"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by a Network Secret \\(\"(.+?)\"\\) in this scope\\. Choose a different key or delete the existing credential\\.$",
+    "环境变量“$1”已被此范围内的网络密钥（“$2”）使用。请选择其他键，或删除现有凭据。"
+  ],
+  [
+    "^Connect an account for (.+?) so the agent can run automations while you're offline\\.$",
+    "请为 $1 连接账号，以便智能体在您离线时运行自动化任务。"
+  ],
+  [
+    "^Move (.+?) later$",
+    "将 $1 向后移动"
+  ],
+  [
+    "^Hook will only trigger if the tool name matches (.+?) or (.+?)\\.$",
+    "仅当工具名称与 $1 或 $2 匹配时才会触发 Hook。"
+  ],
+  [
+    "^Expand final result screenshot of (.+?)$",
+    "展开 $1 的最终结果屏幕截图"
+  ],
+  [
+    "^Get Anything Done with (.+?)$",
+    "借助 $1 轻松完成一切"
+  ],
+  [
+    "^Open Settings for (.+?)$",
+    "打开“$1”设置"
+  ],
+  [
+    "^You need at least ([0-9,]+) AI Credits to send messages\\. To continue using this model now, purchase more AI Credits\\.$",
+    "您至少需要 $1 个 AI 点数才能发送消息。如要立即继续使用此模型，请购买更多 AI 点数。"
+  ],
+  [
+    "^Not referenced by any feature \\(([0-9,]+)\\)$",
+    "未被任何功能引用（$1）"
+  ],
+  [
+    "^Clearing cookies and site data for (.+?) may sign you out of this site\\.$",
+    "清除 $1 的 Cookie 和网站数据可能会使您登出此网站。"
+  ],
+  [
+    "^Found (.+?) on this computer\\.$",
+    "在此计算机上检测到 $1。"
+  ],
+  [
+    "^Checkpoint \\(Steps (.+?)–(.+?)\\) \\(Intent Only\\)$",
+    "检查点（步骤 $1-$2）（仅意图）"
+  ],
+  [
+    "^Are you sure you want to delete the workspace (.+?)\\?$",
+    "确定要删除工作区 $1 吗？"
+  ],
+  [
+    "^File exceeds the ([0-9,]+)MB display limit \\((.+?)MB\\), so it can't be opened or downloaded here\\.$",
+    "文件超过了 $1 MB 的显示上限（$2 MB），因此无法在此处打开或下载。"
+  ],
+  [
+    "^Update all ([0-9,]+) plugins$",
+    "更新全部 $1 个插件"
+  ],
+  [
+    "^Clicking element \"(.+?)\"$",
+    "正在点击元素“$1”"
+  ],
+  [
+    "^You are now on (.+?)$",
+    "您的方案现为 $1"
+  ],
+  [
+    "^Never allow (.+?)$",
+    "永不允许 $1"
+  ],
+  [
+    "^Turn: (.+?)/(.+?) (.+?)$",
+    "本轮：$1/$2 $3"
+  ],
+  [
+    "^Many external websites \\(such as Google Search, GitHub, or Wikipedia\\) restrict iframe embedding via (.+?) or (.+?)\\. If a page fails to load, use the (.+?) icon in the URL bar\\.$",
+    "许多外部网站（例如 Google 搜索、GitHub 或维基百科）会通过 $1 或 $2 限制 iframe 嵌入。如果网页加载失败，请使用 URL 栏中的$3图标。"
+  ],
+  [
+    "^Make default: (.+?)$",
+    "设为默认：$1"
+  ],
+  [
+    "^Unable to read \"(.+?)\"$",
+    "无法读取“$1”"
+  ],
+  [
+    "^You have (.+?) — use it now to restore 100%\\.$",
+    "您有 $1，立即使用即可恢复至 100%。"
+  ],
+  [
+    "^You can attach up to ([0-9,]+) files per message\\.$",
+    "每条消息最多可附加 $1 个文件。"
+  ],
+  [
+    "^Maximum value is ([0-9,]+)$",
+    "最大值为 $1"
+  ],
+  [
+    "^Could not load (.+?): (.+?)$",
+    "无法加载“$1”：$2"
+  ],
+  [
+    "^this site normally uses encryption to protect your information\\. When the browser tried to connect to this site this time, the website sent back unusual and incorrect credentials\\. (.+?)$",
+    "此网站通常会使用加密技术来保护您的信息。浏览器此次尝试连接到此网站时，该网站发回了异常的错误凭据。$1"
+  ],
+  [
+    "^New version (.+?)$",
+    "新版本 $1"
+  ],
+  [
+    "^Chrome blocked cookie access while running\\. Open (.+?) in Chrome, turn on remote debugging, then try again\\.$",
+    "Chrome 在运行期间阻止了 Cookie 访问。请在 Chrome 中打开 $1，启用远程调试，然后重试。"
+  ],
+  [
+    "^Hidden ([0-9,]+) team agents from sidebar$",
+    "已从边栏隐藏 $1 个团队智能体"
+  ],
+  [
+    "^([0-9,]+) recent local sessions from the last 30 days$",
+    "过去 30 天内的 $1 个近期本地会话"
+  ],
+  [
+    "^(1) recent local session from the last 30 days$",
+    "过去 30 天内的 $1 个近期本地会话"
+  ],
+  [
+    "^Minimum length is ([0-9,]+)$",
+    "最小长度为 $1"
+  ],
+  [
+    "^Could not load the app view: (.+?)$",
+    "无法加载应用视图：$1"
+  ],
+  [
+    "^Installed in (.+?)$",
+    "已安装在 $1"
+  ],
+  [
+    "^([0-9,]+) auto-updated plugins need setup$",
+    "$1 个自动更新的插件需要设置"
+  ],
+  [
+    "^Payload: (.+?)$",
+    "载荷：$1"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is reserved by the system and cannot be used\\. Choose a different key\\.$",
+    "环境变量“$1”已被系统保留，无法使用。请选择其他键。"
+  ],
+  [
+    "^\"(.+?)\" must be a valid UTF-8 text file$",
+    "“$1”必须是有效的 UTF-8 文本文件"
+  ],
+  [
+    "^Checkpoint \\(Steps (.+?)–(.+?)\\)$",
+    "检查点（步骤 $1-$2）"
+  ],
+  [
+    "^Searched (.+?) for \"(.+?)\"$",
+    "已在 $1 上搜索“$2”"
+  ],
+  [
+    "^Working Directory: (.+?)$",
+    "工作目录：$1"
+  ],
+  [
+    "^Learn more about (.+?)$",
+    "详细了解“$1”"
+  ],
+  [
+    "^Failed to save settings: (.+?)$",
+    "未能保存设置：$1"
+  ],
+  [
+    "^Step at index ([0-9,]+) not found$",
+    "未找到索引为 $1 的步骤"
+  ],
+  [
+    "^Running for (.+?)$",
+    "已运行 $1"
+  ],
+  [
+    "^Click again in (.+?)\\.$",
+    "在 $1 中再次点击。"
+  ],
+  [
+    "^(.+?) is read-only\\.$",
+    "$1 处于只读状态。"
+  ],
+  [
+    "^View (.+?) full screen$",
+    "全屏查看$1"
+  ],
+  [
+    "^Open video preview ([0-9,]+) of ([0-9,]+), (.+?), ([0-9,]+) more$",
+    "打开第 $1 个视频预览（共 $2 个），“$3”，还有 $4 个"
+  ],
+  [
+    "^Updated in (.+?)$",
+    "已在 $1 中更新"
+  ],
+  [
+    "^Upload error: (.+?)$",
+    "上传错误：$1"
+  ],
+  [
+    "^Open video preview ([0-9,]+) of ([0-9,]+)$",
+    "打开第 $1 个视频预览（共 $2 个）"
+  ],
+  [
+    "^Unsupported image content type: (.+?)$",
+    "不支持的图片内容类型：$1"
+  ],
+  [
+    "^Zip file size exceeds ([0-9,]+)MB limit$",
+    "Zip 文件大小超过 $1 MB 上限"
+  ],
+  [
+    "^Showing all ([0-9,]+) instances$",
+    "已显示全部 $1 个实例"
+  ],
+  [
+    "^(.+?)px horizontally$",
+    "水平 $1px"
+  ],
+  [
+    "^Header ([0-9,]+) name$",
+    "标头 $1 名称"
+  ],
+  [
+    "^Failed to remove (.+?): (.+?)$",
+    "未能移除“$1”：$2"
+  ],
+  [
+    "^MCP server \"(.+?)\" does not have a supported configuration\\.$",
+    "MCP 服务器“$1”没有受支持的配置。"
+  ],
+  [
+    "^Working directory: (.+?)$",
+    "工作目录：$1"
+  ],
+  [
+    "^⚠️ Failed to render LaTeX: (.+?)$",
+    "⚠️ 未能渲染 LaTeX：$1"
+  ],
+  [
+    "^Upload (.+?) to Remote$",
+    "将 $1 上传到 Remote"
+  ],
+  [
+    "^Failed to save \"(.+?)\"$",
+    "未能保存“$1”"
+  ],
+  [
+    "^Tools: (.+?)$",
+    "工具：$1"
+  ],
+  [
+    "^Couldn't disconnect (.+?): (.+?)$",
+    "无法断开与“$1”的连接：$2"
+  ],
+  [
+    "^(.+?) is offline\\.$",
+    "$1 已离线。"
+  ],
+  [
+    "^Open (.+?) to review and allow this action\\.$",
+    "打开 $1 以审阅并允许此操作。"
+  ],
+  [
+    "^All ([0-9,]+) will be revoked\\. The plugin will ask before doing this again\\.$",
+    "系统将撤销全部 $1 项权限。插件再次执行此操作前会先询问您。"
+  ],
+  [
+    "^Hold (.+?) to upload$",
+    "按住 $1 即可上传"
+  ],
+  [
+    "^Retry updating (.+?)$",
+    "重试更新“$1”"
+  ],
+  [
+    "^Inspect live bindings or record custom key chords filtered to (.+?) commands\\.$",
+    "查看已筛选为 $1 命令的实时按键绑定，或录制自定义组合键。"
+  ],
+  [
+    "^Loading older messages…, showing ([0-9,]+) of ([0-9,]+)$",
+    "正在加载较早的消息…已显示 $1 条，共 $2 条"
+  ],
+  [
+    "^PDF file size exceeds ([0-9,]+)MB limit$",
+    "PDF 文件大小超过 $1 MB 上限"
+  ],
+  [
+    "^Project (.+?) already exists for this folder\\. Would you like to continue using it or make a new one\\?$",
+    "此文件夹已存在项目“$1”。您想继续使用该项目，还是新建一个？"
+  ],
+  [
+    "^Couldn't load apps: (.+?)$",
+    "无法加载应用：$1"
+  ],
+  [
+    "^Your (.+?) setting$",
+    "您的“$1”设置"
+  ],
+  [
+    "^([0-9,]+) plugins blocked by organization policy are skipped\\.$",
+    "系统将跳过 $1 个已被组织政策阻止的插件。"
+  ],
+  [
+    "^(1) plugin blocked by organization policy is skipped\\.$",
+    "系统将跳过 $1 个已被组织政策阻止的插件。"
+  ],
+  [
+    "^Input must match (.+?)$",
+    "输入内容必须匹配 $1"
+  ],
+  [
+    "^Couldn't load (.+?) link title$",
+    "无法加载 $1 链接标题"
+  ],
+  [
+    "^Add (.+?) resources$",
+    "添加 $1 资源"
+  ],
+  [
+    "^Section header: (.+?)$",
+    "章节标题：$1"
+  ],
+  [
+    "^Closed ([0-9,]+) terminals$",
+    "已关闭 $1 个终端"
+  ],
+  [
+    "^Closed (1) terminal$",
+    "已关闭 $1 个终端"
+  ],
+  [
+    "^Conflicts with your configured Ask permission: (.+?)$",
+    "与您配置的“询问”权限冲突：$1"
+  ],
+  [
+    "^Runs (.+?) with (.+?) on this computer\\.$",
+    "$1 在此计算机上使用 $2 运行。"
+  ],
+  [
+    "^Showing (.+?) of ([0-9,]+) instances$",
+    "已显示 $1 个实例，共 $2 个"
+  ],
+  [
+    "^Automation error: (.+?)$",
+    "自动化错误：$1"
+  ],
+  [
+    "^Started from “(.+?)”$",
+    "从“$1”发起"
+  ],
+  [
+    "^From workflow \\((.+?)\\)$",
+    "来自工作流 ($1)"
+  ],
+  [
+    "^Failed to resolve folder: (.+?) \\((.+?)\\)$",
+    "未能解析文件夹：$1（$2）"
+  ],
+  [
+    "^File name \"(.+?)\" cannot contain path separators$",
+    "文件名“$1”不能包含路径分隔符"
+  ],
+  [
+    "^Change (.+?) model, currently (.+?)$",
+    "更改“$1”的模型，当前：$2"
+  ],
+  [
+    "^([0-9,]+) plugin updates available$",
+    "有 $1 项插件更新可用"
+  ],
+  [
+    "^You have ([0-9,]+) conversations in progress\\. Updating will cancel them and you'll need to manually restart them\\.$",
+    "您有 $1 个对话正在进行中。更新会取消这些对话，您需要手动重新启动。"
+  ],
+  [
+    "^Final result screenshot of (.+?)$",
+    "$1 的最终结果屏幕截图"
+  ],
+  [
+    "^Open Settings again for (.+?)$",
+    "再次打开“$1”设置"
+  ],
+  [
+    "^Successfully imported project: (.+?) from AI Studio$",
+    "已成功从 AI Studio 导入项目：$1"
+  ],
+  [
+    "^Failed to save (.+?): (.+?)$",
+    "未能保存 $1：$2"
+  ],
+  [
+    "^Agents created by (.+?) run in a dedicated project with its own permissions, which you can change anytime in the project settings page\\.$",
+    "由 $1 创建的智能体会在具有独立权限的专用项目中运行，您随时可以在项目设置页面中更改权限。"
+  ],
+  [
+    "^An MCP server with this URL is already configured: (.+?)\\.$",
+    "已配置使用此 URL 的 MCP 服务器：$1。"
+  ],
+  [
+    "^Open video ([0-9,]+) of ([0-9,]+), (.+?), ([0-9,]+) more$",
+    "打开第 $1 个视频，共 $2 个，“$3”，还有 $4 个"
+  ],
+  [
+    "^Assistant: (.+?)$",
+    "助手：$1"
+  ],
+  [
+    "^This will permanently delete (.+?) within it\\.$",
+    "这将永久删除其中的 $1。"
+  ],
+  [
+    "^MCP server \"(.+?)\" does not have a remote configuration\\.$",
+    "MCP 服务器“$1”没有远程配置。"
+  ],
+  [
+    "^Workflow permission \\((.+?)\\):$",
+    "工作流权限（$1）："
+  ],
+  [
+    "^Open video ([0-9,]+) of ([0-9,]+)$",
+    "打开第 $1 个视频，共 $2 个"
+  ],
+  [
+    "^No server is listening on port ([0-9,]+) inside the (.+?) workspace\\. Start it, or ask the agent to, then retry\\.$",
+    "$2 工作区内没有服务器在端口 $1 上监听。请启动该服务器，或让智能体启动，然后重试。"
+  ],
+  [
+    "^Stream and control (.+?) directly in the side pane\\.$",
+    "直接在侧边栏中流式传输并控制 $1。"
+  ],
+  [
+    "^Checkpoint #([0-9,]+) \\(Steps (.+?)–(.+?)\\) \\(Intent Only\\)$",
+    "检查点 #$1（步骤 $2-$3）（仅意图）"
+  ],
+  [
+    "^Plugins are packaged collections of skills and MCPs to help the Agent in (.+?) work with Google developer products\\. You can always change your choices in Settings\\.$",
+    "插件是包含技能和 MCP 的打包集合，可帮助 $1 中的智能体配合 Google 开发者产品进行工作。您随时可以在设置中更改您的选择。"
+  ],
+  [
+    "^Key can only use letters, numbers, and underscores, and cannot start with a number or (.+?)\\.$",
+    "键只能包含字母、数字和下划线，且不能以数字或 $1 开头。"
+  ],
+  [
+    "^No automations match “(.+?)”\\.$",
+    "未找到与“$1”匹配的自动化任务。"
+  ],
+  [
+    "^Site data cleared for (.+?)\\.$",
+    "已清除 $1 的网站数据。"
+  ],
+  [
+    "^Suggested plugin: (.+?)$",
+    "推荐插件：$1"
+  ],
+  [
+    "^Pressed (.+?) in Browser$",
+    "已在浏览器中按下 $1"
+  ],
+  [
+    "^Remove from history \\((.+?)\\)$",
+    "从历史记录中移除 ($1)"
+  ],
+  [
+    "^([0-9,]+) on for this conversation$",
+    "此对话已开启 $1 个"
+  ],
+  [
+    "^example:\n(.+?)$",
+    "示例：\n$1"
+  ],
+  [
+    "^No handlers configured for (.+?)\\.$",
+    "尚未为“$1”配置处理程序。"
+  ],
+  [
+    "^([0-9,]+) plugins auto-updated$",
+    "$1 个插件已自动更新"
+  ],
+  [
+    "^([0-9,]+) agent invitations$",
+    "$1 个智能体邀请"
+  ],
+  [
+    "^Runs (.+?) on this computer\\.$",
+    "$1 在此计算机上运行。"
+  ],
+  [
+    "^Searching older messages…, showing ([0-9,]+) of ([0-9,]+)$",
+    "正在搜索较早的消息…已显示 $1 条，共 $2 条"
+  ],
+  [
+    "^Open Live transcript, (.+?)$",
+    "打开 Live 对话记录，$1"
+  ],
+  [
+    "^Model: (.+?)$",
+    "模型：$1"
+  ],
+  [
+    "^([0-9,]+) files changed$",
+    "已更改 $1 个文件"
+  ],
+  [
+    "^(1) file changed$",
+    "已更改 $1 个文件"
+  ],
+  [
+    "^(.+?) is offline$",
+    "$1 已离线"
+  ],
+  [
+    "^Added with update in (.+?)$",
+    "已在更新 $1 时添加"
+  ],
+  [
+    "^Cache: (.+?) / 1M tokens$",
+    "缓存：$1 / 1M token"
+  ],
+  [
+    "^Turn: (.+?)/(.+?)$",
+    "本轮：$1/$2"
+  ],
+  [
+    "^Keyboard input for (.+?)$",
+    "“$1”的键盘输入"
+  ],
+  [
+    "^Sent response: (.+?)$",
+    "已发送回复：$1"
+  ],
+  [
+    "^Failed to create (.+?) project$",
+    "未能创建 $1 项目"
+  ],
+  [
+    "^Good to see you, (.+?)\\. What's next\\?$",
+    "$1，很高兴见到您。接下来做什么？"
+  ],
+  [
+    "^Open Voice transcript, (.+?)\\. (.+?)$",
+    "打开语音对话记录，$1。$2"
+  ],
+  [
+    "^Runs a command in (.+?), always on\\.$",
+    "在 $1 中运行命令，始终开启。"
+  ],
+  [
+    "^Relaunch (.+?) for (.+?)$",
+    "为“$2”权限重新启动 $1"
+  ],
+  [
+    "^There are currently no Build with (.+?) plugins available\\.$",
+    "当前没有可用的 Build with $1 插件。"
+  ],
+  [
+    "^Use banked reset \\(([0-9,]+) left\\)$",
+    "使用储备重置（剩余 $1 次）"
+  ],
+  [
+    "^No bundle found for (.+?)\\.$",
+    "未找到 $1 对应的组合包。"
+  ],
+  [
+    "^Started during “(.+?)”$",
+    "在“$1”期间发起"
+  ],
+  [
+    "^([0-9,]+) chats were already imported and were skipped\\.$",
+    "$1 个对话此前已导入，已跳过。"
+  ],
+  [
+    "^(1) chat was already imported and was skipped\\.$",
+    "$1 个对话此前已导入，已跳过。"
+  ],
+  [
+    "^Unable to load PDF: (.+?)$",
+    "无法加载 PDF：$1"
+  ],
+  [
+    "^No installation command found for MCP server \"(.+?)\"\\.$",
+    "未找到 MCP 服务器“$1”的安装命令。"
+  ],
+  [
+    "^Invalid embed: (.+?) \\((.+?)\\)$",
+    "无效的嵌入内容：$1（$2）"
+  ],
+  [
+    "^File size exceeds ([0-9,]+)MB limit$",
+    "文件大小超过 $1 MB 上限"
+  ],
+  [
+    "^Captured DOM tree for (.+?)\\.$",
+    "已捕获 $1 的 DOM 树。"
+  ],
+  [
+    "^Agent can (.+?) for (.+?)$",
+    "智能体可对 $2 执行 $1"
+  ],
+  [
+    "^Your quota for (.+?) has been reached\\.$",
+    "您使用 $1 的配额已用完。"
+  ],
+  [
+    "^Searching web for \"(.+?)\"$",
+    "正在网上搜索“$1”"
+  ],
+  [
+    "^([0-9,]+) lines above hidden$",
+    "已隐藏上方 $1 行"
+  ],
+  [
+    "^(1) line above hidden$",
+    "已隐藏上方 $1 行"
+  ],
+  [
+    "^Searching images for \"(.+?)\"$",
+    "正在搜索“$1”的图片"
+  ],
+  [
+    "^Check if there is a typo in (.+?), or open the page in your external browser\\.$",
+    "请检查 $1 中是否有拼写错误，或在外部浏览器中打开此页面。"
+  ],
+  [
+    "^Proceed to (.+?) \\(unsafe\\)$",
+    "继续前往 $1（不安全）"
+  ],
+  [
+    "^Couldn't start the coordinator: (.+?)$",
+    "无法启动协调器：$1"
+  ],
+  [
+    "^([0-9,]+) skills, MCP servers, and tools from selected apps$",
+    "来自所选应用的 $1 个 skill、MCP 服务器和工具"
+  ],
+  [
+    "^(1) skill, MCP server, or tool from selected apps$",
+    "来自所选应用的 $1 个 skill、MCP 服务器或工具"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by \"(.+?)\" in this scope\\. Choose a different key or replace the existing credential\\.$",
+    "环境变量“$1”已被此范围内的“$2”使用。请选择其他键，或替换现有凭据。"
+  ],
+  [
+    "^Hook will only trigger if the tool name starts with (.+?)\\.$",
+    "仅当工具名称以 $1 开头时才会触发 Hook。"
+  ],
+  [
+    "^Live chat, (.+?)$",
+    "Live 对话，$1"
+  ],
+  [
+    "^Worktree from (.+?), and reuse (.+?)$",
+    "基于 $1 创建工作树，并复用 $2"
+  ],
+  [
+    "^([0-9,]+) remote devices connected to this computer\\.$",
+    "$1 台远程设备已连接到此计算机。"
+  ],
+  [
+    "^(.+?), review project invitations$",
+    "$1，查看项目邀请"
+  ],
+  [
+    "^Change (.+?) model, currently (.+?)\\. (.+?)$",
+    "更改“$1”的模型，当前：$2。$3"
+  ],
+  [
+    "^Image fetch failed \\(status (.+?)\\)$",
+    "图片获取失败（状态码：$1）"
+  ],
+  [
+    "^Are you sure you want to delete the project (.+?)\\?$",
+    "确定要删除项目 $1 吗？"
+  ],
+  [
+    "^Failed to turn off (.+?): (.+?)$",
+    "未能关闭“$1”：$2"
+  ],
+  [
+    "^Use (.+?) on its own to open the feedback form$",
+    "请单独使用 $1 打开反馈表单"
+  ],
+  [
+    "^Task \"(.+?)\" not found\\.$",
+    "未找到任务“$1”。"
+  ],
+  [
+    "^Low contrast ratio \\((.+?):1\\)\\. Text may be hard to read\\.$",
+    "对比度较低 ($1:1)。文本可能难以阅读。"
+  ],
+  [
+    "^Failed to send response: (.+?)$",
+    "未能发送回复：$1"
+  ],
+  [
+    "^Navigate to (.+?)$",
+    "前往 $1"
+  ],
+  [
+    "^Failed to delete recordings: (.+?)$",
+    "未能删除录音：$1"
+  ],
+  [
+    "^Checkpoint #([0-9,]+) \\(Steps (.+?)–(.+?)\\)$",
+    "检查点 #$1（步骤 $2-$3）"
+  ],
+  [
+    "^View archived in the sidebar \\((.+?) Customize Sidebar\\)\\.$",
+    "在边栏中查看已归档对话（$1 自定义边栏）。"
+  ],
+  [
+    "^(.+?) connected to this computer\\.$",
+    "$1 已连接到此计算机。"
+  ],
+  [
+    "^Open image ([0-9,]+) of ([0-9,]+), (.+?), ([0-9,]+) more$",
+    "打开第 $1 张图片，共 $2 张，“$3”，还有 $4 张"
+  ],
+  [
+    "^Purchase in (.+?)$",
+    "在 $1 中购买"
+  ],
+  [
+    "^Couldn't verify this app with (.+?)\\. Allow stays disabled — deny this request\\.$",
+    "无法通过 $1 验证此应用。“允许”选项将保持停用状态，请拒绝此请求。"
+  ],
+  [
+    "^Waiting on (.+?)$",
+    "正在等待 $1"
+  ],
+  [
+    "^Also saved in (.+?)$",
+    "也已保存在 $1"
+  ],
+  [
+    "^and ([0-9,]+) more$",
+    "还有 $1 项"
+  ],
+  [
+    "^Show (1) earlier step$",
+    "显示更早的 $1 个步骤"
+  ],
+  [
+    "^Declined invite to (.+?)$",
+    "已拒绝加入“$1”的邀请"
+  ],
+  [
+    "^Project (.+?) already exists for this combination of folders\\. Would you like to continue using it or make a new one\\?$",
+    "这组文件夹已存在项目“$1”。您想继续使用该项目，还是新建一个？"
+  ],
+  [
+    "^Project ID: (.+?)$",
+    "项目 ID：$1"
+  ],
+  [
+    "^Couldn't fetch the (.+?) link's title\\.$",
+    "无法获取 $1 链接标题。"
+  ],
+  [
+    "^Pages load without iframe restrictions\\. Take control at any time to pause the agent, or open a (.+?) tab when a site needs your personal sign-in or security key\\.$",
+    "页面加载不受 iframe 限制。您可以随时接管控制以暂停智能体，或在网站需要您登录个人账号或使用安全密钥时打开 $1 标签页。"
+  ],
+  [
+    "^Included by (.+?)$",
+    "由 $1 引入"
+  ],
+  [
+    "^Searched images for \"(.+?)\"$",
+    "已搜索“$1”的图片"
+  ],
+  [
+    "^Are you sure you want to delete (.+?)\\? This action cannot be undone\\.$",
+    "确定要删除“$1”吗？此操作无法撤销。"
+  ],
+  [
+    "^Added \"(.+?)\"\\. Please continue\\.$",
+    "已添加“$1”。请继续。"
+  ],
+  [
+    "^Collapse threads for (.+?)$",
+    "收起“$1”的线程"
+  ],
+  [
+    "^Show more \\(([0-9,]+)\\)$",
+    "显示更多（$1 项）"
+  ],
+  [
+    "^Searched web for \"(.+?)\"$",
+    "已在网上搜索“$1”"
+  ],
+  [
+    "^Retry loading (.+?)$",
+    "重试加载“$1”"
+  ],
+  [
+    "^The folder \"(.+?)\" exceeds the ([0-9.]+\\s*[KMGTP]?B) upload limit\\.$",
+    "文件夹“$1”超过 $2 的上传上限。"
+  ],
+  [
+    "^(.+?) to exit$",
+    "按 $1 键退出"
+  ],
+  [
+    "^Error starting sign-in: (.+?)$",
+    "发起登录时出错：$1"
+  ],
+  [
+    "^Open video ([0-9,]+) of ([0-9,]+), ([0-9,]+) more$",
+    "打开第 $1 个视频，共 $2 个，还有 $3 个"
+  ],
+  [
+    "^Failed to start sign-in to (.+?): (.+?)$",
+    "未能开始登录“$1”：$2"
+  ],
+  [
+    "^Connected \"(.+?)\"\\. Please continue\\.$",
+    "已连接“$1”。请继续。"
+  ],
+  [
+    "^\\+([0-9,]+) more lines$",
+    "+$1 行"
+  ],
+  [
+    "^\\+(1) more line$",
+    "+$1 行"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is reserved by the system and cannot be used\\. Choose a different name\\.$",
+    "环境变量“$1”已被系统保留，无法使用。请选择其他名称。"
+  ],
+  [
+    "^Start Best-of-([0-9,]+)$",
+    "启动 Best-of-$1"
+  ],
+  [
+    "^(.+?)px horizontally,(.+?)px vertically$",
+    "水平 $1px，垂直 $2px"
+  ],
+  [
+    "^(.+?) can't be controlled by Computer Use\\. Browser Use isn't available to handle web pages right now\\.$",
+    "计算机使用无法控制 $1。浏览器使用目前无法处理网页。"
+  ],
+  [
+    "^\"(.+?)\" is corrupted or not a valid file$",
+    "“$1”已损坏或不是有效文件"
+  ],
+  [
+    "^Runs (.+?) in (.+?) with (.+?) on this computer\\.$",
+    "$1 在此计算机上的 $2 中使用 $3 运行。"
+  ],
+  [
+    "^Clone from (.+?)$",
+    "从 $1 克隆"
+  ],
+  [
+    "^Remove header ([0-9,]+)$",
+    "移除标头 $1"
+  ],
+  [
+    "^Side question failed: (.+?)$",
+    "支线提问失败：$1"
+  ],
+  [
+    "^Select Sidebar Item ([0-9,]+)$",
+    "选择第 $1 个边栏项"
+  ],
+  [
+    "^Foreground action in (.+?)$",
+    "$1 中的前台操作"
+  ],
+  [
+    "^Failed to write MCP config: (.+?)$",
+    "未能写入 MCP 配置：$1"
+  ],
+  [
+    "^Folder has more than ([0-9,]+) files$",
+    "文件夹中的文件超过 $1 个"
+  ],
+  [
+    "^Header ([0-9,]+) value$",
+    "标头 $1 值"
+  ],
+  [
+    "^(1) archived conversation$",
+    "$1 个已归档对话"
+  ],
+  [
+    "^Take control of (.+?)$",
+    "接管 $1 的控制权"
+  ],
+  [
+    "^Open video ([0-9,]+) of ([0-9,]+), (.+?)$",
+    "打开第 $1 个视频，共 $2 个，“$3”"
+  ],
+  [
+    "^Environment variable \"(.+?)\" is already used by a Network Secret in this scope\\. Choose a different key or delete the existing credential\\.$",
+    "环境变量“$1”已被此范围内的网络密钥使用。请选择其他键，或删除现有凭据。"
+  ],
+  [
+    "^Required to create: (.+?)$",
+    "创建所需：$1"
+  ],
+  [
+    "^Screenshot for (.+?)$",
+    "$1的截图"
+  ],
+  [
+    "^Microphone access for (.+?) wasn't allowed\\.$",
+    "$1 的麦克风访问权限未获允许。"
+  ],
+  [
+    "^Failed to load MCP servers: (.+?)$",
+    "无法加载 MCP 服务器：$1"
+  ],
+  [
+    "^MCP server \"(.+?)\" not found in the store\\.$",
+    "在商店中未找到 MCP 服务器“$1”。"
+  ],
+  [
+    "^Turn (.+?) of ([0-9,]+)$",
+    "第 $1 轮（共 $2 轮）"
+  ],
+  [
+    "^Domains: (.+?)$",
+    "域名：$1"
+  ],
+  [
+    "^Could not read (.+?)\\.$",
+    "无法读取 $1。"
+  ],
+  [
+    "^This file exceeds the ([0-9.]+\\s*[KMGTP]?B) upload limit\\.$",
+    "此文件超过 $1 的上传上限。"
+  ],
+  [
+    "^Invited by (.+?)$",
+    "由 $1 邀请"
+  ],
+  [
+    "^Timed out fetching the (.+?) link's title\\.$",
+    "获取 $1 链接标题超时。"
+  ],
+  [
+    "^Failed to load instances: (.+?)$",
+    "未能加载实例：$1"
+  ],
+  [
+    "^View archived in the sidebar \\((.+?) menu\\)\\.$",
+    "在边栏中查看已归档对话（$1 菜单）。"
+  ],
+  [
+    "^No plugin found for (.+?)\\.$",
+    "未找到 $1 对应的插件。"
+  ],
+  [
+    "^Run failed: (.+?)$",
+    "运行失败：$1"
+  ],
+  [
+    "^New (.+?) Project$",
+    "新建 $1 项目"
+  ],
+  [
+    "^Maximum length is ([0-9,]+)$",
+    "最大长度为 $1"
+  ],
+  [
+    "^Agent can run (.+?) at ref (.+?)$",
+    "智能体可在 ref $2 上运行 $1"
+  ],
+  [
+    "^Could not clear site data for (.+?)\\.$",
+    "无法清除 $1 的网站数据。"
+  ],
+  [
+    "^All plugins in this bundle are blocked by organization policy: (.+?)$",
+    "此组合包中的所有插件均已被组织政策阻止：$1"
+  ],
+  [
+    "^Give each Best of N fork its own clone of your Git repository instead of a copy-on-write overlay\\. Each fork is then a real repository, so commits it makes are kept when you choose it as the winner\\. Forks take longer to create, and the wait grows with the size of your repository\\. See (.+?)\\.$",
+    "为每个 Best of N Fork 提供独立的 Git 代码库克隆，而不是写时复制叠加层。这样一来，每个 Fork 都是真正的代码库，因此当您将其选为胜出方案时，其中所做的提交都会保留下来。创建 Fork 耗时更长，且等待时间会随着代码库大小的增加而延长。请参阅 $1。"
+  ],
+  [
+    "^Failed to load (.+?): (.+?)$",
+    "未能加载 $1：$2"
+  ],
+  [
+    "^Searching (.+?) for \"(.+?)\"$",
+    "正在 $1 上搜索“$2”"
+  ],
+  [
+    "^Setup required to finish updating ([0-9,]+) plugins$",
+    "需要设置才能完成 $1 个插件的更新"
+  ],
+  [
+    "^Out of quota · resets in (.+?)$",
+    "配额已用完 · $1后重置"
+  ],
+  [
+    "^Runs (.+?) in (.+?) on this computer\\.$",
+    "$1 在此计算机上的 $2 中运行。"
+  ],
+  [
+    "^Page title: (.+?)$",
+    "页面标题：$1"
+  ],
+  [
+    "^Permission for (.+?)$",
+    "$1的权限"
   ]
 ]

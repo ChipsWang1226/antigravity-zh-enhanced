@@ -913,6 +913,12 @@ def patch_native_electron_files(extract_dir: str) -> int:
             ("label: 'Connection info…',", "label: '连接信息…',"),
             ("title: 'Connection info',", "title: '连接信息',"),
         ],
+        os.path.join("dist", "ipcHandlers.js"): [
+            ("electron_1.dialog.showErrorBox('Cannot open folder', t.error);", "electron_1.dialog.showErrorBox('无法打开文件夹', t.error);"),
+            ("message: 'Folder is on the Windows filesystem',", "message: '文件夹位于 Windows 文件系统中',"),
+            ("title: 'Open workspace',", "title: '打开工作区',"),
+            ("title: 'Open workspaces',", "title: '打开多个工作区',"),
+        ],
         os.path.join("dist", "preload.js"): [
             (
                 "showContextMenu: (items) => electron_1.ipcRenderer.invoke('window:show-context-menu', items),",

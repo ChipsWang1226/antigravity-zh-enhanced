@@ -343,6 +343,7 @@
           { key: 'nekoAssistant', isNeko: true },
           { key: 'contextRingEnhance' },
           { key: 'ambient', isAmbient: true },
+          { key: 'splashEnabled', isSplash: true },
           { key: 'effortSlider' },
           { key: 'inlineDiff' },
           { key: 'omniViewer' }
@@ -410,6 +411,32 @@
               }
             });
             aRight.appendChild(aSel);
+          } else if (ad.isSplash) {
+            const repBtn = document.createElement('button');
+            repBtn.type = 'button';
+            repBtn.className = 'ag-font-reset-btn';
+            repBtn.setAttribute('data-ag-splash-replay-btn', '1');
+            repBtn.textContent = enhStr.splashReplayBtn;
+            repBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              v10DispatchCustomEvent('__ag_v10_replay_cosmos_splash');
+            });
+            aRight.appendChild(repBtn);
+            const sndBtn = document.createElement('button');
+            sndBtn.type = 'button';
+            sndBtn.className = 'ag-font-reset-btn';
+            sndBtn.setAttribute('data-ag-splash-sound-btn', '1');
+            sndBtn.textContent = enhStr.splashSoundOn;
+            sndBtn.addEventListener('click', (ev) => {
+              ev.preventDefault();
+              ev.stopPropagation();
+              if (typeof window.__agReadAddonPrefs === 'function' && typeof window.__agSetAddonPrefs === 'function') {
+                const cur = window.__agReadAddonPrefs();
+                window.__agSetAddonPrefs({ splashSound: cur.splashSound === false }, true);
+              }
+            });
+            aRight.appendChild(sndBtn);
           }
           const aGroup = document.createElement('div');
           aGroup.className = 'ag-font-size-group';
@@ -499,6 +526,64 @@
             sRow2.appendChild(sLeft2);
             sRow2.appendChild(sRight2);
             appendFontRow(sRow2);
+
+            if (ad.isAmbient) {
+              const cmRow = document.createElement('div');
+              cmRow.setAttribute('data-ag-addon-subrow', 'cosmosMotion');
+              cmRow.setAttribute('data-ag-enhance-ui', '1');
+              cmRow.setAttribute('data-ag-no-i18n', '1');
+              cmRow.className = rowCls;
+              cmRow.style.paddingLeft = '14px';
+              const cmLeft = document.createElement('div');
+              cmLeft.className = 'flex-1 flex flex-col gap-0.5';
+              const cmLbl = document.createElement('span');
+              cmLbl.className = 'ag-font-row-label';
+              cmLbl.setAttribute('data-ag-addon-subrow-label', '1');
+              const cmSub = document.createElement('span');
+              cmSub.className = 'ag-font-section-sub';
+              cmSub.setAttribute('data-ag-addon-subrow-sub', '1');
+              cmLeft.appendChild(cmLbl);
+              cmLeft.appendChild(cmSub);
+              const cmRight = document.createElement('div');
+              cmRight.className = 'shrink-0 flex items-center gap-1.5';
+              const rainBtn = document.createElement('button');
+              rainBtn.type = 'button';
+              rainBtn.className = 'ag-font-reset-btn';
+              rainBtn.setAttribute('data-ag-cosmos-rain-btn', '1');
+              rainBtn.textContent = enhStr.cosmosRainOn;
+              rainBtn.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (typeof window.__agReadAddonPrefs === 'function' && typeof window.__agSetAddonPrefs === 'function') {
+                  const cur = window.__agReadAddonPrefs();
+                  window.__agSetAddonPrefs({ cosmosCodeRain: cur.cosmosCodeRain === false }, true);
+                }
+              });
+              cmRight.appendChild(rainBtn);
+              const cmTabGrp = document.createElement('div');
+              cmTabGrp.className = 'ag-font-size-group';
+              cmTabGrp.setAttribute('role', 'tablist');
+              for (const o of enhStr.cosmosMotionOptions) {
+                const tb = document.createElement('button');
+                tb.type = 'button';
+                tb.className = 'ag-font-size-btn';
+                tb.setAttribute('role', 'tab');
+                tb.setAttribute('data-ag-subrow-val', o.val);
+                tb.textContent = o.text;
+                tb.addEventListener('click', (ev) => {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  if (typeof window.__agSetAddonPrefs === 'function') {
+                    window.__agSetAddonPrefs({ cosmosMotion: o.val }, true);
+                  }
+                });
+                cmTabGrp.appendChild(tb);
+              }
+              cmRight.appendChild(cmTabGrp);
+              cmRow.appendChild(cmLeft);
+              cmRow.appendChild(cmRight);
+              appendFontRow(cmRow);
+            }
           }
         }
 

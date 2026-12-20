@@ -25,6 +25,7 @@
   }
 
   const STORAGE_KEY = 'ag-quota-cache-v1';
+  const BACKOFF_STORAGE_KEY = 'ag-quota-backoff-v1';
   const PREFS_STORAGE_KEY = 'ag-quota-bar-prefs-v1';
   const PREFS_COOKIE_KEY = 'ag_qb_prefs';
   const PREFS_COOKIE_MAX_AGE_SEC = 31536000;
@@ -38,10 +39,14 @@
   const POST_TURN_DELAY_MS = 1000;
   const POST_TURN_END_DEDUP_MS = 1500;
   const MID_TURN_REFRESH_COOLDOWN_MS = 10000;
+  const MANUAL_FORCE_COOLDOWN_MS = 15000;
   const COLD_BOOT_RETRY_MS = 1500;
   const MAX_COLD_BOOT_RETRIES = 8;
 
   /* QUOTA_BAR_LOGIC_START */
+  const LIMIT_BACKOFF_MS = 600000;
+  const BASE_BACKOFF_MS = 30000;
+  const MAX_BACKOFF_MS = 300000;
   const DEFAULT_REFRESH_SEC = 30;
   const MIN_REFRESH_SEC = 10;
   const MAX_REFRESH_SEC = 300;
@@ -456,6 +461,33 @@
     };
   }
 
+  function hasWeeklyQuotaBucket(groups) {
+    if (!Array.isArray(groups) || groups.length === 0) return false;
+    return groups.some((g) => Boolean(getBucketByWindow(g, 'weekly')));
+  }
+
+  function shouldPreserveWeeklyQuota(prevGroups, nextGroups) {
+    return hasWeeklyQuotaBucket(prevGroups) && !hasWeeklyQuotaBucket(nextGroups);
+  }
+
+  const QUOTA_RATE_LIMIT_RE =
+    /429|403|401|resource_exhausted|permission_denied|unauthenticated|rate.?limit|too.?many.?requests/i;
+
+  function isQuotaRateLimitError(err) {
+    if (!err) return false;
+    const text =
+      typeof err === 'string'
+        ? err
+        : [err.code, err.name, err.message].filter((v) => v != null && v !== '').join(' ');
+    return QUOTA_RATE_LIMIT_RE.test(String(text || ''));
+  }
+
+  function computeQuotaBackoffMs(isRateLimit, failCount) {
+    if (isRateLimit) return LIMIT_BACKOFF_MS;
+    const n = Math.max(1, Number(failCount) || 1);
+    return Math.min(MAX_BACKOFF_MS, BASE_BACKOFF_MS * Math.pow(2, Math.min(n - 1, 4)));
+  }
+
   function resolveCompactRingModel(globalGroup, isZh = true) {
     const weekBucket = getBucketByWindow(globalGroup, 'weekly');
     const fiveBucket = getBucketByWindow(globalGroup, '5h');
@@ -867,6 +899,9 @@
   let initialHookSynced = false;
   let authSubDisposable = null;
   let lastFetchMs = 0;
+  let lastManualForceMs = 0;
+  let quotaFailCount = 0;
+  let quotaBackoffUntil = 0;
   let isFetching = false;
   let pendingForceRefresh = false;
   let hasError = false;
@@ -1028,6 +1063,40 @@
         groups: normalizeGroupsForCache(state.groups)
       };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(safePayload));
+    } catch (e) {}
+  }
+
+  function readBackoffFromStorage() {
+    try {
+      const raw = window.localStorage.getItem(BACKOFF_STORAGE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return {
+        backoffUntil: Number(parsed.backoffUntil) || 0,
+        failCount: Number(parsed.failCount) || 0
+      };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeBackoffToStorage(backoffUntil, failCount) {
+    try {
+      window.localStorage.setItem(
+        BACKOFF_STORAGE_KEY,
+        JSON.stringify({
+          v: 1,
+          backoffUntil: Number(backoffUntil) || 0,
+          failCount: Number(failCount) || 0
+        })
+      );
+    } catch (e) {}
+  }
+
+  function clearBackoffStorage() {
+    try {
+      window.localStorage.removeItem(BACKOFF_STORAGE_KEY);
     } catch (e) {}
   }
 
@@ -1274,22 +1343,39 @@
   async function fetchQuota(force = false, opts = {}) {
     if (disposed) return;
     if (isFetching) {
-      if (force) {
+      if (force && !opts?.manual) {
         pendingForceRefresh = true;
       }
       return;
     }
+    const nowMs = Date.now();
+    const sharedBackoff = readBackoffFromStorage();
+    if (sharedBackoff) {
+      if (sharedBackoff.backoffUntil > quotaBackoffUntil) {
+        quotaBackoffUntil = sharedBackoff.backoffUntil;
+      }
+      if (sharedBackoff.failCount > quotaFailCount) {
+        quotaFailCount = sharedBackoff.failCount;
+      }
+    }
     if (!force) {
       adoptFreshStorageCacheIfNewer();
-      if (quotaState.groups.length > 0 && lastFetchMs > 0 && Date.now() - lastFetchMs < getIdleMinGapMs()) {
+      if (quotaBackoffUntil > nowMs) {
+        return;
+      }
+      if (quotaState.groups.length > 0 && lastFetchMs > 0 && nowMs - lastFetchMs < getIdleMinGapMs()) {
         const hasExpired = quotaState.groups.some((g) =>
           (g.buckets || []).some(
-            (b) => typeof b.resetSec === 'number' && b.resetSec > 0 && b.resetSec <= Math.floor(Date.now() / 1000)
+            (b) => typeof b.resetSec === 'number' && b.resetSec > 0 && b.resetSec <= Math.floor(nowMs / 1000)
           )
         );
         if (!hasExpired) return;
       }
     } else {
+      if (opts?.manual) {
+        if (nowMs - lastManualForceMs < MANUAL_FORCE_COOLDOWN_MS) return;
+        lastManualForceMs = nowMs;
+      }
       cachedFiberUserStatus = null;
       cachedRawAccountStatus = null;
       const shouldRefreshAccount = opts && typeof opts.refreshAccount === 'boolean' ? opts.refreshAccount : true;
@@ -1309,7 +1395,7 @@
     renderAll();
     try {
       const shouldRefreshAccount = opts && typeof opts.refreshAccount === 'boolean' ? opts.refreshAccount : Boolean(force);
-      const summary = await services.cloudCodeService.retrieveUserQuotaSummary(true);
+      const summary = await services.cloudCodeService.retrieveUserQuotaSummary(Boolean(force));
       const account = await resolveAccountMetadata(services.authService, shouldRefreshAccount);
       const rawGroups = Array.isArray(summary?.response?.groups)
         ? summary.response.groups
@@ -1318,21 +1404,32 @@
           : [];
       const normalizedGroups = normalizeGroupsForCache(rawGroups);
       if (normalizedGroups.length > 0) {
+        const preservedWeekly = shouldPreserveWeeklyQuota(quotaState.groups, normalizedGroups);
+        const finalGroups = preservedWeekly ? quotaState.groups : normalizedGroups;
         quotaState = {
           updatedAtSec: Math.floor(Date.now() / 1000),
           account: account || quotaState.account || null,
-          groups: normalizedGroups
+          groups: finalGroups
         };
         hasError = false;
+        quotaFailCount = 0;
+        quotaBackoffUntil = 0;
+        clearBackoffStorage();
         lastFetchMs = Date.now();
         writeCacheToStorage(quotaState);
         initialHookSynced = true;
-        notifyQuotaUpdatedHook(rawGroups);
+        if (!preservedWeekly) {
+          notifyQuotaUpdatedHook(rawGroups);
+        }
       } else {
         hasError = quotaState.groups.length === 0;
       }
     } catch (e) {
       hasError = quotaState.groups.length === 0;
+      quotaFailCount += 1;
+      const delayMs = computeQuotaBackoffMs(isQuotaRateLimitError(e), quotaFailCount);
+      quotaBackoffUntil = Date.now() + delayMs;
+      writeBackoffToStorage(quotaBackoffUntil, quotaFailCount);
       cachedServices = null;
       fiberAuthScanDone = false;
     } finally {
@@ -1930,7 +2027,7 @@
     const clickMode = getClickPref();
     if (clickMode === 'refresh') {
       if (tooltipOpen && tooltipPinned) closeTooltip();
-      void fetchQuota(true);
+      void fetchQuota(true, { manual: true });
       return;
     }
     if (clickMode === 'settings') {
@@ -2159,7 +2256,7 @@
       ringBtn.addEventListener('click', (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        void fetchQuota(true);
+        void fetchQuota(true, { manual: true });
       });
 
       const textSpan = document.createElement('span');
@@ -2515,7 +2612,7 @@
     refreshBtn.appendChild(buildRefreshIconSvg());
     refreshBtn.addEventListener('click', (ev) => {
       ev.stopPropagation();
-      void fetchQuota(true);
+      void fetchQuota(true, { manual: true });
     });
 
     head.appendChild(titleWrap);

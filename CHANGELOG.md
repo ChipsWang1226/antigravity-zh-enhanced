@@ -6,6 +6,51 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.7.0] - 2026-12-20 (`20261220-v1.7.0`)
+
+### 🌌 第 6 套双色动态主题：「🪐 宇宙双境（Dark Cosmos × Light Nebula）」
+
+- **无侵入接入外观设置第 6 槽位**（`src/styles/cosmos_theme.css`、`src/runtime/mw/09_cosmos_scene.js`、`build_assets.py`）：
+  - 基于 [gggGalvin/cosmo-dual](https://github.com/gggGalvin/cosmo-dual)（MIT）适配为独立第 6 套主题 `cosmos`，严格作用域隔离，不污染现有 5 套内置主题、独立字体面板、像素宠物与配额条组件；
+  - **昼夜双境自适应**：深色模式自动呈现 **深空星渊（Dark Cosmos）**，浅色模式自动呈现 **白夜星云（Light Nebula）**，无缝联动「跟随系统」开关；未开启跟随时再次点击 `🪐` 按钮可直接切换星渊 / 星云。
+  - **WebGL 着色器 + Canvas 2D 回退**：仅在选中 `cosmos` 主题时挂载 WebGL 星空、星环气态巨星、月球、地平线大气弧光、对数螺旋星系与鼠标视差（切回其他主题立即释放 WebGL 上下文）；
+  - **智能增强工具子开关**：在「系统设置 → 外观设置 → 智能增强工具」新增「**宇宙双境动态画质**」子行，支持切换 `[静态 | 均衡 | 沉浸]` 三档画质与 **代码雨开关**。
+
+### ✨ 冷启动「开屏粒子动效 + Web Audio 合成音效」
+
+- **冷启动 5 秒品牌动画**（`src/runtime/mw/08_cosmos_splash.js`、`src/runtime/patches/boot_storage.js`）：
+  - 在「智能增强工具」新增「**开屏粒子动效（冷启动）**」（默认开启，支持独立开关 **🔊 音效** 及 **预览** 试播）；
+  - 仅在窗口首次冷启动时播放 5 秒粒子汇聚、星环动画与 Web Audio API 实时合成玻璃质感音效（零外部音频资产），支持点击画面或按 `Esc` 立即跳过。
+
+### 📊 Token 统计主从占比 & 配额条防风控护栏
+
+- **Token 统计主对话 vs 子代理双色占比条**（`build_assets.py`、`src/styles/enhance.css`）：
+  - 在 `taComputeViewModel` 中按 `isSubagent` 与 `scenario === 'subagent'` 拆分主对话与子代理消耗（`mainVal` / `subVal` / `mainRatio` / `subRatio`），在「Token 统计 → 归因覆盖范围」卡片中直观展示主对话与子代理占比条。
+- **常驻配额条防限流与防降级护栏**（`upstream_ghang/quota-bar.js`）：
+  - 新增 `localStorage` 跨窗口共享退避（`ag-quota-backoff-v1`）：遇到 `429 / 401 / 403 / RESOURCE_EXHAUSTED` 等限流/鉴权错误触发 **600s 长退避**，普通网络错误按 `30s → 300s` 指数退避；
+  - 手动点击刷新增加 **15s 冷却**，空闲轮询改为按需传 `forceRefresh = false`；
+  - 新增 **周配额防降级覆盖护栏（`shouldPreserveWeeklyQuota`）**：已有完整周配额数据时，拒绝被仅含 5 小时窗口的降级结果覆盖。
+- **测试回归**：`test_suite.py` 新增 `cosmos` 主题预设、开屏与画质偏好持久化、Token 主从拆分以及配额条退避/防降级单测，全部通过。
+
+> **English Summary**: Major feature release `v1.7.0` integrating selected MIT components from `gggGalvin/cosmo-dual` alongside Token Analytics and Quota Bar upgrades: adds **Cosmo Dual** (`🪐` 6th theme preset `cosmos`: **Dark Cosmos × Light Nebula** with WebGL shader + Canvas 2D fallback, 3-tier motion budget `Static / Balanced / Immersive`, background code rain toggle, and Follow System sync, strictly scoped and disposed when switching away), **Cold-Boot Particle Splash & Web Audio Synth Chime** (5s convergence animation once per cold boot, click/`Esc` to skip, plus Preview & Sound toggles in Smart Enhancements), a **Main vs. Subagent Token split bar** in Token Analytics, and **Quota Bar anti-rate-limit guardrails** (cross-window 600s rate-limit backoff, 15s manual refresh cooldown, and weekly-quota non-downgrade protection).
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.6.31...v1.7.0](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.31...v1.7.0)
+
+---
+
 ## [v1.6.31] - 2026-12-15 (`20261215-v1.6.31`)
 
 ### 🌐 Antigravity 2.41.1 全量界面与原生弹窗汉化适配（Full 2.41.1 Localization）

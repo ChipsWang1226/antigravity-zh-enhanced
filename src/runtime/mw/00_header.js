@@ -123,7 +123,7 @@ html:not([data-ag-ctx-ring-enhance="1"]) #ag-ctx-ring-converged-box{display:none
 
   const isEn = () => document.documentElement.getAttribute('data-ag-lang') === 'en';
   const getTheme = () => document.documentElement.getAttribute('data-ag-theme-mode') === 'light' ? 'light' : 'dark';
-  const getPrefs = () => (typeof window.__ag_v10_get_addon_prefs === 'function' ? window.__ag_v10_get_addon_prefs() : { mascot: 'crab', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, effortSlider: true, inlineDiff: true, omniViewer: true });
+  const getPrefs = () => (typeof window.__ag_v10_get_addon_prefs === 'function' ? window.__ag_v10_get_addon_prefs() : { mascot: 'crab', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, effortSlider: true, inlineDiff: true, omniViewer: true, splashEnabled: true, splashSound: true, cosmosMotion: 'balanced', cosmosCodeRain: true });
   const setPrefs = (p) => { if (typeof window.__ag_v10_set_addon_prefs === 'function') window.__ag_v10_set_addon_prefs(p); };
 
   const agIsVisibleEl = (el) => {

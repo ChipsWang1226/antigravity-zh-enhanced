@@ -1,7 +1,7 @@
 {
-  "version": "1.6.31",
-  "display": "v1.6.31",
-  "buildId": "20261215-v1.6.31",
+  "version": "1.7.0",
+  "display": "v1.7.0",
+  "buildId": "20261220-v1.7.0",
   "step": "+1 (bugfix) / +10 (feature) / +0.1 (major)",
   "rule": "自 v1.6.10 起启用分级递增规则：修 bug 或局部体验微调递增第三位 +1（如 1.6.10 → 1.6.11）；新增功能或成批新特性跳至第三位整十（如 1.6.11 → 1.6.20）；重大跨版本适配或大幅重构递增第二位 +0.1（历史版本 v1.6.1 及之前保持原貌；原 V1–V9 对应 v0.1–v0.9，V10–V10.5 对应 v1.0–v1.5）",
   "history": [
@@ -99,6 +99,11 @@
       "version": "v1.6.31",
       "legacy": "V10.6.31",
       "summary": "Antigravity 2.41.1 全量界面与原生弹窗汉化适配、工程模块化瘦身精简及多项兼容性修复：将巨型构建脚本拆分为 src/（backend/runtime/plugins/styles）与 data/（词典/正则/豁免表），移除仓库内冗余 patch_user/ 副本并新增词典构建期去重护栏与配额条 CSS 去重；全量扫描 2.41.1 内嵌前端 6,957 条官方文案，补齐 600+ 静态词条与 80+ 动态正则（覆盖桌面操控 Computer Use 权限与动作、语音听写、排队消息改版、Jupyter Notebook、按键绑定、工作区信任、浏览器接管、多账号与远程控制）以及 WebHID/WebUSB 设备选择、Passkey 通行密钥与 SSH 原生弹窗汉化；修复动态正则未归一化弯撇号 ’/‘ 导致漏匹配、猫娘挂件未适配 2.41.1 inline-permission-scope-* / inline-card-option-* 确认按钮，以及氛围特效开启时隐藏官方 holiday-frost 关闭按钮"
+    },
+    {
+      "version": "v1.7.0",
+      "legacy": "V10.7",
+      "summary": "融合 gggGalvin/cosmo-dual (MIT) 精选能力并升级 Token 统计与配额防护：在「系统设置 → 外观设置」新增第 6 套双色动态主题「🪐 宇宙双境」（深色=深空星渊 Dark Cosmos / 浅色=白夜星云 Light Nebula，支持跟随系统、WebGL 着色器 + Canvas 2D 回退、三档画质预算及可开关背景代码雨）；新增冷启动 5 秒「开屏粒子动效 + Web Audio 合成音效」（支持点击/Esc 跳过、设置内预览与独立音效开关）；在 Token 统计看板增加主对话 vs 子代理（Main / Subagent）双色占比条；为常驻配额条补充 429/401/403 跨窗口共享 600s 长退避、15s 手动冷却、按需 forceRefresh 与周配额防 5h-only 降级覆盖护栏"
     }
   ]
 }

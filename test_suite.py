@@ -921,6 +921,15 @@ assertEq('Switch dark to claude-warm: ipc disk', __memDiskStorage['ag.patch.dark
 window.__ag_set_dark_preset_fn('onyx', true);
 assertEq('Switch dark to onyx', document.documentElement.getAttribute('data-ag-dark-preset'), 'onyx');
 
+window.__ag_set_light_preset_fn('cosmos', true);
+window.__ag_set_dark_preset_fn('cosmos', true);
+assertEq('Switch to cosmos: data-ag-preset', document.documentElement.getAttribute('data-ag-preset'), 'cosmos');
+assertEq('Switch to cosmos: data-ag-dark-preset', document.documentElement.getAttribute('data-ag-dark-preset'), 'cosmos');
+assertEq('Switch to cosmos: #ag-custom-fonts enabled', customFontsStyle.disabled, false);
+assertEq('Switch to cosmos: localStorage light', localStorage.getItem('theme-color-flavor'), 'cosmos');
+assertEq('Switch to cosmos: localStorage dark', localStorage.getItem('theme-dark-flavor'), 'cosmos');
+
+window.__ag_set_dark_preset_fn('onyx', true);
 window.__ag_set_light_preset_fn('native', true);
 assertEq('Switch back to native: data-ag-preset', document.documentElement.getAttribute('data-ag-preset'), 'native');
 assertEq('Switch back to native: #ag-custom-fonts disabled', customFontsStyle.disabled, true);
@@ -1260,6 +1269,48 @@ assertTrue('v1.5 ViewModel kpi.costUsd ≈ 1.61', Math.abs(taVm.kpi.costUsd - 1.
 assertTrue('v1.5 ViewModel kpi.cacheSavedUsd ≈ 0.54', Math.abs(taVm.kpi.cacheSavedUsd - 0.54) < 1e-6);
 assertTrue('v1.5 ViewModel models[0].costUsd ≈ 1.61', Math.abs(taVm.models[0].costUsd - 1.61) < 1e-6);
 assertTrue('v1.5 ViewModel projectsSummary[0].costUsd ≈ 1.61', Math.abs(taVm.projectsSummary[0].costUsd - 1.61) < 1e-6);
+assertTrue('v1.6 ViewModel main/sub single mainRatio === 1', Math.abs(taVm.kpi.mainRatio - 1) < 1e-9 && taVm.kpi.subRatio === 0);
+
+const mockTaSubPayload = {
+  nowSec: Math.floor(Date.now() / 1000),
+  facts: [
+    ...mockTaPayload.facts,
+    {
+      cid: 'ta-c2',
+      date: new Date().toISOString().slice(0, 10),
+      model: 'Gemini 3.8 Flash',
+      pool: 'Gemini',
+      scenario: 'subagent',
+      calls: 1,
+      inTok: 500000,
+      cacheRead: 0,
+      outTok: 500000,
+      thinkTok: 0,
+      respTok: 500000,
+      total: 1000000,
+      weighted: 1000000,
+      billable: 1000000
+    }
+  ],
+  conversations: {
+    ...mockTaPayload.conversations,
+    'ta-c2': {
+      id: 'ta-c2',
+      rootId: 'ta-c1',
+      isSubagent: true,
+      title: 'Subagent Conv',
+      projectKey: 'proj1',
+      projectName: 'DemoProj',
+      source: 'local',
+      lastTs: Math.floor(Date.now() / 1000)
+    }
+  }
+};
+const taSubVm = taApi.taComputeViewModel(mockTaSubPayload, taApi.taCreateDefaultState());
+assertEq('v1.6 ViewModel mainVal === 2000000', taSubVm.kpi.mainVal, 2000000);
+assertEq('v1.6 ViewModel subVal === 1000000', taSubVm.kpi.subVal, 1000000);
+assertTrue('v1.6 ViewModel mainRatio ≈ 2/3', Math.abs(taSubVm.kpi.mainRatio - 2 / 3) < 1e-6);
+assertTrue('v1.6 ViewModel subRatio ≈ 1/3', Math.abs(taSubVm.kpi.subRatio - 1 / 3) < 1e-6);
 
 // --- 4.9 v1.5 Feature #12 (Next-Prompt Ghost Bar + 8 Safety Gates + Smart Enhancements Settings) ---
 const npApi = window.__ag_next_prompt_test;
@@ -1805,9 +1856,13 @@ assertEq('Default inlineDiff is true', defAddons.inlineDiff, true);
 assertEq('Default omniViewer is true', defAddons.omniViewer, true);
 assertEq('Default nekoAssistant is true', defAddons.nekoAssistant, true);
 assertEq('Default contextRingEnhance is true', defAddons.contextRingEnhance, true);
+assertEq('Default splashEnabled is true', defAddons.splashEnabled, true);
+assertEq('Default splashSound is true', defAddons.splashSound, true);
+assertEq('Default cosmosMotion is balanced', defAddons.cosmosMotion, 'balanced');
+assertEq('Default cosmosCodeRain is true', defAddons.cosmosCodeRain, true);
 assertEq('Default data-ag-ctx-ring-enhance attr is 1', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '1');
 
-const addonMocks = ['mascot', 'nekoAssistant', 'contextRingEnhance', 'ambient', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
+const addonMocks = ['mascot', 'nekoAssistant', 'contextRingEnhance', 'ambient', 'splashEnabled', 'effortSlider', 'inlineDiff', 'omniViewer'].map((k) => {
   const ch = [
     makeEl('span', 'L', { attrs: { 'data-ag-addon-label': '1' } }),
     makeEl('span', 'S', { attrs: { 'data-ag-addon-sub': '1' } }),
@@ -1816,6 +1871,10 @@ const addonMocks = ['mascot', 'nekoAssistant', 'contextRingEnhance', 'ambient', 
   ];
   if (k === 'mascot') ch.push(makeEl('button', 'Custom', { attrs: { 'data-ag-mascot-custom-btn': '1' } }));
   if (k === 'nekoAssistant') ch.push(makeEl('button', 'NekoSet', { attrs: { 'data-ag-neko-settings-btn': '1' } }));
+  if (k === 'splashEnabled') {
+    ch.push(makeEl('button', 'Prev', { attrs: { 'data-ag-splash-replay-btn': '1' } }));
+    ch.push(makeEl('button', 'Snd', { attrs: { 'data-ag-splash-sound-btn': '1' } }));
+  }
   if (k === 'ambient') {
     const sel = makeEl('select', null, {
       attrs: { 'data-ag-ambient-select': '1' },
@@ -1847,6 +1906,17 @@ const subrowMocks = [
       makeEl('button', 'O', { attrs: { 'data-ag-subrow-val': 'official' } }),
       makeEl('button', 'F', { attrs: { 'data-ag-subrow-val': 'fullscreen' } })
     ]
+  }),
+  makeEl('div', null, {
+    attrs: { 'data-ag-addon-subrow': 'cosmosMotion', 'data-ag-enhance-ui': '1' },
+    children: [
+      makeEl('span', 'L', { attrs: { 'data-ag-addon-subrow-label': '1' } }),
+      makeEl('span', 'S', { attrs: { 'data-ag-addon-subrow-sub': '1' } }),
+      makeEl('button', 'R', { attrs: { 'data-ag-cosmos-rain-btn': '1' } }),
+      makeEl('button', 'S', { attrs: { 'data-ag-subrow-val': 'static' } }),
+      makeEl('button', 'B', { attrs: { 'data-ag-subrow-val': 'balanced' } }),
+      makeEl('button', 'I', { attrs: { 'data-ag-subrow-val': 'immersive' } })
+    ]
   })
 ];
 subrowMocks.forEach((el) => bodyEl.appendChild(el));
@@ -1857,10 +1927,12 @@ assertEq('Neko row label in ZH', addonMocks[1].querySelector('[data-ag-addon-lab
 assertEq('ContextRingEnhance row label in ZH', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, '上下文圆环弹窗增强');
 assertEq('MascotDrag subrow label in ZH', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '宠物可拖动区域');
 assertEq('AmbientScope subrow label in ZH', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '特效飘落范围');
+assertEq('CosmosMotion subrow label in ZH', subrowMocks[2].querySelector('[data-ag-addon-subrow-label="1"]').textContent, '宇宙双境动态画质');
 assertEq('Ambient row label in ZH', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, '桌面氛围特效（Ambient Effects）');
-assertEq('Effort row label in ZH', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
-assertEq('InlineDiff row label in ZH', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
-assertEq('Omni row label in ZH', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
+assertEq('Splash row label in ZH', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, '开屏粒子动效（冷启动）');
+assertEq('Effort row label in ZH', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
+assertEq('InlineDiff row label in ZH', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
+assertEq('Omni row label in ZH', addonMocks[7].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
 window.__ag_set_ui_lang_fn('en', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Mascot row label in EN', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, 'Desktop Pixel Pets');
@@ -1868,13 +1940,15 @@ assertEq('Neko row label in EN', addonMocks[1].querySelector('[data-ag-addon-lab
 assertEq('ContextRingEnhance row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Context Ring Popup Enhance');
 assertEq('MascotDrag subrow label in EN', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Pet Drag Area');
 assertEq('AmbientScope subrow label in EN', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Ambient Effect Area');
+assertEq('CosmosMotion subrow label in EN', subrowMocks[2].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Cosmo Dual Motion & Code Rain');
 assertEq('Ambient row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Ambient Seasonal Effects');
-assertEq('Effort row label in EN', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
-assertEq('InlineDiff row label in EN', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
-assertEq('Omni row label in EN', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
+assertEq('Splash row label in EN', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Cold-Boot Particle Splash');
+assertEq('Effort row label in EN', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
+assertEq('InlineDiff row label in EN', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
+assertEq('Omni row label in EN', addonMocks[7].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
 window.__ag_set_ui_lang_fn('target', false);
 
-window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', mascotDrag: 'window', nekoAssistant: false, contextRingEnhance: false, ambient: 'sakura', ambientScope: 'official', effortSlider: false, inlineDiff: false, omniViewer: false });
+window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', mascotDrag: 'window', nekoAssistant: false, contextRingEnhance: false, ambient: 'sakura', ambientScope: 'official', splashEnabled: false, splashSound: false, cosmosMotion: 'immersive', cosmosCodeRain: false, effortSlider: false, inlineDiff: false, omniViewer: false });
 assertEq('data-ag-ctx-ring-enhance attr toggles to 0 when disabled', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '0');
 const savedAddonRaw = __memDiskStorage['ag.patch.addons'];
 assertTrue('Addon prefs persisted to Electron IPC disk storage', !!savedAddonRaw && JSON.parse(savedAddonRaw).mascot === 'r:k1,c1+m' && JSON.parse(savedAddonRaw).mascotDrag === 'window' && JSON.parse(savedAddonRaw).nekoAssistant === false && JSON.parse(savedAddonRaw).contextRingEnhance === false && JSON.parse(savedAddonRaw).ambient === 'sakura' && JSON.parse(savedAddonRaw).ambientScope === 'official' && JSON.parse(savedAddonRaw).effortSlider === false);
@@ -1890,6 +1964,10 @@ assertEq('Simulated restart restored contextRingEnhance=false', restoredAddons.c
 assertEq('Simulated restart restored data-ag-ctx-ring-enhance=0', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '0');
 assertEq('Simulated restart restored ambient=sakura', restoredAddons.ambient, 'sakura');
 assertEq('Simulated restart restored ambientScope=official', restoredAddons.ambientScope, 'official');
+assertEq('Simulated restart restored splashEnabled=false', restoredAddons.splashEnabled, false);
+assertEq('Simulated restart restored splashSound=false', restoredAddons.splashSound, false);
+assertEq('Simulated restart restored cosmosMotion=immersive', restoredAddons.cosmosMotion, 'immersive');
+assertEq('Simulated restart restored cosmosCodeRain=false', restoredAddons.cosmosCodeRain, false);
 assertEq('Simulated restart restored effortSlider=false', restoredAddons.effortSlider, false);
 assertEq('Simulated restart restored inlineDiff=false', restoredAddons.inlineDiff, false);
 assertEq('Simulated restart restored omniViewer=false', restoredAddons.omniViewer, false);
@@ -2089,6 +2167,24 @@ const sigMid = detectTurnFinishedSignal(
   { hasCancelBtn: true, metricsSig: 'sig2' }
 );
 if (!sigMid.triggered || sigMid.turnEnded) throw new Error('metrics change mid-turn should have triggered=true, turnEnded=false');
+
+const qbWeeklyGroups = [{ displayName: 'Gemini', buckets: [{ window: 'weekly', remainingFraction: 0.8 }, { window: '5h', remainingFraction: 0.9 }] }];
+const qb5hOnlyGroups = [{ displayName: 'Gemini', buckets: [{ window: '5h', remainingFraction: 0.9 }] }];
+if (!hasWeeklyQuotaBucket(qbWeeklyGroups) || hasWeeklyQuotaBucket(qb5hOnlyGroups)) {
+  throw new Error('hasWeeklyQuotaBucket check failed');
+}
+if (!shouldPreserveWeeklyQuota(qbWeeklyGroups, qb5hOnlyGroups)) {
+  throw new Error('shouldPreserveWeeklyQuota should prevent 5h-only downgrade');
+}
+if (shouldPreserveWeeklyQuota(qbWeeklyGroups, qbWeeklyGroups)) {
+  throw new Error('shouldPreserveWeeklyQuota should allow complete weekly+5h update');
+}
+if (!isQuotaRateLimitError({ code: 429, message: 'Too Many Requests' }) || isQuotaRateLimitError(new Error('network timeout'))) {
+  throw new Error('isQuotaRateLimitError classification failed');
+}
+if (computeQuotaBackoffMs(true, 1) !== 600000 || computeQuotaBackoffMs(false, 1) !== 30000 || computeQuotaBackoffMs(false, 5) !== 300000) {
+  throw new Error('computeQuotaBackoffMs check failed');
+}
 
 print('QB_REFRESH_LOGIC_OK');
 """

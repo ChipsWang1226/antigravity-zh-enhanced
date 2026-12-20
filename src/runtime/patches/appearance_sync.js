@@ -125,6 +125,20 @@
             diffSub: 'Click file change badges (+N -M) in chat to expand unified diff inline',
             omniLabel: 'Omni Side-Pane & Path Preview',
             omniSub: 'Preview local files & links in right side pane via context menu or ⌥ Option+Click',
+            splashLabel: 'Cold-Boot Particle Splash',
+            splashSub: '5s particle & ring convergence splash on cold start (click or Esc to skip)',
+            splashReplayBtn: 'Preview',
+            splashSoundOn: '🔊 Sound: On',
+            splashSoundOff: '🔇 Sound: Off',
+            cosmosMotionLabel: 'Cosmo Dual Motion & Code Rain',
+            cosmosMotionSub: 'Active under 🪐 Cosmo Dual theme: tune starfield motion & background code rain',
+            cosmosMotionOptions: [
+              { val: 'static', text: 'Static' },
+              { val: 'balanced', text: 'Balanced' },
+              { val: 'immersive', text: 'Immersive' }
+            ],
+            cosmosRainOn: 'Code Rain: On',
+            cosmosRainOff: 'Code Rain: Off',
             updateLabel: 'Patch Updates',
             updateSubOk: `Installed __PATCH_DISPLAY__ · Unobtrusive sidebar badge on updates`,
             updateSubFound: (ver) => `Version ${ver} ready (installed __PATCH_DISPLAY__)`,
@@ -182,6 +196,20 @@
             diffSub: '点击对话里的文件变更徽章（+N -M）原地展开红绿代码对比',
             omniLabel: 'Omni 侧边栏与路径预览',
             omniSub: '右键文件/链接或 ⌥ Option+点击文件胶囊在右侧边栏直接预览',
+            splashLabel: '开屏粒子动效（冷启动）',
+            splashSub: '冷启动时播放 5 秒星环粒子汇聚与字标动画（点击画面或按 Esc 可跳过）',
+            splashReplayBtn: '预览',
+            splashSoundOn: '🔊 音效：开',
+            splashSoundOff: '🔇 音效：关',
+            cosmosMotionLabel: '宇宙双境动态画质',
+            cosmosMotionSub: '仅在「🪐 宇宙双境」主题下生效：调节星空画质预算与背景代码雨',
+            cosmosMotionOptions: [
+              { val: 'static', text: '静态' },
+              { val: 'balanced', text: '均衡' },
+              { val: 'immersive', text: '沉浸' }
+            ],
+            cosmosRainOn: '代码雨：开',
+            cosmosRainOff: '代码雨：关',
             updateLabel: '汉化增强补丁更新',
             updateSubOk: `当前已安装 __PATCH_DISPLAY__ · 有新版时仅在设置入口轻提示`,
             updateSubFound: (ver) => `发现新版本 ${ver}（当前 __PATCH_DISPLAY__）`,
@@ -331,14 +359,22 @@
           if (b.textContent !== wantTxt) b.textContent = wantTxt;
         }
       }
-      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true };
+      const addonPrefs = typeof window.__agReadAddonPrefs === 'function' ? window.__agReadAddonPrefs() : { mascot: 'crab', mascotDrag: 'default', nekoAssistant: true, contextObserver: true, contextRingEnhance: true, ambient: DEFAULT_AMBIENT || 'off', ambientLastOn: 'snow', ambientScope: 'column', effortSlider: true, inlineDiff: true, omniViewer: true, splashEnabled: true, splashSound: true, cosmosMotion: 'balanced', cosmosCodeRain: true };
       const ambCur = addonPrefs.ambient || 'off';
       const ambShowStyle = ambCur !== 'off' ? ambCur : (addonPrefs.ambientLastOn || 'snow');
       const ambScopeCur = addonPrefs.ambientScope || 'column';
       const dragCur = addonPrefs.mascotDrag || 'default';
+      const cosmosMotionCur = addonPrefs.cosmosMotion || 'balanced';
+      const isCosmosNow =
+        document.documentElement.getAttribute('data-ag-cosmos-active') === '1' ||
+        ((document.documentElement.getAttribute('data-ag-theme-mode') === 'dark'
+          ? document.documentElement.getAttribute('data-ag-dark-preset')
+          : document.documentElement.getAttribute('data-ag-preset')) === 'cosmos' &&
+          document.documentElement.getAttribute('data-ag-preset') !== 'native');
       const subRowMetaMap = {
         mascotDrag: { label: enhStr.mascotDragLabel, sub: enhStr.mascotDragSub, val: dragCur, opts: enhStr.mascotDragOptions, parentOn: addonPrefs.mascot !== 'off' },
-        ambientScope: { label: enhStr.ambientScopeLabel, sub: enhStr.ambientScopeSub, val: ambScopeCur, opts: enhStr.ambientScopeOptions, parentOn: ambCur !== 'off' }
+        ambientScope: { label: enhStr.ambientScopeLabel, sub: enhStr.ambientScopeSub, val: ambScopeCur, opts: enhStr.ambientScopeOptions, parentOn: ambCur !== 'off' },
+        cosmosMotion: { label: enhStr.cosmosMotionLabel, sub: enhStr.cosmosMotionSub, val: cosmosMotionCur, opts: enhStr.cosmosMotionOptions, parentOn: isCosmosNow }
       };
       const subRows = document.querySelectorAll('[data-ag-addon-subrow]');
       for (let i = 0; i < subRows.length; i++) {
@@ -361,12 +397,21 @@
           const matchOpt = info.opts.find((o) => o.val === bv);
           if (matchOpt && b.textContent !== matchOpt.text) b.textContent = matchOpt.text;
         }
+        const rainBtn = sr.querySelector('[data-ag-cosmos-rain-btn="1"]');
+        if (rainBtn) {
+          const rainOn = addonPrefs.cosmosCodeRain !== false;
+          const wantRainTxt = rainOn ? enhStr.cosmosRainOn : enhStr.cosmosRainOff;
+          if (rainBtn.textContent !== wantRainTxt) rainBtn.textContent = wantRainTxt;
+          rainBtn.setAttribute('data-active', rainOn ? 'true' : 'false');
+          rainBtn.setAttribute('aria-pressed', rainOn ? 'true' : 'false');
+        }
       }
       const addonMetaMap = {
         mascot: { label: enhStr.mascotLabel, sub: summarizeMascotSpec(addonPrefs.mascot, en), on: addonPrefs.mascot !== 'off' },
         nekoAssistant: { label: enhStr.nekoLabel, sub: enhStr.nekoSub, on: addonPrefs.nekoAssistant !== false },
         contextRingEnhance: { label: enhStr.ctxRingLabel, sub: enhStr.ctxRingSub, on: addonPrefs.contextRingEnhance !== false },
         ambient: { label: enhStr.ambientLabel, sub: (enhStr.ambientSubMap && enhStr.ambientSubMap[ambCur]) || enhStr.ambientSubMap.off, on: ambCur !== 'off' },
+        splashEnabled: { label: enhStr.splashLabel, sub: enhStr.splashSub, on: addonPrefs.splashEnabled !== false },
         effortSlider: { label: enhStr.sliderLabel, sub: enhStr.sliderSub, on: addonPrefs.effortSlider !== false },
         inlineDiff: { label: enhStr.diffLabel, sub: enhStr.diffSub, on: addonPrefs.inlineDiff !== false },
         omniViewer: { label: enhStr.omniLabel, sub: enhStr.omniSub, on: addonPrefs.omniViewer !== false }
@@ -388,6 +433,18 @@
           if (nb.textContent !== enhStr.nekoSettingsBtn) nb.textContent = enhStr.nekoSettingsBtn;
           nb.disabled = !info.on;
           nb.style.opacity = info.on ? '' : '0.45';
+        }
+        const spRep = ar.querySelector('[data-ag-splash-replay-btn="1"]');
+        if (spRep && spRep.textContent !== enhStr.splashReplayBtn) spRep.textContent = enhStr.splashReplayBtn;
+        const spSnd = ar.querySelector('[data-ag-splash-sound-btn="1"]');
+        if (spSnd) {
+          const sndOn = addonPrefs.splashSound !== false;
+          const wantSndTxt = sndOn ? enhStr.splashSoundOn : enhStr.splashSoundOff;
+          if (spSnd.textContent !== wantSndTxt) spSnd.textContent = wantSndTxt;
+          spSnd.disabled = !info.on;
+          spSnd.style.opacity = info.on ? '' : '0.45';
+          spSnd.setAttribute('data-active', sndOn ? 'true' : 'false');
+          spSnd.setAttribute('aria-pressed', sndOn ? 'true' : 'false');
         }
         const ambSel = ar.querySelector('[data-ag-ambient-select="1"]');
         if (ambSel) {

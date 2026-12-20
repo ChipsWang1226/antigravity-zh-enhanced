@@ -95,6 +95,7 @@
   const V10_AMBIENT_MODES = new Set(['off', 'snow', 'stardust', 'sakura', 'autumn']);
   const V10_AMBIENT_SCOPES = new Set(['column', 'official', 'fullscreen']);
   const V10_MASCOT_DRAGS = new Set(['default', 'window']);
+  const V10_COSMOS_MOTIONS = new Set(['static', 'balanced', 'immersive']);
   function normalizeAmbientEffect(val) {
     const s = String(val || '').trim().toLowerCase();
     return V10_AMBIENT_MODES.has(s) ? s : 'off';
@@ -298,7 +299,11 @@
     ambientScope: 'column',
     effortSlider: true,
     inlineDiff: true,
-    omniViewer: true
+    omniViewer: true,
+    splashEnabled: true,
+    splashSound: true,
+    cosmosMotion: 'balanced',
+    cosmosCodeRain: true
   });
   function v10NormalizeAddonPrefs(raw) {
     const src = raw && typeof raw === 'object' ? raw : {};
@@ -317,6 +322,8 @@
       : (ambient !== 'off' ? ambient : (fallbackAmbient !== 'off' ? fallbackAmbient : 'snow'));
     const rawScope = typeof src.ambientScope === 'string' ? src.ambientScope.trim().toLowerCase() : '';
     const ambientScope = V10_AMBIENT_SCOPES.has(rawScope) ? rawScope : V10_ADDON_PREFS_DEFAULT.ambientScope;
+    const rawMotion = typeof src.cosmosMotion === 'string' ? src.cosmosMotion.trim().toLowerCase() : '';
+    const cosmosMotion = V10_COSMOS_MOTIONS.has(rawMotion) ? rawMotion : V10_ADDON_PREFS_DEFAULT.cosmosMotion;
     return {
       mascot: m,
       mascotLastOn: mLast,
@@ -329,7 +336,11 @@
       ambientScope,
       effortSlider: src.effortSlider !== false,
       inlineDiff: src.inlineDiff !== false,
-      omniViewer: src.omniViewer !== false
+      omniViewer: src.omniViewer !== false,
+      splashEnabled: src.splashEnabled !== false,
+      splashSound: src.splashSound !== false,
+      cosmosMotion,
+      cosmosCodeRain: src.cosmosCodeRain !== false
     };
   }
   const v10SyncAddonDomAttrs = (prefs) => {

@@ -59,6 +59,13 @@ This repository as a combined work is licensed under the **GNU General Public Li
 - **Snapshot Location**: `upstream_neko/` (`assets/frames/*.webp`, `assets/skins/heterochromia/*.webp`, `assets/sounds/*.wav`)
 - **Scope & Modifications (2026-12-06)**: Bundled the Gemini Neko 5-frame skin artwork (Purple & Heterochromia) and offline WAV sound effects (`boing`, `nya`, `duck`, `combo_chime`, `review_alert`). The Neko corner assistant widget, cross-project confirmation/waiting alert, and Context Observer modal (`System / Tools / Chat` breakdown, active `SKILL.md`, heaviest steps, frequent files) were cleanly rewritten on top of `antigravity-zh-enhanced`'s zero-Sidecar Electron IPC backend (`patch_backend.js`) and `runtime_template.js` without duplicate quota/token bars.
 
+### 2.6 `gggGalvin/cosmo-dual`
+- **Repository**: <https://github.com/gggGalvin/cosmo-dual>
+- **Author**: `gggGalvin`
+- **Copyright**: `Copyright (c) 2026 gggGalvin`
+- **License**: MIT License
+- **Scope & Modifications (2026-12-20)**: Adapted the Dual Cosmos WebGL shader (`space.glsl`), Canvas 2D fallback renderer, interactive background code rain, composer proximity glow, 5-second cold-boot particle splash (`splash.js`), and Web Audio synthesized startup chime (`splash-sound.js`) into `src/styles/cosmos_theme.css`, `src/runtime/mw/08_cosmos_splash.js`, and `src/runtime/mw/09_cosmos_scene.js` as an opt-in 6th preset (`cosmos`: Dark Cosmos × Light Nebula) and cold-boot splash module wired into `antigravity-zh-enhanced`'s zero-CDP Settings UI and `app_storage.json` persistence, alongside quota-bar rate-limit backoff and weekly-quota non-downgrade guardrails.
+
 ---
 
 ## 3. Preserved MIT License Text
@@ -74,6 +81,7 @@ Copyright (c) 2026 chimney / @wp3171216237 (dsh-TUI)
 Copyright (c) 2026 Microqian2th (dsh-codex-effort-slider)
 Copyright (c) 2026 rimesekai (antigravity-file-preview)
 Copyright (c) 2026 yunjuanyunshu114-byte (antigravity-observer)
+Copyright (c) 2026 gggGalvin (cosmo-dual)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

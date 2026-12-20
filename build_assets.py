@@ -59,6 +59,9 @@ MW_MODULE_FILES = (
     "05_ambient_effects.js",
     "06_neko_widget.js",
     "07_context_ring.js",
+    "08_cosmos_splash.js",
+    "09_cosmos_scene.js",
+    "99_footer.js",
 )
 
 # 兼容导出：供测试或外部工具直接 import build_assets 读取
@@ -215,6 +218,9 @@ html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="an
 
     new_tray_css = read_src("styles", "composer_tray.css")
     css_text = must_replace(css_text, old_tray_css, new_tray_css, "composer-visible-tray-css")
+
+    cosmos_css = read_src("styles", "cosmos_theme.css")
+    css_text = css_text.rstrip() + "\n" + cosmos_css.lstrip()
 
     v10_font_picker_css = read_src("styles", "font_picker.css")
     css_text = css_text.rstrip() + "\n" + v10_font_picker_css.lstrip()
@@ -733,6 +739,9 @@ def build_runtime_template() -> int:
 
     new_resolve_light = """  function resolveNormalizedLightPreset(rawVal) {
     const s = String(rawVal || '').trim().toLowerCase();
+    if (s === PRESETS.COSMOS || s === 'cosmic' || s === '宇宙双境' || s === '白夜星云' || s === '深空星渊') {
+      return PRESETS.COSMOS;
+    }
     if (s === PRESETS.MORANDI || s === '莫兰迪' || s === '莫兰迪色') {
       return PRESETS.MORANDI;
     }
@@ -817,6 +826,333 @@ def build_runtime_template() -> int:
         "const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.MORANDI;",
         "const curPresetAttr = document.documentElement.getAttribute('data-ag-preset') || PRESETS.NATIVE;",
         "mountWarmNightBtnOnGroup-fallback",
+    )
+
+    # 8.5 新增第 6 套主题「宇宙双境 (cosmos)」：PRESETS / DARK_PRESETS / 工具提示 / 按钮挂载与同步
+    js = must_replace(
+        js,
+        """  const PRESETS = {
+    NATIVE: 'native',
+    MORANDI: 'morandi',
+    ABSOLUTELY: 'absolutely',
+    HIGH_CONTRAST: 'high-contrast',
+    CLAUDE_PUREWHITE: 'claude-desktop-purewhite',
+    VINTAGE_DEEP: 'vintage-deep',
+    LEGACY_WARM_WHITE: 'chuanban-warm-white',
+    LEGACY_OFFICIAL: 'claude-desktop-official',
+    LEGACY_CHUANBAN: 'absoulutely-chuanban'
+  };
+
+  const DARK_PRESETS = {
+    ONYX: 'onyx',
+    CLAUDE_WARM: 'claude-warm'
+  };""",
+        """  const PRESETS = {
+    NATIVE: 'native',
+    MORANDI: 'morandi',
+    ABSOLUTELY: 'absolutely',
+    COSMOS: 'cosmos',
+    HIGH_CONTRAST: 'high-contrast',
+    CLAUDE_PUREWHITE: 'claude-desktop-purewhite',
+    VINTAGE_DEEP: 'vintage-deep',
+    LEGACY_WARM_WHITE: 'chuanban-warm-white',
+    LEGACY_OFFICIAL: 'claude-desktop-official',
+    LEGACY_CHUANBAN: 'absoulutely-chuanban'
+  };
+
+  const DARK_PRESETS = {
+    ONYX: 'onyx',
+    CLAUDE_WARM: 'claude-warm',
+    COSMOS: 'cosmos'
+  };""",
+        "cosmos-presets-enum",
+    )
+    js = must_replace(
+        js,
+        """  function resolveNormalizedDarkPreset(rawVal) {
+    const s = String(rawVal || '').trim().toLowerCase();
+    if (
+      s === DARK_PRESETS.CLAUDE_WARM ||
+      s === 'warm-paper-night' ||
+      s === 'claude-night' ||
+      s === '暖炭'
+    ) {
+      return DARK_PRESETS.CLAUDE_WARM;
+    }
+    return DARK_PRESETS.ONYX;
+  }""",
+        """  function resolveNormalizedDarkPreset(rawVal) {
+    const s = String(rawVal || '').trim().toLowerCase();
+    if (s === DARK_PRESETS.COSMOS || s === 'cosmic' || s === '宇宙双境' || s === '深空星渊' || s === '白夜星云') {
+      return DARK_PRESETS.COSMOS;
+    }
+    if (
+      s === DARK_PRESETS.CLAUDE_WARM ||
+      s === 'warm-paper-night' ||
+      s === 'claude-night' ||
+      s === '暖炭'
+    ) {
+      return DARK_PRESETS.CLAUDE_WARM;
+    }
+    return DARK_PRESETS.ONYX;
+  }""",
+        "cosmos-resolve-dark-preset",
+    )
+    js = must_replace(
+        js,
+        """      const liveHostDarkPreset =
+        IS_SWARM_PLUGIN_FRAME &&
+        (window.__ag_host_dark_preset === DARK_PRESETS.CLAUDE_WARM ||
+          window.__ag_host_dark_preset === DARK_PRESETS.ONYX)
+          ? window.__ag_host_dark_preset
+          : null;""",
+        """      const liveHostDarkPreset =
+        IS_SWARM_PLUGIN_FRAME &&
+        (window.__ag_host_dark_preset === DARK_PRESETS.CLAUDE_WARM ||
+          window.__ag_host_dark_preset === DARK_PRESETS.COSMOS ||
+          window.__ag_host_dark_preset === DARK_PRESETS.ONYX)
+          ? window.__ag_host_dark_preset
+          : null;""",
+        "cosmos-live-host-dark-preset",
+    )
+    js = must_replace(
+        js,
+        """        warmDark: '暖纸深色',
+        onyx: '深色'
+      },""",
+        """        warmDark: '暖纸深色',
+        onyx: '深色',
+        cosmos: '宇宙双境（星渊 / 星云）',
+        cosmosLight: '白夜星云',
+        cosmosDark: '深空星渊'
+      },""",
+        "cosmos-zh-theme-tooltips",
+    )
+    js = must_replace(
+        js,
+        """      warmDark: 'Warm Dark',
+      onyx: 'Dark'
+    },""",
+        """      warmDark: 'Warm Dark',
+      onyx: 'Dark',
+      cosmos: 'Cosmo Dual (Cosmos / Nebula)',
+      cosmosLight: 'Light Nebula',
+      cosmosDark: 'Dark Cosmos'
+    },""",
+        "cosmos-en-theme-tooltips",
+    )
+    js = must_replace(
+        js,
+        """      } else if (currentPreset === PRESETS.VINTAGE_DEEP) {
+        lightName = uiStr.themeTooltips.vintageDeep;
+      }
+      const darkName =
+        currentDarkPreset === DARK_PRESETS.CLAUDE_WARM ? uiStr.themeTooltips.warmDark : uiStr.themeTooltips.onyx;""",
+        """      } else if (currentPreset === PRESETS.COSMOS) {
+        lightName = uiStr.themeTooltips.cosmosLight || uiStr.themeTooltips.cosmos;
+      } else if (currentPreset === PRESETS.VINTAGE_DEEP) {
+        lightName = uiStr.themeTooltips.vintageDeep;
+      }
+      const darkName =
+        currentDarkPreset === DARK_PRESETS.COSMOS
+          ? uiStr.themeTooltips.cosmosDark || uiStr.themeTooltips.cosmos
+          : currentDarkPreset === DARK_PRESETS.CLAUDE_WARM
+            ? uiStr.themeTooltips.warmDark
+            : uiStr.themeTooltips.onyx;""",
+        "cosmos-follow-system-desc",
+    )
+    js = must_replace(
+        js,
+        """      // 单一真值源：5 选 1 互斥穷举，从根源上消除双高亮或全灭
+      let activeSlot = PRESETS.MORANDI;
+      if (isNativePreset) {
+        activeSlot = PRESETS.NATIVE;
+      } else if (isDarkNow) {
+        activeSlot = isWarmNight ? DARK_PRESETS.CLAUDE_WARM : DARK_PRESETS.ONYX;
+      } else {
+        activeSlot = currentPreset === PRESETS.ABSOLUTELY ? PRESETS.ABSOLUTELY : PRESETS.MORANDI;
+      }""",
+        """      // 单一真值源：6 选 1 互斥穷举，从根源上消除双高亮或全灭
+      let activeSlot = PRESETS.MORANDI;
+      if (isNativePreset) {
+        activeSlot = PRESETS.NATIVE;
+      } else if (isDarkNow) {
+        activeSlot =
+          currentDarkPreset === DARK_PRESETS.COSMOS
+            ? DARK_PRESETS.COSMOS
+            : isWarmNight
+              ? DARK_PRESETS.CLAUDE_WARM
+              : DARK_PRESETS.ONYX;
+      } else {
+        activeSlot =
+          currentPreset === PRESETS.COSMOS
+            ? PRESETS.COSMOS
+            : currentPreset === PRESETS.ABSOLUTELY
+              ? PRESETS.ABSOLUTELY
+              : PRESETS.MORANDI;
+      }""",
+        "cosmos-active-slot",
+    )
+    js = must_replace(
+        js,
+        """        const morandiBtn = group.querySelector('button[data-ag-morandi-btn="1"]');
+        const bookBtn = group.querySelector('button[data-ag-warm-night-btn="1"]');""",
+        """        const morandiBtn = group.querySelector('button[data-ag-morandi-btn="1"]');
+        const bookBtn = group.querySelector('button[data-ag-warm-night-btn="1"]');
+        const cosmosBtn = group.querySelector('button[data-ag-cosmos-btn="1"]');""",
+        "cosmos-query-btn",
+    )
+    js = must_replace(
+        js,
+        """        if (bookBtn) {
+          const wantBookAria = uiStr.themeTooltips.warmDark;
+          if (bookBtn.getAttribute('aria-label') !== wantBookAria) {
+            bookBtn.setAttribute('aria-label', wantBookAria);
+          }
+        }""",
+        """        if (bookBtn) {
+          const wantBookAria = uiStr.themeTooltips.warmDark;
+          if (bookBtn.getAttribute('aria-label') !== wantBookAria) {
+            bookBtn.setAttribute('aria-label', wantBookAria);
+          }
+        }
+        if (cosmosBtn) {
+          const cosmosOn = activeSlot === PRESETS.COSMOS;
+          if (cosmosOn) {
+            if (!cosmosBtn.hasAttribute('data-pressed')) cosmosBtn.setAttribute('data-pressed', '');
+            if (cosmosBtn.getAttribute('aria-pressed') !== 'true') cosmosBtn.setAttribute('aria-pressed', 'true');
+          } else {
+            if (cosmosBtn.hasAttribute('data-pressed')) cosmosBtn.removeAttribute('data-pressed');
+            if (cosmosBtn.getAttribute('aria-pressed') !== 'false') cosmosBtn.setAttribute('aria-pressed', 'false');
+          }
+          const wantCosAria = uiStr.themeTooltips.cosmos || 'Cosmo Dual';
+          if (cosmosBtn.getAttribute('aria-label') !== wantCosAria) {
+            cosmosBtn.setAttribute('aria-label', wantCosAria);
+          }
+        }""",
+        "cosmos-sync-btn-state",
+    )
+    js = must_replace(
+        js,
+        """      } else if (kind === DARK_PRESETS.CLAUDE_WARM) {
+        if (document.documentElement.getAttribute('data-ag-preset') === PRESETS.NATIVE) {
+          setRuntimeLightPreset(window.__ag_last_non_native_light || PRESETS.MORANDI, true);
+        }
+        setRuntimeDarkPreset(DARK_PRESETS.CLAUDE_WARM, true);
+        const liveDarkBtn = group.querySelector('button[data-ag-native-theme-slot="dark"]');
+        const moonPressed = isThemeBtnPressed(liveDarkBtn);
+        if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
+          window.__ag_internal_moon_click = true;
+          try {
+            liveDarkBtn.click();
+          } finally {
+            window.__ag_internal_moon_click = false;
+          }
+        }
+      }""",
+        """      } else if (kind === DARK_PRESETS.CLAUDE_WARM) {
+        if (document.documentElement.getAttribute('data-ag-preset') === PRESETS.NATIVE) {
+          setRuntimeLightPreset(window.__ag_last_non_native_light || PRESETS.MORANDI, true);
+        }
+        setRuntimeDarkPreset(DARK_PRESETS.CLAUDE_WARM, true);
+        const liveDarkBtn = group.querySelector('button[data-ag-native-theme-slot="dark"]');
+        const moonPressed = isThemeBtnPressed(liveDarkBtn);
+        if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
+          window.__ag_internal_moon_click = true;
+          try {
+            liveDarkBtn.click();
+          } finally {
+            window.__ag_internal_moon_click = false;
+          }
+        }
+      } else if (kind === PRESETS.COSMOS) {
+        const curLP = document.documentElement.getAttribute('data-ag-preset') || '';
+        const curDP = document.documentElement.getAttribute('data-ag-dark-preset') || '';
+        const alreadyCosmosActive = isDarkNow ? curDP === DARK_PRESETS.COSMOS && curLP !== PRESETS.NATIVE : curLP === PRESETS.COSMOS;
+        setRuntimeLightPreset(PRESETS.COSMOS, true);
+        setRuntimeDarkPreset(DARK_PRESETS.COSMOS, true);
+        if (alreadyCosmosActive && !isFollowSystem) {
+          const targetSlot = isDarkNow ? 'light' : 'dark';
+          const toggleTargetBtn = group.querySelector(`button[data-ag-native-theme-slot="${targetSlot}"]`);
+          if (toggleTargetBtn) {
+            if (targetSlot === 'light') window.__ag_internal_sun_click = true;
+            else window.__ag_internal_moon_click = true;
+            try {
+              toggleTargetBtn.click();
+            } finally {
+              window.__ag_internal_sun_click = false;
+              window.__ag_internal_moon_click = false;
+            }
+          }
+        }
+      }
+      if (typeof window.__ag_sync_font_rows_fn === 'function') {
+        requestAnimationFrame(() => { try { window.__ag_sync_font_rows_fn(); } catch (e) {} });
+      }""",
+        "cosmos-handle-custom-click",
+    )
+    js = must_replace(
+        js,
+        """        // 物理挂载在末尾（不干扰 React 前 3 个按钮的 nextSibling 链），由 CSS order 排位
+        group.appendChild(bookBtn);
+      }""",
+        """        // 物理挂载在末尾（不干扰 React 前 3 个按钮的 nextSibling 链），由 CSS order 排位
+        group.appendChild(bookBtn);
+      }
+
+      // 第 6 格：宇宙双境「🪐 Cosmo Dual（深空星渊 × 白夜星云）」按钮
+      let cosmosBtn = group.querySelector('button[data-ag-cosmos-btn="1"]');
+      if (!cosmosBtn) {
+        cosmosBtn = document.createElement('button');
+        cosmosBtn.type = 'button';
+        cosmosBtn.setAttribute('data-ag-cosmos-btn', '1');
+        cosmosBtn.setAttribute('aria-label', getSelfUiStrings().themeTooltips.cosmos || 'Cosmo Dual');
+        cosmosBtn.setAttribute('aria-pressed', 'false');
+        cosmosBtn.className = lightBtn.className;
+
+        const cosSpan = document.createElement('span');
+        cosSpan.className = 'shrink-0 flex items-center';
+        const cosSvg = document.createElementNS(svgNS, 'svg');
+        cosSvg.setAttribute('xmlns', svgNS);
+        cosSvg.setAttribute('width', '16');
+        cosSvg.setAttribute('height', '16');
+        cosSvg.setAttribute('viewBox', '0 0 24 24');
+        cosSvg.setAttribute('fill', 'none');
+        cosSvg.setAttribute('aria-hidden', 'true');
+        const planetBody = document.createElementNS(svgNS, 'circle');
+        planetBody.setAttribute('cx', '12');
+        planetBody.setAttribute('cy', '12');
+        planetBody.setAttribute('r', '5.2');
+        planetBody.setAttribute('stroke', 'currentColor');
+        planetBody.setAttribute('stroke-width', '1.75');
+        const planetRing = document.createElementNS(svgNS, 'ellipse');
+        planetRing.setAttribute('cx', '12');
+        planetRing.setAttribute('cy', '12');
+        planetRing.setAttribute('rx', '10.2');
+        planetRing.setAttribute('ry', '3.3');
+        planetRing.setAttribute('transform', 'rotate(-24 12 12)');
+        planetRing.setAttribute('stroke', 'currentColor');
+        planetRing.setAttribute('stroke-width', '1.5');
+        cosSvg.appendChild(planetBody);
+        cosSvg.appendChild(planetRing);
+        cosSpan.appendChild(cosSvg);
+        cosmosBtn.appendChild(cosSpan);
+
+        cosmosBtn.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(cosmosBtn, getSelfUiStrings().themeTooltips.cosmos || 'Cosmo Dual', false);
+        });
+        cosmosBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        cosmosBtn.addEventListener('focus', () => {
+          scheduleThemeBtnTooltip(cosmosBtn, getSelfUiStrings().themeTooltips.cosmos || 'Cosmo Dual', false);
+        });
+        cosmosBtn.addEventListener('blur', hideThemeBtnTooltip);
+        cosmosBtn.addEventListener('click', (ev) => {
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, PRESETS.COSMOS);
+        });
+
+        group.appendChild(cosmosBtn);
+      }""",
+        "cosmos-mount-btn",
     )
 
     # 9. 强化 setRuntimeUiLang / setRuntimeDarkPreset / setRuntimeLightPreset 双写持久化与主进程/主世界联动
@@ -1015,6 +1351,135 @@ def build_runtime_template() -> int:
     new_ta_cost_model_row = """                  `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-row-cost">${esc(taFormatCurrency(m.costUsd || 0, uiState.costCurrency || 'USD'))}</span>` +
                   `      <span class="ag-ta-num-cell ag-ta-mono ag-ta-num-muted ag-ta-row-calls">${en ? m.calls : `${m.calls}次`}</span>` +"""
     js = must_replace(js, old_ta_cost_model_row, new_ta_cost_model_row, "ta-cost-model-row")
+
+    old_ta_kpi_totals = """        const kpiTotals = taMakeEmptyTotals();
+        const activeDates = new Map();
+        const kpiRootIds = new Set();
+        const kpiSubIds = new Set();
+        const kpiProjKeys = new Set();
+
+        for (const f of facts) {
+          if (!matchesFact(f)) continue;
+          taAddTotals(kpiTotals, f);
+          let dAcc = activeDates.get(f.date);
+          if (!dAcc) {
+            dAcc = { date: f.date, ...taMakeEmptyTotals() };
+            activeDates.set(f.date, dAcc);
+          }
+          taAddTotals(dAcc, f);
+          const c = conversations[f.cid];
+          if (c) {
+            const rId = c.rootId && conversations[c.rootId] ? c.rootId : c.id;
+            kpiRootIds.add(rId);
+            if (c.isSubagent) kpiSubIds.add(c.id);
+            if (c.projectKey) kpiProjKeys.add(c.projectKey);
+          }
+        }
+
+        const activeDayList = [...activeDates.values()];
+        const peakDay = activeDayList.reduce(
+          (best, d) => (!best || taGetMetricVal(d, metric) > taGetMetricVal(best, metric) ? d : best),
+          null
+        );
+        const kpi = {
+          ...kpiTotals,
+          cacheRate: taCalcCacheRate(kpiTotals),
+          activeDays: activeDayList.length,
+          windowDays: state?.selectedDate ? 1 : rangeDays >= 365 ? Math.max(1, activeDayList.length) : rangeDays,
+          peakDay,
+          mainSessions: kpiRootIds.size,
+          subagentCount: kpiSubIds.size,
+          projectCount: kpiProjKeys.size
+        };"""
+    new_ta_kpi_totals = """        const kpiTotals = taMakeEmptyTotals();
+        const kpiMainTotals = taMakeEmptyTotals();
+        const kpiSubTotals = taMakeEmptyTotals();
+        const activeDates = new Map();
+        const kpiRootIds = new Set();
+        const kpiSubIds = new Set();
+        const kpiProjKeys = new Set();
+
+        for (const f of facts) {
+          if (!matchesFact(f)) continue;
+          taAddTotals(kpiTotals, f);
+          const c = conversations[f.cid];
+          if (c?.isSubagent || f.scenario === 'subagent') taAddTotals(kpiSubTotals, f);
+          else taAddTotals(kpiMainTotals, f);
+          let dAcc = activeDates.get(f.date);
+          if (!dAcc) {
+            dAcc = { date: f.date, ...taMakeEmptyTotals() };
+            activeDates.set(f.date, dAcc);
+          }
+          taAddTotals(dAcc, f);
+          if (c) {
+            const rId = c.rootId && conversations[c.rootId] ? c.rootId : c.id;
+            kpiRootIds.add(rId);
+            if (c.isSubagent) kpiSubIds.add(c.id);
+            if (c.projectKey) kpiProjKeys.add(c.projectKey);
+          }
+        }
+
+        const activeDayList = [...activeDates.values()];
+        const peakDay = activeDayList.reduce(
+          (best, d) => (!best || taGetMetricVal(d, metric) > taGetMetricVal(best, metric) ? d : best),
+          null
+        );
+        const mainVal = taGetMetricVal(kpiMainTotals, metric);
+        const subVal = taGetMetricVal(kpiSubTotals, metric);
+        const msTotal = mainVal + subVal;
+        const kpi = {
+          ...kpiTotals,
+          cacheRate: taCalcCacheRate(kpiTotals),
+          activeDays: activeDayList.length,
+          windowDays: state?.selectedDate ? 1 : rangeDays >= 365 ? Math.max(1, activeDayList.length) : rangeDays,
+          peakDay,
+          mainSessions: kpiRootIds.size,
+          subagentCount: kpiSubIds.size,
+          projectCount: kpiProjKeys.size,
+          mainVal,
+          subVal,
+          mainRatio: msTotal > 0 ? mainVal / msTotal : null,
+          subRatio: msTotal > 0 ? subVal / msTotal : null
+        };"""
+    js = must_replace(js, old_ta_kpi_totals, new_ta_kpi_totals, "ta-kpi-main-sub-calc")
+
+    old_ta_kpi_scope_card = """            `<div class="ag-ta-card">` +
+            `  <div class="ag-ta-kpi-lbl">${en ? 'Attribution Scope' : '归因覆盖范围'}</div>` +
+            `  <div class="ag-ta-kpi-val ag-ta-mono">${kpi.mainSessions} <span style="font-size:12px;font-weight:400;color:var(--ag-ta-muted);">${
+              en ? 'sessions' : '主会话'
+            }</span></div>` +
+            `  <div class="ag-ta-kpi-sub">${
+              en
+                ? `<span class="ag-ta-mono">${kpi.projectCount}</span> projects · <span class="ag-ta-mono">${kpi.subagentCount}</span> subagents`
+                : `覆盖 <span class="ag-ta-mono">${kpi.projectCount}</span> 个项目 · 含 <span class="ag-ta-mono">${kpi.subagentCount}</span> 个子 Agent`
+            }</div>` +
+            `</div>`;"""
+    new_ta_kpi_scope_card = """            `<div class="ag-ta-card">` +
+            `  <div class="ag-ta-kpi-lbl">${en ? 'Attribution Scope' : '归因覆盖范围'}</div>` +
+            `  <div class="ag-ta-kpi-val ag-ta-mono">${kpi.mainSessions} <span style="font-size:12px;font-weight:400;color:var(--ag-ta-muted);">${
+              en ? 'sessions' : '主会话'
+            }</span></div>` +
+            `  <div class="ag-ta-kpi-sub">${
+              en
+                ? `<span class="ag-ta-mono">${kpi.projectCount}</span> projects · <span class="ag-ta-mono">${kpi.subagentCount}</span> subagents`
+                : `覆盖 <span class="ag-ta-mono">${kpi.projectCount}</span> 个项目 · 含 <span class="ag-ta-mono">${kpi.subagentCount}</span> 个子 Agent`
+            }</div>` +
+            (kpi.mainRatio !== null
+              ? `  <div class="ag-ta-ms-row ag-ta-mono">` +
+                `    <span>${en ? `Main ${(kpi.mainRatio * 100).toFixed(1)}%` : `主对话 ${(kpi.mainRatio * 100).toFixed(1)}%`}</span>` +
+                `    <span>${en ? `Sub ${(kpi.subRatio * 100).toFixed(1)}%` : `子代理 ${(kpi.subRatio * 100).toFixed(1)}%`}</span>` +
+                `  </div>` +
+                `  <div class="ag-ta-ms-bar" title="${
+                  en
+                    ? `Main ${taFormatMetricVal({ weighted: kpi.mainVal, total: kpi.mainVal, billable: kpi.mainVal, calls: kpi.mainVal }, uiState.metric)} · Subagent ${taFormatMetricVal({ weighted: kpi.subVal, total: kpi.subVal, billable: kpi.subVal, calls: kpi.subVal }, uiState.metric)}`
+                    : `主对话 ${taFormatMetricVal({ weighted: kpi.mainVal, total: kpi.mainVal, billable: kpi.mainVal, calls: kpi.mainVal }, uiState.metric)} · 子代理 ${taFormatMetricVal({ weighted: kpi.subVal, total: kpi.subVal, billable: kpi.subVal, calls: kpi.subVal }, uiState.metric)}`
+                }">` +
+                `    <div class="ag-ta-ms-main" style="width:${(kpi.mainRatio * 100).toFixed(2)}%"></div>` +
+                `    <div class="ag-ta-ms-sub" style="width:${(kpi.subRatio * 100).toFixed(2)}%"></div>` +
+                `  </div>`
+              : '') +
+            `</div>`;"""
+    js = must_replace(js, old_ta_kpi_scope_card, new_ta_kpi_scope_card, "ta-kpi-main-sub-render")
 
     # 10b. Feature #12 (v1.5): 下一句提示词预测 Ghost Bar（8重安全门控 + Tab 仅填不发 + Esc 关闭）
     old_np_hook_tail = """        if (boxCid === cid) {

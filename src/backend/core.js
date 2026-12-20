@@ -122,6 +122,7 @@ function detectCustomUserFonts() {
 
 function normalizeLightPresetLocal(rawVal) {
   const s = String(rawVal || '').trim().toLowerCase();
+  if (s === 'cosmos' || s === 'cosmic' || s === '宇宙双境' || s === '白夜星云' || s === '深空星渊') return 'cosmos';
   if (s === 'morandi' || s === '莫兰迪' || s === '莫兰迪色') return 'morandi';
   if (s === 'absolutely' || s === 'claude-orange' || s === 'absolutely!' || s === 'absolutely！') return 'absolutely';
   if (s === 'claude-desktop-purewhite' || s === 'claude-desktop-official' || s === 'claudedesktop 净白') return 'claude-desktop-purewhite';
@@ -131,6 +132,7 @@ function normalizeLightPresetLocal(rawVal) {
 
 function normalizeDarkPresetLocal(rawVal) {
   const s = String(rawVal || '').trim().toLowerCase();
+  if (s === 'cosmos' || s === 'cosmic' || s === '宇宙双境' || s === '深空星渊' || s === '白夜星云') return 'cosmos';
   if (s === 'claude-warm' || s === 'warm-paper-night' || s === 'claude-night' || s === '暖炭') return 'claude-warm';
   return 'onyx';
 }

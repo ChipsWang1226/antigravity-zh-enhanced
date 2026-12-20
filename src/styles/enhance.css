@@ -249,4 +249,30 @@ html[data-ag-ctx-ring-enhance="1"] :is(#ag-live-metrics-pill, .ag-live-metrics-p
   height: 100%;
   background-color: color-mix(in srgb, var(--foreground, #1f2328) 30%, transparent);
 }
+#ag-token-analytics-panel .ag-ta-ms-row {
+  margin-top: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--ag-ta-muted);
+}
+#ag-token-analytics-panel .ag-ta-ms-bar {
+  margin-top: 4px;
+  display: flex;
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--ag-ta-fg, #1f2328) 10%, transparent);
+}
+#ag-token-analytics-panel .ag-ta-ms-main {
+  height: 100%;
+  background-color: var(--ag-ta-primary, #6366f1);
+}
+#ag-token-analytics-panel .ag-ta-ms-sub {
+  height: 100%;
+  background-color: var(--ag-ta-c2, #0ea5e9);
+}
 /* __AG_V15_ENHANCE_CSS_END__ */
