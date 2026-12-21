@@ -293,6 +293,10 @@ function matchSingleSelector(el, sel) {
   if (s.startsWith('.')) return el.classList.contains(s.slice(1));
   if (/^[a-z0-9]+$/i.test(s)) return el.tagName.toLowerCase() === s.toLowerCase();
   if (s.startsWith('[') && s.endsWith(']')) {
+    if (s.includes('][')) {
+      const segs = s.match(/\[[^\]]+\]/g);
+      return !!(segs && segs.length > 1 && segs.every(seg => matchSingleSelector(el, seg)));
+    }
     const inner = s.slice(1, -1);
     const mEq = inner.match(/^([A-Za-z0-9_-]+)(?:([\^*]?)=["']?([^"']*)["']?)?$/);
     if (!mEq) return false;
@@ -928,6 +932,72 @@ assertEq('Switch to cosmos: data-ag-dark-preset', document.documentElement.getAt
 assertEq('Switch to cosmos: #ag-custom-fonts enabled', customFontsStyle.disabled, false);
 assertEq('Switch to cosmos: localStorage light', localStorage.getItem('theme-color-flavor'), 'cosmos');
 assertEq('Switch to cosmos: localStorage dark', localStorage.getItem('theme-dark-flavor'), 'cosmos');
+assertTrue(
+  'v1.7.1 #ag-ui-widgets includes dual Cosmos button rules',
+  uiWidgetsStyle.textContent.includes('data-ag-cosmos-btn="1"') &&
+  uiWidgetsStyle.textContent.includes('data-ag-cosmos-dark-btn="1"') &&
+  uiWidgetsStyle.textContent.includes('data-ag-active-slot="cosmos-dark"')
+);
+
+const mockSysBtn = makeEl('button', null, { attrs: { 'aria-label': 'system' }, children: [makeEl('svg')] });
+const mockLightBtn = makeEl('button', null, { attrs: { 'aria-label': 'light' }, children: [makeEl('svg')] });
+const mockDarkBtn = makeEl('button', null, { attrs: { 'aria-label': 'dark' }, children: [makeEl('svg')] });
+const mockThemeGroup = makeEl('div', null, {
+  attrs: { 'data-slot': 'toggle-group' },
+  children: [mockSysBtn, mockLightBtn, mockDarkBtn]
+});
+const origMockGroupMatches = mockThemeGroup.matches;
+mockThemeGroup.matches = (sel) => {
+  if (sel === '[data-slot="toggle-group"]:not([data-ag-theme-toggle-group="0"])') {
+    return mockThemeGroup.getAttribute('data-ag-theme-toggle-group') !== '0';
+  }
+  if (sel === '[data-slot="toggle-group"]:not([data-ag-theme-toggle-group])') {
+    return !mockThemeGroup.hasAttribute('data-ag-theme-toggle-group');
+  }
+  if (sel === '[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]') {
+    return mockThemeGroup.getAttribute('data-ag-theme-toggle-group') === '1';
+  }
+  return origMockGroupMatches(sel);
+};
+const mockThemeRow = makeEl('div', null, { children: [makeEl('span', 'Appearance'), mockThemeGroup] });
+const mockThemeCard = makeEl('div', null, { classes: ['agy-card'], children: [mockThemeRow] });
+bodyEl.appendChild(mockThemeCard);
+mockDarkBtn.addEventListener('click', () => {
+  bodyEl.classList.add('dark');
+  mockDarkBtn.setAttribute('data-pressed', '');
+  mockLightBtn.removeAttribute('data-pressed');
+  mockSysBtn.removeAttribute('data-pressed');
+  window.__ag_sync_preset_fn();
+});
+mockLightBtn.addEventListener('click', () => {
+  bodyEl.classList.remove('dark');
+  mockLightBtn.setAttribute('data-pressed', '');
+  mockDarkBtn.removeAttribute('data-pressed');
+  mockSysBtn.removeAttribute('data-pressed');
+  window.__ag_sync_preset_fn();
+});
+window.__ag_ensure_warm_night_btn_fn(mockThemeGroup, true);
+const mockCosLightBtn = mockThemeGroup.querySelector('button[data-ag-cosmos-btn="1"]');
+const mockCosDarkBtn = mockThemeGroup.querySelector('button[data-ag-cosmos-dark-btn="1"]');
+assertTrue('Dual Cosmos buttons mounted (light & dark)', !!mockCosLightBtn && !!mockCosDarkBtn);
+bodyEl.classList.remove('dark');
+window.__ag_sync_preset_fn();
+assertEq('Cosmos Light highlights cosmos slot', mockThemeGroup.getAttribute('data-ag-active-slot'), 'cosmos');
+assertEq('Cosmos Light button aria-pressed=true', mockCosLightBtn.getAttribute('aria-pressed'), 'true');
+assertEq('Cosmos Dark button aria-pressed=false in light mode', mockCosDarkBtn.getAttribute('aria-pressed'), 'false');
+
+window.__ag_set_dark_preset_fn('onyx', true);
+mockCosDarkBtn.click();
+assertEq('Clicking Cosmos Dark switches body to dark mode', bodyEl.classList.contains('dark'), true);
+assertEq('Clicking Cosmos Dark sets data-ag-dark-preset=cosmos', document.documentElement.getAttribute('data-ag-dark-preset'), 'cosmos');
+assertEq('Cosmos Dark highlights cosmos-dark slot', mockThemeGroup.getAttribute('data-ag-active-slot'), 'cosmos-dark');
+assertEq('Cosmos Dark button aria-pressed=true', mockCosDarkBtn.getAttribute('aria-pressed'), 'true');
+assertEq('Cosmos Light button aria-pressed=false in dark mode', mockCosLightBtn.getAttribute('aria-pressed'), 'false');
+
+window.__ag_ensure_warm_night_btn_fn(mockThemeGroup, true);
+assertEq('forceRemount preserves toggle-group with dual Cosmos buttons', mockThemeGroup.getAttribute('data-ag-theme-toggle-group'), '1');
+bodyEl.classList.remove('dark');
+mockThemeCard.remove();
 
 window.__ag_set_dark_preset_fn('onyx', true);
 window.__ag_set_light_preset_fn('native', true);

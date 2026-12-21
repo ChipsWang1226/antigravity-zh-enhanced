@@ -923,8 +923,8 @@ def build_runtime_template() -> int:
         """        warmDark: '暖纸深色',
         onyx: '深色',
         cosmos: '宇宙双境（星渊 / 星云）',
-        cosmosLight: '白夜星云',
-        cosmosDark: '深空星渊'
+        cosmosLight: '白夜星云（浅色宇宙）',
+        cosmosDark: '深空星渊（深色宇宙）'
       },""",
         "cosmos-zh-theme-tooltips",
     )
@@ -936,8 +936,8 @@ def build_runtime_template() -> int:
         """      warmDark: 'Warm Dark',
       onyx: 'Dark',
       cosmos: 'Cosmo Dual (Cosmos / Nebula)',
-      cosmosLight: 'Light Nebula',
-      cosmosDark: 'Dark Cosmos'
+      cosmosLight: 'Light Nebula (Cosmos Light)',
+      cosmosDark: 'Dark Cosmos (Cosmos Dark)'
     },""",
         "cosmos-en-theme-tooltips",
     )
@@ -972,14 +972,14 @@ def build_runtime_template() -> int:
       } else {
         activeSlot = currentPreset === PRESETS.ABSOLUTELY ? PRESETS.ABSOLUTELY : PRESETS.MORANDI;
       }""",
-        """      // 单一真值源：6 选 1 互斥穷举，从根源上消除双高亮或全灭
+        """      // 单一真值源：7 选 1 互斥穷举（原版 / 3 浅色 / 3 深色），从根源上消除双高亮或全灭
       let activeSlot = PRESETS.MORANDI;
       if (isNativePreset) {
         activeSlot = PRESETS.NATIVE;
       } else if (isDarkNow) {
         activeSlot =
           currentDarkPreset === DARK_PRESETS.COSMOS
-            ? DARK_PRESETS.COSMOS
+            ? 'cosmos-dark'
             : isWarmNight
               ? DARK_PRESETS.CLAUDE_WARM
               : DARK_PRESETS.ONYX;
@@ -999,7 +999,8 @@ def build_runtime_template() -> int:
         const bookBtn = group.querySelector('button[data-ag-warm-night-btn="1"]');""",
         """        const morandiBtn = group.querySelector('button[data-ag-morandi-btn="1"]');
         const bookBtn = group.querySelector('button[data-ag-warm-night-btn="1"]');
-        const cosmosBtn = group.querySelector('button[data-ag-cosmos-btn="1"]');""",
+        const cosmosBtn = group.querySelector('button[data-ag-cosmos-btn="1"]');
+        const cosmosDarkBtn = group.querySelector('button[data-ag-cosmos-dark-btn="1"]');""",
         "cosmos-query-btn",
     )
     js = must_replace(
@@ -1017,17 +1018,31 @@ def build_runtime_template() -> int:
           }
         }
         if (cosmosBtn) {
-          const cosmosOn = activeSlot === PRESETS.COSMOS;
-          if (cosmosOn) {
+          const cosmosLightOn = activeSlot === PRESETS.COSMOS;
+          if (cosmosLightOn) {
             if (!cosmosBtn.hasAttribute('data-pressed')) cosmosBtn.setAttribute('data-pressed', '');
             if (cosmosBtn.getAttribute('aria-pressed') !== 'true') cosmosBtn.setAttribute('aria-pressed', 'true');
           } else {
             if (cosmosBtn.hasAttribute('data-pressed')) cosmosBtn.removeAttribute('data-pressed');
             if (cosmosBtn.getAttribute('aria-pressed') !== 'false') cosmosBtn.setAttribute('aria-pressed', 'false');
           }
-          const wantCosAria = uiStr.themeTooltips.cosmos || 'Cosmo Dual';
-          if (cosmosBtn.getAttribute('aria-label') !== wantCosAria) {
-            cosmosBtn.setAttribute('aria-label', wantCosAria);
+          const wantCosLightAria = uiStr.themeTooltips.cosmosLight || uiStr.themeTooltips.cosmos || 'Light Nebula';
+          if (cosmosBtn.getAttribute('aria-label') !== wantCosLightAria) {
+            cosmosBtn.setAttribute('aria-label', wantCosLightAria);
+          }
+        }
+        if (cosmosDarkBtn) {
+          const cosmosDarkOn = activeSlot === 'cosmos-dark';
+          if (cosmosDarkOn) {
+            if (!cosmosDarkBtn.hasAttribute('data-pressed')) cosmosDarkBtn.setAttribute('data-pressed', '');
+            if (cosmosDarkBtn.getAttribute('aria-pressed') !== 'true') cosmosDarkBtn.setAttribute('aria-pressed', 'true');
+          } else {
+            if (cosmosDarkBtn.hasAttribute('data-pressed')) cosmosDarkBtn.removeAttribute('data-pressed');
+            if (cosmosDarkBtn.getAttribute('aria-pressed') !== 'false') cosmosDarkBtn.setAttribute('aria-pressed', 'false');
+          }
+          const wantCosDarkAria = uiStr.themeTooltips.cosmosDark || uiStr.themeTooltips.cosmos || 'Dark Cosmos';
+          if (cosmosDarkBtn.getAttribute('aria-label') !== wantCosDarkAria) {
+            cosmosDarkBtn.setAttribute('aria-label', wantCosDarkAria);
           }
         }""",
         "cosmos-sync-btn-state",
@@ -1066,23 +1081,30 @@ def build_runtime_template() -> int:
           }
         }
       } else if (kind === PRESETS.COSMOS) {
-        const curLP = document.documentElement.getAttribute('data-ag-preset') || '';
-        const curDP = document.documentElement.getAttribute('data-ag-dark-preset') || '';
-        const alreadyCosmosActive = isDarkNow ? curDP === DARK_PRESETS.COSMOS && curLP !== PRESETS.NATIVE : curLP === PRESETS.COSMOS;
         setRuntimeLightPreset(PRESETS.COSMOS, true);
+        const liveLightBtn = group.querySelector('button[data-ag-native-theme-slot="light"]');
+        const sunPressed = isThemeBtnPressed(liveLightBtn);
+        if (liveLightBtn && !sunPressed && !(isFollowSystem && !isDarkNow)) {
+          window.__ag_internal_sun_click = true;
+          try {
+            liveLightBtn.click();
+          } finally {
+            window.__ag_internal_sun_click = false;
+          }
+        }
+      } else if (kind === 'cosmos-dark') {
+        if (document.documentElement.getAttribute('data-ag-preset') === PRESETS.NATIVE) {
+          setRuntimeLightPreset(window.__ag_last_non_native_light || PRESETS.COSMOS, true);
+        }
         setRuntimeDarkPreset(DARK_PRESETS.COSMOS, true);
-        if (alreadyCosmosActive && !isFollowSystem) {
-          const targetSlot = isDarkNow ? 'light' : 'dark';
-          const toggleTargetBtn = group.querySelector(`button[data-ag-native-theme-slot="${targetSlot}"]`);
-          if (toggleTargetBtn) {
-            if (targetSlot === 'light') window.__ag_internal_sun_click = true;
-            else window.__ag_internal_moon_click = true;
-            try {
-              toggleTargetBtn.click();
-            } finally {
-              window.__ag_internal_sun_click = false;
-              window.__ag_internal_moon_click = false;
-            }
+        const liveDarkBtn = group.querySelector('button[data-ag-native-theme-slot="dark"]');
+        const moonPressed = isThemeBtnPressed(liveDarkBtn);
+        if (liveDarkBtn && !moonPressed && !(isFollowSystem && isDarkNow)) {
+          window.__ag_internal_moon_click = true;
+          try {
+            liveDarkBtn.click();
+          } finally {
+            window.__ag_internal_moon_click = false;
           }
         }
       }
@@ -1093,6 +1115,18 @@ def build_runtime_template() -> int:
     )
     js = must_replace(
         js,
+        """          !ch.hasAttribute('data-ag-warm-night-btn') &&
+          !ch.hasAttribute('data-ag-morandi-btn')
+        ) {""",
+        """          !ch.hasAttribute('data-ag-warm-night-btn') &&
+          !ch.hasAttribute('data-ag-morandi-btn') &&
+          !ch.hasAttribute('data-ag-cosmos-btn') &&
+          !ch.hasAttribute('data-ag-cosmos-dark-btn')
+        ) {""",
+        "cosmos-exclude-identify-native-btns",
+    )
+    js = must_replace(
+        js,
         """        // 物理挂载在末尾（不干扰 React 前 3 个按钮的 nextSibling 链），由 CSS order 排位
         group.appendChild(bookBtn);
       }""",
@@ -1100,15 +1134,64 @@ def build_runtime_template() -> int:
         group.appendChild(bookBtn);
       }
 
-      // 第 6 格：宇宙双境「🪐 Cosmo Dual（深空星渊 × 白夜星云）」按钮
+      // 第 4 格：宇宙浅色「✦ 白夜星云（Light Nebula）」按钮
       let cosmosBtn = group.querySelector('button[data-ag-cosmos-btn="1"]');
       if (!cosmosBtn) {
         cosmosBtn = document.createElement('button');
         cosmosBtn.type = 'button';
         cosmosBtn.setAttribute('data-ag-cosmos-btn', '1');
-        cosmosBtn.setAttribute('aria-label', getSelfUiStrings().themeTooltips.cosmos || 'Cosmo Dual');
+        cosmosBtn.setAttribute('aria-label', getSelfUiStrings().themeTooltips.cosmosLight || 'Light Nebula');
         cosmosBtn.setAttribute('aria-pressed', 'false');
         cosmosBtn.className = lightBtn.className;
+
+        const nebSpan = document.createElement('span');
+        nebSpan.className = 'shrink-0 flex items-center';
+        const nebSvg = document.createElementNS(svgNS, 'svg');
+        nebSvg.setAttribute('xmlns', svgNS);
+        nebSvg.setAttribute('width', '16');
+        nebSvg.setAttribute('height', '16');
+        nebSvg.setAttribute('viewBox', '0 0 24 24');
+        nebSvg.setAttribute('fill', 'none');
+        nebSvg.setAttribute('aria-hidden', 'true');
+        const nebStar = document.createElementNS(svgNS, 'path');
+        nebStar.setAttribute('d', 'M12 3.2L14.1 9.5L20.4 11.6L14.1 13.7L12 20L9.9 13.7L3.6 11.6L9.9 9.5Z');
+        nebStar.setAttribute('stroke', 'currentColor');
+        nebStar.setAttribute('stroke-width', '1.65');
+        nebStar.setAttribute('stroke-linejoin', 'round');
+        const nebOrb = document.createElementNS(svgNS, 'circle');
+        nebOrb.setAttribute('cx', '18.2');
+        nebOrb.setAttribute('cy', '5.8');
+        nebOrb.setAttribute('r', '1.35');
+        nebOrb.setAttribute('fill', 'currentColor');
+        nebSvg.appendChild(nebStar);
+        nebSvg.appendChild(nebOrb);
+        nebSpan.appendChild(nebSvg);
+        cosmosBtn.appendChild(nebSpan);
+
+        cosmosBtn.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(cosmosBtn, getSelfUiStrings().themeTooltips.cosmosLight || 'Light Nebula', false);
+        });
+        cosmosBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        cosmosBtn.addEventListener('focus', () => {
+          scheduleThemeBtnTooltip(cosmosBtn, getSelfUiStrings().themeTooltips.cosmosLight || 'Light Nebula', false);
+        });
+        cosmosBtn.addEventListener('blur', hideThemeBtnTooltip);
+        cosmosBtn.addEventListener('click', (ev) => {
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, PRESETS.COSMOS);
+        });
+
+        group.appendChild(cosmosBtn);
+      }
+
+      // 第 7 格：宇宙深色「🪐 深空星渊（Dark Cosmos）」按钮
+      let cosmosDarkBtn = group.querySelector('button[data-ag-cosmos-dark-btn="1"]');
+      if (!cosmosDarkBtn) {
+        cosmosDarkBtn = document.createElement('button');
+        cosmosDarkBtn.type = 'button';
+        cosmosDarkBtn.setAttribute('data-ag-cosmos-dark-btn', '1');
+        cosmosDarkBtn.setAttribute('aria-label', getSelfUiStrings().themeTooltips.cosmosDark || 'Dark Cosmos');
+        cosmosDarkBtn.setAttribute('aria-pressed', 'false');
+        cosmosDarkBtn.className = lightBtn.className;
 
         const cosSpan = document.createElement('span');
         cosSpan.className = 'shrink-0 flex items-center';
@@ -1136,21 +1219,21 @@ def build_runtime_template() -> int:
         cosSvg.appendChild(planetBody);
         cosSvg.appendChild(planetRing);
         cosSpan.appendChild(cosSvg);
-        cosmosBtn.appendChild(cosSpan);
+        cosmosDarkBtn.appendChild(cosSpan);
 
-        cosmosBtn.addEventListener('mouseenter', () => {
-          scheduleThemeBtnTooltip(cosmosBtn, getSelfUiStrings().themeTooltips.cosmos || 'Cosmo Dual', false);
+        cosmosDarkBtn.addEventListener('mouseenter', () => {
+          scheduleThemeBtnTooltip(cosmosDarkBtn, getSelfUiStrings().themeTooltips.cosmosDark || 'Dark Cosmos', false);
         });
-        cosmosBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
-        cosmosBtn.addEventListener('focus', () => {
-          scheduleThemeBtnTooltip(cosmosBtn, getSelfUiStrings().themeTooltips.cosmos || 'Cosmo Dual', false);
+        cosmosDarkBtn.addEventListener('mouseleave', hideThemeBtnTooltip);
+        cosmosDarkBtn.addEventListener('focus', () => {
+          scheduleThemeBtnTooltip(cosmosDarkBtn, getSelfUiStrings().themeTooltips.cosmosDark || 'Dark Cosmos', false);
         });
-        cosmosBtn.addEventListener('blur', hideThemeBtnTooltip);
-        cosmosBtn.addEventListener('click', (ev) => {
-          window.__ag_handle_custom_theme_btn_click?.(ev, group, PRESETS.COSMOS);
+        cosmosDarkBtn.addEventListener('blur', hideThemeBtnTooltip);
+        cosmosDarkBtn.addEventListener('click', (ev) => {
+          window.__ag_handle_custom_theme_btn_click?.(ev, group, 'cosmos-dark');
         });
 
-        group.appendChild(cosmosBtn);
+        group.appendChild(cosmosDarkBtn);
       }""",
         "cosmos-mount-btn",
     )

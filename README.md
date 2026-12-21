@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.7.0)
+# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.7.1)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -30,8 +30,8 @@
 
 ### 2. 双语秒切、6 套主题皮肤（含宇宙双境）与独立字体搭配
 
-- 在「**系统设置 → 外观设置**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | 📖 暖纸深色 | 🌙 深色 | 🪐 宇宙双境 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
-- **🌌 宇宙双境动态主题（`v1.7.0` 新增）**：点击第 6 个行星环按钮 `🪐` 即可启用 **深空星渊（Dark Cosmos，深色）× 白夜星云（Light Nebula，浅色）** 双境主题（自动联动「跟随系统」，也可在下方「智能增强工具」调节 `[静态 | 均衡 | 沉浸]` 动态画质与背景代码雨开关）；内置 WebGL 着色器 + Canvas 2D 回退，切回其他主题时自动释放 GPU 上下文。
+- 在「**系统设置 → 外观设置**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | ✦ 白夜星云 | 📖 暖纸深色 | 🌙 深色 | 🪐 深空星渊 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
+- **🌌 宇宙双境动态主题（`v1.7.0` / `v1.7.1`）**：提供 **✦ 白夜星云（Light Nebula，浅色）** 与 **🪐 深空星渊（Dark Cosmos，深色）** 两颗独立按钮一键直达（同时支持配合「跟随系统」昼夜自动切换），并可在下方「智能增强工具」调节 `[静态 | 均衡 | 沉浸]` 动态画质与背景代码雨开关；内置 WebGL 着色器 + Canvas 2D 回退，切回其他主题时自动释放 GPU 上下文。
 - **独立字体搭配面板**：支持 **界面字体 / 对话正文 / 输入框字体 / 代码与终端** 4 组独立字体选择器、6 档**正文字号**（`默认 / 14 / 15 / 16 / 17 / 18`）与一键**恢复默认**；开箱支持苹果自带 **苹方 (`PingFang SC`)**，并自动扫描 `~/Library/Fonts/` 与 `/Library/Fonts/` 中的自定义字体。
 
 <p align="center">

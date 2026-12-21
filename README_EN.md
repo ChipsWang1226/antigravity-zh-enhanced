@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.7.0)
+# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.7.1)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -30,8 +30,8 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 
 ### 2. Lossless Bilingual Toggle, 6 Built-in Themes (Incl. Cosmo Dual) & Independent Font Picker
 
-- Under **Settings → Appearance**, switch **`[ EN | 中文 ]`** instantly with zero restart, or choose from 6 built-in themes (**Native**, **Absolutely!**, **Morandi**, **Warm Paper Dark**, **Onyx Dark**, and **🪐 Cosmo Dual**) plus **Follow System** (defaults to **Native** on fresh install).
-- **🌌 Cosmo Dual Dynamic Theme (`v1.7.0`)**: Click the 6th ringed-planet button `🪐` to enable **Dark Cosmos (dark) × Light Nebula (light)** with WebGL shader + Canvas 2D fallback, 3-tier motion budget (`Static / Balanced / Immersive`), and background code rain toggle under **Smart Enhancements** (automatically disposes WebGL resources when switching to any other theme).
+- Under **Settings → Appearance**, switch **`[ EN | 中文 ]`** instantly with zero restart, or choose from **Native**, **Absolutely!**, **Morandi**, **✦ Light Nebula**, **Warm Paper Dark**, **Onyx Dark**, and **🪐 Dark Cosmos** plus **Follow System** (defaults to **Native** on fresh install).
+- **🌌 Cosmo Dual Dynamic Theme (`v1.7.0` / `v1.7.1`)**: Dedicated **✦ Light Nebula (light)** and **🪐 Dark Cosmos (dark)** buttons let you enter either look in one click (or pair them automatically with **Follow System**), with WebGL shader + Canvas 2D fallback, 3-tier motion budget (`Static / Balanced / Immersive`), and background code rain toggle under **Smart Enhancements** (automatically disposes WebGL resources when switching to any other theme).
 - **Independent Font Pairing**: Configure 4 independent font slots (**UI Font** / **Chat Body** / **Input Font** / **Code & Terminal**), 6 **Body Font Sizes** (`Default / 14 / 15 / 16 / 17 / 18`), and one-click **Reset**. Supports Apple **PingFang SC** out of the box and auto-scans custom fonts in `~/Library/Fonts/` and `/Library/Fonts/`.
 
 <p align="center">

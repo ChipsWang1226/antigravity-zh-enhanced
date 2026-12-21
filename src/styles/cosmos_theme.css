@@ -1,10 +1,29 @@
 /* __AG_COSMOS_THEME_CSS_START__ */
 /* Adapted from gggGalvin/cosmo-dual (MIT License) for Antigravity Dual Cosmos Preset & Splash */
 
-/* 1. 顶部第 6 个主题切换按钮（🪐 宇宙双境：深空星渊 × 白夜星云） */
+/* 1. 顶部主题切换栏排序与宇宙双境独立双按钮（浅色：白夜星云 / 深色：深空星渊） */
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-native-theme-slot="system"] {
+  order: 1;
+}
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-native-theme-slot="light"] {
+  order: 2;
+}
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-morandi-btn="1"] {
+  order: 3;
+}
 [data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-cosmos-btn="1"] {
+  order: 4;
+}
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-warm-night-btn="1"] {
+  order: 5;
+}
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-native-theme-slot="dark"] {
   order: 6;
 }
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"] > button[data-ag-cosmos-dark-btn="1"] {
+  order: 7;
+}
+
 body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot="cosmos"] > button[data-ag-cosmos-btn="1"]:is(*, [data-pressed]),
 [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot="cosmos"] > button[data-ag-cosmos-btn="1"]:is(*, [data-pressed]) {
   background-color: var(--onyx-raised, var(--card, #FFFFFF)) !important;
@@ -13,8 +32,15 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][
 }
 :is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot="cosmos"] > button[data-ag-cosmos-btn="1"]:is(*, [data-pressed]) {
   background-color: var(--onyx-selected, #252E34) !important;
-  color: #C5BFDC !important;
+  color: #A59BF6 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 1px 3px rgba(0, 0, 0, 0.36) !important;
+}
+body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot="cosmos-dark"] > button[data-ag-cosmos-dark-btn="1"]:is(*, [data-pressed]),
+[data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot="cosmos-dark"] > button[data-ag-cosmos-dark-btn="1"]:is(*, [data-pressed]),
+:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][data-ag-active-slot="cosmos-dark"] > button[data-ag-cosmos-dark-btn="1"]:is(*, [data-pressed]) {
+  background-color: var(--onyx-selected, #272B42) !important;
+  color: #C5BFDC !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 4px rgba(0, 0, 0, 0.42) !important;
 }
 
 /* 2. 背景星空 WebGL/2D 画布容器（仅在 cosmos 主题激活时挂载） */
@@ -127,10 +153,21 @@ html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-prese
   --placeholder: #7D849B !important;
   --border: rgba(170, 163, 198, 0.20) !important;
   --sash-line: rgba(170, 163, 198, 0.16) !important;
+  --onyx-frame: rgba(13, 15, 22, 0.72) !important;
+  --onyx-well: rgba(16, 18, 26, 0.62) !important;
   --onyx-raised: rgba(34, 37, 52, 0.78) !important;
   --onyx-selected: rgba(158, 140, 248, 0.22) !important;
+  --onyx-key: rgba(46, 50, 72, 0.84) !important;
   --ag-composer-tray-bg: rgba(24, 27, 40, 0.72) !important;
   --ag-composer-tray-divider: rgba(170, 163, 198, 0.18) !important;
+  --ag-composer-card-bg: rgba(22, 25, 37, 0.74) !important;
+  --ag-seal-chat-border: rgba(170, 163, 198, 0.26) !important;
+  --ag-seal-chat-hover-border: rgba(197, 191, 220, 0.44) !important;
+  --ag-seal-chat-focus-border: #9E8CF8 !important;
+  --ag-seal-chat-shadow: 0 18px 42px rgba(0, 0, 0, 0.40) !important;
+  --ag-seal-chat-focus-shadow: 0 18px 46px rgba(94, 84, 232, 0.24) !important;
+  --ag-send-btn-bg: #7E6BF2 !important;
+  --ag-send-btn-hover-bg: #9282F7 !important;
   --ag-upd-accent: #A594FF;
   --ag-upd-fg: #D5CEFF;
   --ag-upd-bg: rgba(158, 140, 248, 0.16);
@@ -138,7 +175,7 @@ html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-prese
   --ag-upd-btn-fg: #FFFFFF;
 }
 
-html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body:not([data-has-browser-hole="true"]) :is(#root, .agy-shell, .agy-home, [data-testid="conversation-view"], [data-main-content-body]) {
+html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body:not([data-has-browser-hole="true"]) :is(#root, .agy-shell, .agy-home, .agy-inset-shell, [data-testid="conversation-view"], [data-main-content-body], [data-testid="agent-panel"]) {
   background-color: transparent !important;
 }
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body [data-testid="sidebar-split"] > :first-child {
@@ -195,10 +232,21 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body {
   --placeholder: #8B94AE !important;
   --border: rgba(45, 52, 98, 0.12) !important;
   --sash-line: rgba(45, 52, 98, 0.10) !important;
+  --onyx-frame: rgba(240, 239, 250, 0.72) !important;
+  --onyx-well: rgba(246, 245, 252, 0.66) !important;
   --onyx-raised: rgba(255, 255, 255, 0.90) !important;
   --onyx-selected: rgba(94, 84, 232, 0.12) !important;
+  --onyx-key: rgba(255, 255, 255, 0.92) !important;
   --ag-composer-tray-bg: rgba(246, 245, 253, 0.80) !important;
   --ag-composer-tray-divider: rgba(94, 84, 232, 0.14) !important;
+  --ag-composer-card-bg: rgba(255, 255, 255, 0.82) !important;
+  --ag-seal-chat-border: rgba(94, 84, 232, 0.20) !important;
+  --ag-seal-chat-hover-border: rgba(94, 84, 232, 0.36) !important;
+  --ag-seal-chat-focus-border: #5E54E8 !important;
+  --ag-seal-chat-shadow: 0 16px 40px -10px rgba(58, 64, 128, 0.16) !important;
+  --ag-seal-chat-focus-shadow: 0 18px 44px -8px rgba(94, 84, 232, 0.22) !important;
+  --ag-send-btn-bg: #5E54E8 !important;
+  --ag-send-btn-hover-bg: #4F45D8 !important;
   --ag-upd-accent: #5E54E8;
   --ag-upd-fg: #4338CA;
   --ag-upd-bg: rgba(94, 84, 232, 0.12);
@@ -206,7 +254,7 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body {
   --ag-upd-btn-fg: #FFFFFF;
 }
 
-html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body:not([data-has-browser-hole="true"]) :is(#root, .agy-shell, .agy-home, [data-testid="conversation-view"], [data-main-content-body]) {
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body:not([data-has-browser-hole="true"]) :is(#root, .agy-shell, .agy-home, .agy-inset-shell, [data-testid="conversation-view"], [data-main-content-body], [data-testid="agent-panel"]) {
   background-color: transparent !important;
 }
 html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body [data-testid="sidebar-split"] > :first-child {

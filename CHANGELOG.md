@@ -6,6 +6,34 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.7.1] - 2026-12-21 (`20261221-v1.7.1`)
+
+### 🛠️ 宇宙双境深浅双按钮拆分 & 深色星渊透明层修复
+
+- **浅色「✦ 白夜星云」与深色「🪐 深空星渊」独立按钮**（`build_assets.py`、`src/styles/cosmos_theme.css`）：
+  - 将原先合二为一的单颗 `🪐` 按钮拆分为两个对称独立按钮，与 `[✳️ Light]` / `[MO 莫兰迪]`（浅色区）及 `[📖 暖纸深色]` / `[🌙 深色]`（深色区）对齐排列，点击 `🪐` 可在任何模式（含「跟随系统」浅色白天状态下）一键直达 **深空星渊（Dark Cosmos）**，点击 `✦` 一键直达 **白夜星云（Light Nebula）**；
+  - 完善 `[data-ag-active-slot="cosmos"]` 与 `[data-ag-active-slot="cosmos-dark"]` 高亮互斥判定，修复 `identifyNativeThemeButtons` 在重复扫描挂载场景下可能误计入自定义宇宙按钮的问题；
+  - 补全深空星渊与白夜星云的 `--ag-composer-card-bg`、`--ag-seal-chat-*`、`--ag-send-btn-*` 与 `.agy-inset-shell` / `[data-testid="agent-panel"]` 透明层规则，并在 `test_suite.py` 新增双按钮挂载、深色点击切换与重挂载回归断言。
+
+> **English Summary**: Patch release `v1.7.1` splits Cosmo Dual into two explicit preset buttons in **Settings → Appearance** — **✦ Light Nebula (`cosmos`)** in the light group and **🪐 Dark Cosmos (`cosmos-dark`)** in the dark group — so users can switch straight into Dark Cosmos even when Follow System is active during daytime; also fixes `identifyNativeThemeButtons` remount detection and completes composer-card / wax-seal transparency variables in `cosmos_theme.css`.
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.7.0...v1.7.1](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.7.0...v1.7.1)
+
+---
+
 ## [v1.7.0] - 2026-12-20 (`20261220-v1.7.0`)
 
 ### 🌌 第 6 套双色动态主题：「🪐 宇宙双境（Dark Cosmos × Light Nebula）」
