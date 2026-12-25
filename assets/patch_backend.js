@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.8.00 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.8.01 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -31,7 +31,7 @@ const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
 const RUNTIME_DIR = path.join(GEMINI_DIR, 'patch_runtime');
 const RUNTIME_PATCHER_PATH = path.join(RUNTIME_DIR, 'antigravity_patcher.py');
 const AUTO_REPATCH_LOG_PATH = path.join(CACHE_DIR, 'auto-repatch.log');
-const BASE_VERSION = '20261225-v1.8.00';
+const BASE_VERSION = '20261225-v1.8.01';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -5798,7 +5798,7 @@ function initPatchBackend() {
           ok: false,
           hasUpdate: false,
           currentVersion: curVer,
-          currentDisplay: 'v1.8.00',
+          currentDisplay: 'v1.8.01',
           currentBuildId: BASE_VERSION,
           releasePageUrl: PATCH_RELEASES_PAGE,
           error: fetchErr || 'network_error',
@@ -6117,7 +6117,8 @@ function initPatchBackend() {
 
 
 const PATCH_REPO_OWNER = 'ChipsWang1226';
-const PATCH_REPO_NAME = 'antigravity-zh-enhanced';
+const PATCH_REPO_NAME = 'antigravity-theme-suite';
+const PATCH_ALLOWED_REPO_NAMES = [PATCH_REPO_NAME, 'antigravity-zh-enhanced'];
 const PATCH_RELEASES_API = `https://api.github.com/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases/latest`;
 const PATCH_RELEASES_ATOM = `https://github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases.atom`;
 const PATCH_RAW_VERSION_URL = `https://raw.githubusercontent.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/main/version.json`;
@@ -6148,7 +6149,7 @@ function comparePatchSemver(a, b) {
 }
 
 function resolveCurrentPatchVersion() {
-  const disp = 'v1.8.00';
+  const disp = 'v1.8.01';
   if (disp && !disp.startsWith('__PATCH_')) {
     return disp.replace(/^v/i, '');
   }
@@ -6186,13 +6187,15 @@ function isAllowedPatchDownloadUrl(rawUrl) {
     }
     if (pathname.includes('..')) return false;
     if (host === 'codeload.github.com') {
-      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/`);
+      return PATCH_ALLOWED_REPO_NAMES.some((name) => pathname.startsWith(`/${PATCH_REPO_OWNER}/${name}/zip/`));
     }
     if (host === 'github.com') {
-      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`) || pathname === `/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}`;
+      return PATCH_ALLOWED_REPO_NAMES.some(
+        (name) => pathname.startsWith(`/${PATCH_REPO_OWNER}/${name}/`) || pathname === `/${PATCH_REPO_OWNER}/${name}`
+      );
     }
     if (host === 'api.github.com') {
-      return pathname.startsWith(`/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`);
+      return PATCH_ALLOWED_REPO_NAMES.some((name) => pathname.startsWith(`/repos/${PATCH_REPO_OWNER}/${name}/`));
     }
     if (host === 'objects.githubusercontent.com' || host === 'release-assets.githubusercontent.com') {
       return true;
@@ -6328,7 +6331,7 @@ async function fetchJsonWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/vnd.github+json, application/json',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.8.00`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.8.01`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6343,7 +6346,7 @@ async function fetchTextWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/atom+xml, application/xml, text/plain, */*',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.8.00`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.8.01`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6403,7 +6406,7 @@ async function downloadVerifiedZipBuffer(urlStr, timeoutMs = 45000) {
     method: 'GET',
     redirect: 'follow',
     headers: {
-      'User-Agent': `${PATCH_REPO_NAME}/v1.8.00`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.8.01`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6455,7 +6458,7 @@ function findExtractedPatchRepoRoot(extractDir) {
 
 
 // ============================================================================
-// 原生无 CDP 内联 Diff 与 Omni 侧边栏本地预览后端（专为 antigravity-zh-enhanced 轻量重写）
+// 原生无 CDP 内联 Diff 与 Omni 侧边栏本地预览后端（专为 antigravity-theme-suite 轻量重写）
 // ============================================================================
 const AG_SENSITIVE_BASENAMES = new Set([
   '.env', '.env.local', '.env.production', '.env.development', '.env.secret',

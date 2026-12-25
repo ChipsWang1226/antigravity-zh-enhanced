@@ -2,7 +2,9 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Theme & Enhancement Suite (v1.8.00)
+# Google Antigravity 2.0+ macOS Theme & Enhancement Suite (v1.8.01)
+
+<p align="center"><sub>Formerly <code>antigravity-zh-enhanced</code>, now renamed to <code>antigravity-theme-suite</code> (legacy URLs redirect automatically on GitHub and remain allowlisted by the in-app updater).</sub></p>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -163,8 +165,8 @@ Embeds backend capabilities directly into Antigravity's main process (`dist/patc
 If you prefer not to run terminal commands manually, simply paste this repository URL into **Antigravity** and ask it to install or upgrade it for you:
 
 ```text
-Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README:
-https://github.com/ChipsWang1226/antigravity-zh-enhanced
+Please clone and install or upgrade to the latest version of the Antigravity Theme & Enhancement Suite from this repository following its README:
+https://github.com/ChipsWang1226/antigravity-theme-suite
 ```
 
 > Once installed, quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it for the patch to take full effect.
@@ -172,10 +174,10 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 ### Option 2: Manual Clone & Install
 
 ```bash
-git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
-cd antigravity-zh-enhanced
+git clone https://github.com/ChipsWang1226/antigravity-theme-suite.git
+cd antigravity-theme-suite
 
-# Install or upgrade to v1.8.00 (`v1.6.1+` can also be updated directly inside the app)
+# Install or upgrade to v1.8.01 (`v1.6.1+` can also be updated directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
@@ -238,7 +240,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.8.00)
+├── version.json                  # Version metadata (current v1.8.01)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
 ├── src/                          # Modular patch sources (backend / runtime / plugins / styles)

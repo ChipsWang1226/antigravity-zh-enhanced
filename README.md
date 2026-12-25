@@ -2,7 +2,9 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 主题美化与功能增强整合包 (v1.8.00)
+# Google Antigravity 2.0+ macOS 主题美化与功能增强整合包 (v1.8.01)
+
+<p align="center"><sub>原仓库名：<code>antigravity-zh-enhanced</code>，现已更名为 <code>antigravity-theme-suite</code>（旧链接由 GitHub 自动跳转，旧版应用内更新器保持兼容）</sub></p>
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
@@ -164,8 +166,8 @@
 如果你不熟悉终端命令，可以直接把本仓库链接发给 **Antigravity**，让它帮你全自动安装或升级到最新版：
 
 ```text
-请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-https://github.com/ChipsWang1226/antigravity-zh-enhanced
+请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 主题美化与功能增强整合包（按 README 步骤执行）：
+https://github.com/ChipsWang1226/antigravity-theme-suite
 ```
 
 > 安装完成后，按 **`⌘ (Command) + Q`** 彻底退出 Antigravity 并重新打开即可生效。
@@ -173,10 +175,10 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 ### 方式二：手动克隆仓库并安装补丁
 
 ```bash
-git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
-cd antigravity-zh-enhanced
+git clone https://github.com/ChipsWang1226/antigravity-theme-suite.git
+cd antigravity-theme-suite
 
-# 安装或升级到 v1.8.00 整合包（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.8.01 整合包（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
@@ -239,7 +241,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.8.00）
+├── version.json                  # 版本信息文件（当前 v1.8.01）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
 ├── src/                          # 模块化补丁源码（backend / runtime / plugins / styles）

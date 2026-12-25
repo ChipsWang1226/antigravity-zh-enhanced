@@ -134,7 +134,7 @@
     backdrop.onclick = (ev) => { if (ev.target === backdrop) doClose(); };
 
     ghBtn.onclick = () => {
-      const targetUrl = state.info?.releasePageUrl || 'https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases';
+      const targetUrl = state.info?.releasePageUrl || 'https://github.com/ChipsWang1226/antigravity-theme-suite/releases';
       void invokePatchUpd('v10:patch-update:open-url', { url: targetUrl }, 5000);
     };
 

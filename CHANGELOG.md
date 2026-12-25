@@ -2,7 +2,34 @@
 
 本项目遵循语义化迭代版本号规则，由根目录 [`version.json`](version.json) 统一管理版本与构建标识（`buildId`）。
 
-All notable changes to **antigravity-zh-enhanced** are documented in this file.
+All notable changes to **antigravity-theme-suite** (formerly **antigravity-zh-enhanced**) are documented in this file.
+
+---
+
+## [v1.8.01] - 2026-12-25 (`20261225-v1.8.01`)
+
+### 🏷️ 仓库正式更名为 `antigravity-theme-suite`
+
+- GitHub 仓库已由 `ChipsWang1226/antigravity-zh-enhanced` 更名为 **`ChipsWang1226/antigravity-theme-suite`**（更贴合“主题美化与功能增强整合包”的新定位）。
+- **无缝兼容旧版更新器**：`src/backend/patch_updater.js` 将 `PATCH_REPO_NAME` 切换为 `antigravity-theme-suite`，同时在 `PATCH_ALLOWED_REPO_NAMES` / `isAllowedPatchDownloadUrl()` 中继续放行旧名 `antigravity-zh-enhanced`，确保旧版客户端通过 GitHub 301 重定向仍可顺利检查并下载更新。
+- 同步更新 `README.md`、`README_EN.md`、`NOTICE`、`THIRD_PARTY_NOTICES.md`、`src/runtime/mw/04_patch_updater_ui.js`、`src/backend/native_addons.js` 与 `test_suite.py`（补齐新旧仓库名白名单断言）。
+
+> **English Summary**: Patch release **`v1.8.01`** completes the repository rename from `ChipsWang1226/antigravity-zh-enhanced` to **`ChipsWang1226/antigravity-theme-suite`**. Updates the in-app updater target, docs, attribution notices, and tests while keeping `antigravity-zh-enhanced` in the HTTPS download allowlist for seamless redirects from older versions.
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 主题美化与功能增强整合包（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-theme-suite
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.8.00...v1.8.01](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.8.00...v1.8.01)
 
 ---
 
@@ -38,7 +65,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -46,7 +73,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.7.1...v1.8.00](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.7.1...v1.8.00)
+- **对比上一版本**：[v1.7.1...v1.8.00](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.7.1...v1.8.00)
 
 ---
 
@@ -66,7 +93,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -74,7 +101,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.7.0...v1.7.1](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.7.0...v1.7.1)
+- **对比上一版本**：[v1.7.0...v1.7.1](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.7.0...v1.7.1)
 
 ---
 
@@ -111,7 +138,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -119,7 +146,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.31...v1.7.0](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.31...v1.7.0)
+- **对比上一版本**：[v1.6.31...v1.7.0](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.31...v1.7.0)
 
 ---
 
@@ -152,7 +179,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -160,7 +187,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.30...v1.6.31](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.30...v1.6.31)
+- **对比上一版本**：[v1.6.30...v1.6.31](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.30...v1.6.31)
 
 ---
 
@@ -198,7 +225,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -206,7 +233,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.21...v1.6.30](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.21...v1.6.30)
+- **对比上一版本**：[v1.6.21...v1.6.30](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.21...v1.6.30)
 
 ---
 
@@ -229,7 +256,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -237,7 +264,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.20...v1.6.21](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.20...v1.6.21)
+- **对比上一版本**：[v1.6.20...v1.6.21](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.20...v1.6.21)
 
 ---
 
@@ -271,7 +298,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -279,7 +306,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.12...v1.6.20](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.12...v1.6.20)
+- **对比上一版本**：[v1.6.12...v1.6.20](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.12...v1.6.20)
 
 ---
 
@@ -300,7 +327,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -308,7 +335,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.11...v1.6.12](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.11...v1.6.12)
+- **对比上一版本**：[v1.6.11...v1.6.12](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.11...v1.6.12)
 
 ---
 
@@ -326,7 +353,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
   安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
 - **方式二：手动终端命令**
@@ -334,7 +361,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   git pull origin main && python3 antigravity_patcher.py install
   ```
 
-- **对比上一版本**：[v1.6.10...v1.6.11](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.10...v1.6.11)
+- **对比上一版本**：[v1.6.10...v1.6.11](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.10...v1.6.11)
 
 ---
 
@@ -370,7 +397,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：应用内一键更新或终端手动升级**：
   - **已安装 `v1.6.1`**：可在客户端左侧栏提示或「系统设置 → 外观设置 → 智能增强工具 → 汉化增强补丁更新」直接点击一键升级；
@@ -393,10 +420,10 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Tests**: Passed all `build_assets.py`, `test_suite.py` (including 2.38.0 / Environments / `mascotDrag` / `ambientScope` assertions), `antigravity_patcher.py verify`, and macOS `codesign` checks.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **In-App / Manual Terminal**: `v1.6.1` users can update directly from inside the app, or run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
 
-**Full Changelog**: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.1...v1.6.10
+**Full Changelog**: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.1...v1.6.10
 
 ---
 
@@ -421,7 +448,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.6` / `v1.5.x` 升级至 `v1.6.1`；升级至 `v1.6.1+` 后后续版本可直接在客户端更新窗口一键升级）**：
   ```bash
@@ -439,10 +466,10 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Tests**: Added `PATCH_SELF_UPDATER_BACKEND_OK`, `PATCH_SELF_UPDATE_SCRIPT_OK`, and Section `4.12` Settings UI + restart persistence tests in `test_suite.py`.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it (starting from `v1.6.1`, future releases can be updated directly from inside the app).
 
-**Full Changelog**: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.6.0...v1.6.1
+**Full Changelog**: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.6.0...v1.6.1
 
 ---
 
@@ -480,7 +507,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.5.x` 升级至 `v1.6`）**：
   ```bash
@@ -501,10 +528,10 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Tests**: Expanded `test_suite.py` with GPL-3.0/notice assertions, mascot & effort slider builder syntax + performance-fix checks (`MASCOT_EFFORT_SYNTAX_OK`), Inline Diff/Omni security tests (`NATIVE_ADDONS_BACKEND_OK`), and simulated-restart settings persistence checks.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
 
-**Full Changelog**: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.3...v1.6.0
+**Full Changelog**: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.5.3...v1.6.0
 
 ---
 
@@ -539,7 +566,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.5.2` 升级至 `v1.5.3`）**：
   ```bash
@@ -557,7 +584,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Tests**: Added `ASAR_ALIGNMENT_OK` (header length `0 / 1 / 2 / 3 mod 4` roundtrips), `OVERRIDE_EXEMPT_BRIDGE_OK`, Section `4.9b` public default upgrade/status translation checks, and Section `4.10` async `model-quota-plan-footer` + EN/ZH toggle E2E assertions.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
 
 ---
@@ -579,7 +606,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.5.1` 升级至 `v1.5.2`）**：
   ```bash
@@ -594,7 +621,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Tests**: Added `QB_REFRESH_LOGIC_OK` covering refresh-seconds normalization/clamping, 5-field cookie roundtrip, legacy compatibility, and turn-end detection.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
 
 ---
@@ -625,7 +652,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.5.0` 升级至 `v1.5.1`）**：
   ```bash
@@ -641,7 +668,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Usage Note — Next-Prompt Prediction (Ghost Bar)**: The default zero-cost local engine relies on strict heuristics (`task.md` TODOs, single-step offers, test commands, or tool errors), so it triggers infrequently in casual chats. For smart semantic predictions, configure your official `nextPrompt.geminiApiKey` in `~/.gemini/antigravity/patch_user/config.json` (or `GEMINI_API_KEY`). If you don't need it, simply toggle it off in **Settings → Appearance → Smart Enhancement Tools** (or ask Antigravity to set `modules.nextPrompt` to `false` in `config.json`).
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it.
 
 ---
@@ -669,7 +696,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.4.0` 升级至 `v1.5.0`）**：
   ```bash
@@ -688,7 +715,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Verification & Tests**: Updated check `3b` and added check `4c` (`rehydrate_after_compact.py` Python 3.9 syntax + `hooks.json` registration) in `antigravity_patcher.py verify`; expanded `test_suite.py` with cost estimation, 8-gate Ghost Bar, `NEXT_PROMPT_BACKEND_OK`, `NEXT_PROMPT_IPC_ASYNC_OK`, and `REHYDRATE_HOOK_TEST_OK` checks.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then quit Antigravity completely with `⌘ + Q` and reopen it. After any future official update via **Restart to Update**, re-run `python3 antigravity_patcher.py install` to refresh `app.asar.bak` and reapply the patch.
 
 ---
@@ -714,7 +741,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
   如果你不熟悉终端命令，直接把下面这段话发给 **Antigravity**，让它帮你全自动拉取、安装或升级到最新版：
   ```text
   请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
-  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  https://github.com/ChipsWang1226/antigravity-theme-suite
   ```
 - **方式二：终端手动升级（从 `v1.3.0` 升级至 `v1.4.0`）**：
   ```bash
@@ -732,7 +759,7 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **Verification & Tests**: Added check `3b` to `antigravity_patcher.py verify`, removed outdated `Add Context` / quota items from `forbidden_leaks`, updated the documented static dictionary count to 3,887 entries, and added JavaScriptCore (`MAC_UPDATER_LOCK_OK`) + `/bin/sh -n` (`MAC_UPDATER_SCRIPT_SYNTAX_OK`) coverage in `test_suite.py`.
 - **Install / Upgrade**:
   - **Recommended for Beginners (AI Auto-Install/Upgrade)**: Paste this prompt directly to **Antigravity**:
-    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-zh-enhanced`
+    `Please clone and install or upgrade to the latest version of the Antigravity Chinese localization & UI enhancement patch from this repository following its README: https://github.com/ChipsWang1226/antigravity-theme-suite`
   - **Manual Terminal**: Run `git pull && python3 antigravity_patcher.py install`, then restart Antigravity completely with `⌘ + Q`. After any future official update via **Restart to Update**, re-run `python3 antigravity_patcher.py install` to refresh `app.asar.bak` and reapply the patch.
 
 ---
@@ -754,9 +781,9 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 - **`v1.0`** *(原 V10)*：融合 `WeakMap` 无损双语秒切、5 套精选主题、默认保持官方原版外观与 TanStack Router 死锁 / 防双倍缩放快捷键修复。
 - **`v0.1 – v0.9`** *(原 V1–V9)*：混合模式汉化词库与动态正则引擎奠基迭代。
 
-[v1.5.3]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.2...v1.5.3
-[v1.5.2]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.1...v1.5.2
-[v1.5.1]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.5.0...v1.5.1
-[v1.5.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.4.0...v1.5.0
-[v1.4.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.3.0...v1.4.0
-[v1.3.0]: https://github.com/ChipsWang1226/antigravity-zh-enhanced/releases/tag/v1.3.0
+[v1.5.3]: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.5.2...v1.5.3
+[v1.5.2]: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.5.1...v1.5.2
+[v1.5.1]: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.5.0...v1.5.1
+[v1.5.0]: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.4.0...v1.5.0
+[v1.4.0]: https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.3.0...v1.4.0
+[v1.3.0]: https://github.com/ChipsWang1226/antigravity-theme-suite/releases/tag/v1.3.0

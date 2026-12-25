@@ -1,6 +1,6 @@
 # Third-Party Open Source Notices & Upstream Credits
 
-> **Non-Affiliation Disclaimer**: `antigravity-zh-enhanced` is an independent open-source project and is not affiliated with or endorsed by Google LLC, Anthropic, OpenAI, or any upstream authors.
+> **Non-Affiliation Disclaimer**: `antigravity-theme-suite` is an independent open-source project and is not affiliated with or endorsed by Google LLC, Anthropic, OpenAI, or any upstream authors.
 
 This repository as a combined work is licensed under the **GNU General Public License v3.0 (`GPL-3.0-only`)** (see [`LICENSE`](./LICENSE) and [`NOTICE`](./NOTICE)).
 
@@ -14,7 +14,7 @@ This repository as a combined work is licensed under the **GNU General Public Li
 - **Copyright**: `Copyright (C) 2026 RMvdesi`
 - **License**: GNU General Public License v3.0 (`GPL-3.0-only`)
 - **Snapshot Location**: `upstream_prism/` (`dual-mascot-rig.js`, `mascot-hop-transition.js`, `LICENSE`, `NOTICE`)
-- **Modifications (2026-12-04)**: Adapted theme attribute observation (`data-ag-theme-mode`, `data-ag-preset`, `data-ag-dark-preset`) and integrated with `antigravity-zh-enhanced`'s native Settings UI and Electron persistent storage. Inline Diff Preview and Omni Side-Pane Preview in `antigravity-zh-enhanced` are cleanly rewritten from scratch on top of `patch_backend.js` IPC and `runtime_template.js`.
+- **Modifications (2026-12-04)**: Adapted theme attribute observation (`data-ag-theme-mode`, `data-ag-preset`, `data-ag-dark-preset`) and integrated with `antigravity-theme-suite`'s native Settings UI and Electron persistent storage. Inline Diff Preview and Omni Side-Pane Preview in `antigravity-theme-suite` are cleanly rewritten from scratch on top of `patch_backend.js` IPC and `runtime_template.js`.
 - **Preserved Upstream Credits from Obsidian Prism**:
   - `0DNANCY/agy-claude-style` (`Copyright (c) 2026 0DNANCY`, MIT License) — pixel mascot rig foundation
   - `wp3171216237/dsh-TUI` (`Copyright (c) 2026 chimney (@wp3171216237)`, MIT License) — Deepy pixel whale visual reference
@@ -57,14 +57,14 @@ This repository as a combined work is licensed under the **GNU General Public Li
 - **Copyright**: `Copyright (c) 2026 yunjuanyunshu114-byte`
 - **License**: MIT License (see `upstream_neko/LICENSE`)
 - **Snapshot Location**: `upstream_neko/` (`assets/frames/*.webp`, `assets/skins/heterochromia/*.webp`, `assets/sounds/*.wav`)
-- **Scope & Modifications (2026-12-06)**: Bundled the Gemini Neko 5-frame skin artwork (Purple & Heterochromia) and offline WAV sound effects (`boing`, `nya`, `duck`, `combo_chime`, `review_alert`). The Neko corner assistant widget, cross-project confirmation/waiting alert, and Context Observer modal (`System / Tools / Chat` breakdown, active `SKILL.md`, heaviest steps, frequent files) were cleanly rewritten on top of `antigravity-zh-enhanced`'s zero-Sidecar Electron IPC backend (`patch_backend.js`) and `runtime_template.js` without duplicate quota/token bars.
+- **Scope & Modifications (2026-12-06)**: Bundled the Gemini Neko 5-frame skin artwork (Purple & Heterochromia) and offline WAV sound effects (`boing`, `nya`, `duck`, `combo_chime`, `review_alert`). The Neko corner assistant widget, cross-project confirmation/waiting alert, and Context Observer modal (`System / Tools / Chat` breakdown, active `SKILL.md`, heaviest steps, frequent files) were cleanly rewritten on top of `antigravity-theme-suite`'s zero-Sidecar Electron IPC backend (`patch_backend.js`) and `runtime_template.js` without duplicate quota/token bars.
 
 ### 2.6 `gggGalvin/cosmo-dual`
 - **Repository**: <https://github.com/gggGalvin/cosmo-dual>
 - **Author**: `gggGalvin`
 - **Copyright**: `Copyright (c) 2026 gggGalvin`
 - **License**: MIT License
-- **Scope & Modifications (2026-12-20)**: Adapted the Dual Cosmos WebGL shader (`space.glsl`), Canvas 2D fallback renderer, interactive background code rain, composer proximity glow, 5-second cold-boot particle splash (`splash.js`), and Web Audio synthesized startup chime (`splash-sound.js`) into `src/styles/cosmos_theme.css`, `src/runtime/mw/08_cosmos_splash.js`, and `src/runtime/mw/09_cosmos_scene.js` as an opt-in 6th preset (`cosmos`: Dark Cosmos × Light Nebula) and cold-boot splash module wired into `antigravity-zh-enhanced`'s zero-CDP Settings UI and `app_storage.json` persistence, alongside quota-bar rate-limit backoff and weekly-quota non-downgrade guardrails.
+- **Scope & Modifications (2026-12-20)**: Adapted the Dual Cosmos WebGL shader (`space.glsl`), Canvas 2D fallback renderer, interactive background code rain, composer proximity glow, 5-second cold-boot particle splash (`splash.js`), and Web Audio synthesized startup chime (`splash-sound.js`) into `src/styles/cosmos_theme.css`, `src/runtime/mw/08_cosmos_splash.js`, and `src/runtime/mw/09_cosmos_scene.js` as an opt-in 6th preset (`cosmos`: Dark Cosmos × Light Nebula) and cold-boot splash module wired into `antigravity-theme-suite`'s zero-CDP Settings UI and `app_storage.json` persistence, alongside quota-bar rate-limit backoff and weekly-quota non-downgrade guardrails.
 
 ---
 

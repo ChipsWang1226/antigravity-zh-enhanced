@@ -1,5 +1,6 @@
 const PATCH_REPO_OWNER = 'ChipsWang1226';
-const PATCH_REPO_NAME = 'antigravity-zh-enhanced';
+const PATCH_REPO_NAME = 'antigravity-theme-suite';
+const PATCH_ALLOWED_REPO_NAMES = [PATCH_REPO_NAME, 'antigravity-zh-enhanced'];
 const PATCH_RELEASES_API = `https://api.github.com/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases/latest`;
 const PATCH_RELEASES_ATOM = `https://github.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/releases.atom`;
 const PATCH_RAW_VERSION_URL = `https://raw.githubusercontent.com/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/main/version.json`;
@@ -68,13 +69,15 @@ function isAllowedPatchDownloadUrl(rawUrl) {
     }
     if (pathname.includes('..')) return false;
     if (host === 'codeload.github.com') {
-      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/zip/`);
+      return PATCH_ALLOWED_REPO_NAMES.some((name) => pathname.startsWith(`/${PATCH_REPO_OWNER}/${name}/zip/`));
     }
     if (host === 'github.com') {
-      return pathname.startsWith(`/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`) || pathname === `/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}`;
+      return PATCH_ALLOWED_REPO_NAMES.some(
+        (name) => pathname.startsWith(`/${PATCH_REPO_OWNER}/${name}/`) || pathname === `/${PATCH_REPO_OWNER}/${name}`
+      );
     }
     if (host === 'api.github.com') {
-      return pathname.startsWith(`/repos/${PATCH_REPO_OWNER}/${PATCH_REPO_NAME}/`);
+      return PATCH_ALLOWED_REPO_NAMES.some((name) => pathname.startsWith(`/repos/${PATCH_REPO_OWNER}/${name}/`));
     }
     if (host === 'objects.githubusercontent.com' || host === 'release-assets.githubusercontent.com') {
       return true;

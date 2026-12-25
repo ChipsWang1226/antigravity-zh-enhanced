@@ -1979,6 +1979,9 @@ if (_pbTest.comparePatchSemver('v1.6.1', '1.6') !== 1 || _pbTest.comparePatchSem
 if (_pbTest.comparePatchSemver('20261202-v1.5.3', '20261204-v1.6') !== -1) {
   throw new Error('older buildId must compare < 0');
 }
+if (!_pbTest.isAllowedPatchDownloadUrl('https://codeload.github.com/ChipsWang1226/antigravity-theme-suite/zip/refs/tags/v1.8.01')) {
+  throw new Error('New repo codeload zip URL should be allowed');
+}
 if (!_pbTest.isAllowedPatchDownloadUrl('https://codeload.github.com/ChipsWang1226/antigravity-zh-enhanced/zip/refs/tags/v1.6.1')) {
   throw new Error('official codeload zip URL must be allowed');
 }

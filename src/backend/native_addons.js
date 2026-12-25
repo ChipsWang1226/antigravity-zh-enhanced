@@ -1,5 +1,5 @@
 // ============================================================================
-// 原生无 CDP 内联 Diff 与 Omni 侧边栏本地预览后端（专为 antigravity-zh-enhanced 轻量重写）
+// 原生无 CDP 内联 Diff 与 Omni 侧边栏本地预览后端（专为 antigravity-theme-suite 轻量重写）
 // ============================================================================
 const AG_SENSITIVE_BASENAMES = new Set([
   '.env', '.env.local', '.env.production', '.env.development', '.env.secret',

@@ -1,5 +1,5 @@
-Antigravity Chinese Localization & Theme Enhancement Patch (antigravity-zh-enhanced)
-Copyright (C) 2026 ChipsWang1226 & Contributors (https://github.com/ChipsWang1226/antigravity-zh-enhanced)
+Antigravity Theme & Enhancement Suite (antigravity-theme-suite, formerly antigravity-zh-enhanced)
+Copyright (C) 2026 ChipsWang1226 & Contributors (https://github.com/ChipsWang1226/antigravity-theme-suite)
 
 ================================================================================
 1. LICENSE & GPL-3.0 COMPLIANCE NOTICE
@@ -29,7 +29,7 @@ from:
 Modification Notice (GPL-3.0 Section 5(a)):
   - Modified on 2026-12-04 to adapt theme attribute detection
     (`data-ag-theme-mode` / `data-ag-preset`) and lifecycle integration for
-    antigravity-zh-enhanced.
+    antigravity-theme-suite (formerly antigravity-zh-enhanced).
   - This project is an independent community project and is NOT an official
     release of Obsidian Prism, nor endorsed by RMvdesi.
 
@@ -71,7 +71,7 @@ Full license texts and copyright notices are preserved in
 4. NON-AFFILIATION DISCLAIMER
 ================================================================================
 
-antigravity-zh-enhanced is an independent open-source project and is not
+antigravity-theme-suite is an independent open-source project and is not
 affiliated with or endorsed by Google LLC. "Antigravity" and "Google" are
 trademarks or product names of Google LLC, referenced strictly for
 compatibility and descriptive purposes.
