@@ -3,7 +3,7 @@
 
   function syncComposerTrayState() {
     try {
-      if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+      if (typeof document === 'undefined' || document.hidden || typeof document.querySelectorAll !== 'function') return;
       const boxes = document.querySelectorAll('[id="antigravity.agentSidePanelInputBox"], .surface-composer');
       for (let i = 0; i < boxes.length; i++) {
         const box = boxes[i];
@@ -25,6 +25,8 @@
             if (c.tagName !== 'DIV') continue;
             if (c.classList && (c.classList.contains('surface-composer-card') || c.classList.contains('voice-glow-ring'))) continue;
             if ((c.getAttribute && c.getAttribute('aria-hidden') === 'true') || (c.hasAttribute && c.hasAttribute('hidden'))) continue;
+            const inlineStyle = c.style;
+            if (inlineStyle && (inlineStyle.display === 'none' || inlineStyle.visibility === 'hidden' || inlineStyle.position === 'absolute' || inlineStyle.position === 'fixed')) continue;
             const rect = typeof c.getBoundingClientRect === 'function' ? c.getBoundingClientRect() : null;
             if (!rect || rect.height < 8 || rect.width < 16) continue;
             const cs = typeof window !== 'undefined' && typeof window.getComputedStyle === 'function' ? window.getComputedStyle(c) : null;

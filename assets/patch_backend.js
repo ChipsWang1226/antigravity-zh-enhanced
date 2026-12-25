@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Antigravity v1.7.1 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
+ * Antigravity v1.8.00 本地无 CDP 主进程后端引擎 (assets/patch_backend.js)
  * 运行于 Antigravity 自带 Electron 44.9.1 (Node 24.22.0 + 原生 node:sqlite) 主进程内部。
  * 零外部 Node 依赖、零 CDP 端口、零后台守护进程，随软件同生共灭。
  */
@@ -31,7 +31,7 @@ const CACHE_DIR = path.join(GEMINI_DIR, 'patch_cache');
 const RUNTIME_DIR = path.join(GEMINI_DIR, 'patch_runtime');
 const RUNTIME_PATCHER_PATH = path.join(RUNTIME_DIR, 'antigravity_patcher.py');
 const AUTO_REPATCH_LOG_PATH = path.join(CACHE_DIR, 'auto-repatch.log');
-const BASE_VERSION = '20261221-v1.7.1';
+const BASE_VERSION = '20261225-v1.8.00';
 const SAFE_MODE = false;
 const RUN_ONCE = false;
 let daemonExiting = false;
@@ -155,7 +155,6 @@ let activeConfig = {
   contextLimit: 256000,
   contextLimitOverride: 0,
   modules: {
-    i18n: true,
     metrics: true,
     tokenAnalytics: true,
     composerWaxSeal: true,
@@ -180,26 +179,6 @@ let activeConfig = {
   endpoints: []
 };
 
-function normalizeOverrideDict(rawObj) {
-  if (!rawObj || typeof rawObj !== 'object') return {};
-  const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
-  const clean = {};
-  if (Array.isArray(rawObj._exemptPopups)) {
-    const popups = rawObj._exemptPopups.filter((x) => typeof x === 'string' && x.trim());
-    if (popups.length > 0) clean._exemptPopups = popups;
-  }
-  if (Array.isArray(rawObj._exemptRegexes)) {
-    const regexes = rawObj._exemptRegexes.filter((x) => typeof x === 'string' && x.trim());
-    if (regexes.length > 0) clean._exemptRegexes = regexes;
-  }
-  for (const [k, v] of Object.entries(source)) {
-    if (k.startsWith('_')) continue;
-    if (typeof v === 'string') {
-      clean[k] = v;
-    }
-  }
-  return clean;
-}
 
 
 const BROWSER_PREVIEW_EXT_WHITELIST_RE = /^\.(html?|pdf|svg)$/i;
@@ -1994,7 +1973,7 @@ function parseConversationMetrics(cascadeId, endpointOrDir, precomputedState = n
   const conversationsDir = path.dirname(dbPath);
   const childSnap =
     precomputedChildSnap || getCompositeChildSnapshot(cascadeId, conversationsDir, state.rawSig || sig);
-  const isEnMetrics = activeConfig.modules?.i18n === false || activeConfig.installedLocale === 'none';
+  const isEnMetrics = false;
   const compositeSig = `${childSnap?.sig || sig}|${isEnMetrics ? 'en' : 'zh'}`;
 
   const cached = metricsCache.get(dbPath);
@@ -4440,7 +4419,6 @@ function launchSafeFileInDetectedEditor(rawPayload, endpoint = null) {
 
 
 
-let uiLangOverride = null; // null | 'en' | 'target'
 let lastBundleDigest = '';
 let cachedCustomFonts = { sig: '', probedAt: 0, list: [] };
 
@@ -4604,7 +4582,6 @@ function readUserBundle() {
   }
   const modules = Object.assign(
     {
-      i18n: true,
       metrics: true,
       tokenAnalytics: true,
       composerWaxSeal: true,
@@ -4631,15 +4608,12 @@ function readUserBundle() {
     modules.tokenAnalytics = false;
   }
   modules.metricsCapsule = modules.metrics;
-  if (uiLangOverride === 'en') modules.i18n = false;
-  else if (uiLangOverride === 'target') modules.i18n = true;
 
   if (
     activeConfig &&
     (contextLimit !== activeConfig.contextLimit ||
       contextLimitOverride !== activeConfig.contextLimitOverride ||
-      metricsMode !== activeConfig.metricsMode ||
-      modules.i18n !== activeConfig.modules?.i18n)
+      metricsMode !== activeConfig.metricsMode)
   ) {
     metricsCache.clear();
     lastBestEffortPayloadCache.clear();
@@ -4651,8 +4625,8 @@ function readUserBundle() {
   const customEditors = Array.isArray(userCfg.installedEditors) ? userCfg.installedEditors : [];
   const customCss = modules.customCss !== false ? readTextSafe(path.join(USER_DIR, 'custom.css'), '') : '';
   const customJs = modules.customJs !== false ? readTextSafe(path.join(USER_DIR, 'custom.js'), '') : '';
+  const earlyCustomJs = modules.customJs !== false ? readTextSafe(path.join(USER_DIR, 'early_custom.js'), '') : '';
   const customJsHash = customJs ? crypto.createHash('sha256').update(customJs).digest('hex').slice(0, 16) : '';
-  const i18nOverride = installedLocale === 'none' ? {} : normalizeOverrideDict(readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}));
 
   let installedEditors = [];
   try {
@@ -4678,6 +4652,7 @@ function readUserBundle() {
     themeVars,
     darkThemeVars,
     nextPrompt: nextPromptCfgRaw,
+    autoCheckPatchUpdates: userCfg.autoCheckPatchUpdates !== false,
     endpoints: [LOCAL_ENDPOINT]
   };
 
@@ -4695,8 +4670,8 @@ function readUserBundle() {
     darkThemeVars,
     customCss,
     customJs,
+    earlyCustomJs,
     customJsHash,
-    i18nOverride,
     installedEditors,
     customFonts,
     rehydrateEnabled,
@@ -5475,21 +5450,6 @@ function initPatchBackend() {
     }
   });
 
-  ipcMain.on('v10:ui-lang:set', (_event, rawLang) => {
-    const nextLang = String(rawLang || '').trim().toLowerCase() === 'en' ? 'en' : 'target';
-    if (uiLangOverride === nextLang) return;
-    uiLangOverride = nextLang;
-    if (activeConfig.modules) {
-      activeConfig.modules.i18n = nextLang !== 'en';
-    }
-    metricsCache.clear();
-    lastBestEffortPayloadCache.clear();
-    metricsConfigEpoch += 1;
-    for (const sub of subscribers.values()) {
-      syncForSubscriber(sub, true);
-    }
-  });
-
   ipcMain.on('v10:metrics:subscribe', (event, rawPayload) => {
     const sender = event.sender;
     if (!sender || sender.isDestroyed()) return;
@@ -5838,7 +5798,7 @@ function initPatchBackend() {
           ok: false,
           hasUpdate: false,
           currentVersion: curVer,
-          currentDisplay: 'v1.7.1',
+          currentDisplay: 'v1.8.00',
           currentBuildId: BASE_VERSION,
           releasePageUrl: PATCH_RELEASES_PAGE,
           error: fetchErr || 'network_error',
@@ -6047,9 +6007,46 @@ function initPatchBackend() {
     }
   });
 
-  // 应用启动 5 秒后后台静默检查一次新版本（遵循 6 小时节流与 autoCheckPatchUpdates 配置）
-  if (activeConfig.enabled && activeConfig.autoCheckPatchUpdates !== false && activeConfig.modules?.patchUpdateCheck !== false) {
+  // 读取渲染层持久化的 ag.patch.updatePrefs.autoCheck（app_storage.json），确保用户关闭自动检查后主进程也不再后台联网
+  const readPatchUpdateAutoCheckPref = () => {
+    try {
+      const storageCandidates = [];
+      if (app && typeof app.getPath === 'function') {
+        try { storageCandidates.push(path.join(app.getPath('userData'), 'app_storage.json')); } catch {}
+      }
+      if (process.platform === 'darwin') {
+        storageCandidates.push(path.join(os.homedir(), 'Library', 'Application Support', 'Antigravity', 'app_storage.json'));
+      } else if (process.platform === 'win32' && process.env.APPDATA) {
+        storageCandidates.push(path.join(process.env.APPDATA, 'Antigravity', 'app_storage.json'));
+      } else {
+        storageCandidates.push(path.join(os.homedir(), '.config', 'Antigravity', 'app_storage.json'));
+      }
+      for (const sp of storageCandidates) {
+        if (!sp || !fs.existsSync(sp)) continue;
+        const data = readJsonSafe(sp, null);
+        const rawPref = data && typeof data === 'object' ? data['ag.patch.updatePrefs'] : null;
+        if (typeof rawPref === 'string' && rawPref.trim()) {
+          const parsed = JSON.parse(rawPref);
+          if (parsed && typeof parsed === 'object' && typeof parsed.autoCheck === 'boolean') {
+            return parsed.autoCheck;
+          }
+        }
+      }
+    } catch {}
+    return true;
+  };
+
+  // 应用启动 5 秒后后台静默检查一次新版本（遵循 6 小时节流、autoCheckPatchUpdates 与前端 autoCheck 开关）
+  if (
+    activeConfig.enabled &&
+    activeConfig.autoCheckPatchUpdates !== false &&
+    activeConfig.modules?.patchUpdateCheck !== false &&
+    readPatchUpdateAutoCheckPref() !== false
+  ) {
     const startupTimer = setTimeout(() => {
+      if (!activeConfig.enabled || activeConfig.autoCheckPatchUpdates === false || activeConfig.modules?.patchUpdateCheck === false || readPatchUpdateAutoCheckPref() === false) {
+        return;
+      }
       void runPatchUpdateCheck({ force: false }).then((res) => {
         if (res && res.ok && res.hasUpdate && webContents && typeof webContents.getAllWebContents === 'function') {
           for (const wc of webContents.getAllWebContents()) {
@@ -6151,7 +6148,7 @@ function comparePatchSemver(a, b) {
 }
 
 function resolveCurrentPatchVersion() {
-  const disp = 'v1.7.1';
+  const disp = 'v1.8.00';
   if (disp && !disp.startsWith('__PATCH_')) {
     return disp.replace(/^v/i, '');
   }
@@ -6331,7 +6328,7 @@ async function fetchJsonWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/vnd.github+json, application/json',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.7.1`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.8.00`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6346,7 +6343,7 @@ async function fetchTextWithTimeout(urlStr, timeoutMs = 8000) {
     method: 'GET',
     headers: {
       Accept: 'application/atom+xml, application/xml, text/plain, */*',
-      'User-Agent': `${PATCH_REPO_NAME}/v1.7.1`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.8.00`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -6406,7 +6403,7 @@ async function downloadVerifiedZipBuffer(urlStr, timeoutMs = 45000) {
     method: 'GET',
     redirect: 'follow',
     headers: {
-      'User-Agent': `${PATCH_REPO_NAME}/v1.7.1`
+      'User-Agent': `${PATCH_REPO_NAME}/v1.8.00`
     },
     signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(timeoutMs) : undefined
   });
@@ -7259,8 +7256,14 @@ function nekoDiscoverLiveHubDaemon() {
   if (nekoHubCache.info && now - nekoHubCache.checkedAt < 8000 && nekoIsPidAlive(nekoHubCache.info.pid)) {
     return nekoHubCache.info;
   }
+  if (!nekoHubCache.info && nekoHubCache.checkedAt > 0 && now - nekoHubCache.checkedAt < 2500) {
+    return null;
+  }
   try {
-    if (!fs.existsSync(NEKO_DAEMON_DIR)) return null;
+    if (!fs.existsSync(NEKO_DAEMON_DIR)) {
+      nekoHubCache = { info: null, checkedAt: now };
+      return null;
+    }
     const files = fs.readdirSync(NEKO_DAEMON_DIR)
       .filter((n) => n.startsWith('hub_') && n.endsWith('.json'))
       .map((n) => {
@@ -7277,6 +7280,7 @@ function nekoDiscoverLiveHubDaemon() {
       }
     }
   } catch {}
+  nekoHubCache = { info: null, checkedAt: now };
   return null;
 }
 
@@ -7514,7 +7518,7 @@ async function nekoFetchGeneratorSummary(convId, stepsHint = 0, force = false) {
       generatorMetadataOffset: 0,
       includeMessages: false,
     }),
-    nekoGetModelLabelMap(force),
+    nekoGetModelLabelMap(false),
   ]);
   const list = gmRes && Array.isArray(gmRes.generatorMetadata) ? gmRes.generatorMetadata : [];
   let maxContextTokens = 0;
@@ -7697,6 +7701,7 @@ function nekoEstimateToolArgsBytes(args) {
   return total;
 }
 
+const nekoTranscriptCache = new Map();
 function nekoAnalyzeTranscript(convId) {
   const tp = path.join(NEKO_BRAIN_DIR, convId, '.system_generated', 'logs', 'transcript.jsonl');
   const categoriesMap = {
@@ -7727,6 +7732,7 @@ function nekoAnalyzeTranscript(convId) {
   let lastPlannerTotal = 0;
 
   if (!fs.existsSync(tp)) {
+    nekoTranscriptCache.delete(convId);
     return {
       exists: false,
       rounds: 0,
@@ -7756,10 +7762,20 @@ function nekoAnalyzeTranscript(convId) {
   }
 
   let st = null;
+  try {
+    st = fs.statSync(tp);
+  } catch {}
+  const hasStatKey = Boolean(st && typeof st === 'object' && typeof st.mtimeMs === 'number' && typeof st.size === 'number');
+  const cachedTr = hasStatKey ? nekoTranscriptCache.get(convId) : null;
+  if (cachedTr && cachedTr.mtimeMs === st.mtimeMs && cachedTr.size === st.size) {
+    const freshThinking = Boolean(cachedTr.rawThinkingCandidate && Date.now() - st.mtimeMs < 180000);
+    return { ...cachedTr.result, isThinking: freshThinking };
+  }
+
+  let rawThinkingCandidate = false;
   const stepsByIdx = new Map();
   const unindexedSteps = [];
   try {
-    st = fs.statSync(tp);
     const lines = fs.readFileSync(tp, 'utf8').split('\n');
     let lastStepType = '';
     let lastStepStatus = '';
@@ -7794,14 +7810,13 @@ function nekoAnalyzeTranscript(convId) {
         unindexedSteps.push(obj);
       }
     }
-    isThinking = Boolean(
-      st &&
-        Date.now() - st.mtimeMs < 180000 &&
-        (lastStepStatus === 'RUNNING' ||
-          lastStepType === 'USER_INPUT' ||
-          lastStepType === 'GENERIC' ||
-          (lastStepType === 'PLANNER_RESPONSE' && lastHasTools))
+    rawThinkingCandidate = Boolean(
+      lastStepStatus === 'RUNNING' ||
+        lastStepType === 'USER_INPUT' ||
+        lastStepType === 'GENERIC' ||
+        (lastStepType === 'PLANNER_RESPONSE' && lastHasTools)
     );
+    isThinking = Boolean(st && Date.now() - st.mtimeMs < 180000 && rawThinkingCandidate);
   } catch {}
 
   const steps = [...[...stepsByIdx.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]), ...unindexedSteps];
@@ -7953,7 +7968,7 @@ function nekoAnalyzeTranscript(convId) {
   const curTok = lastPlannerTotal > 0 ? lastPlannerTotal : contextTokens;
   const baseTokens = firstPlannerTotal > 0 ? Math.min(firstPlannerTotal, curTok || firstPlannerTotal) : curTok;
 
-  return {
+  const result = {
     exists: true,
     rounds,
     steps: stepsMax,
@@ -7979,6 +7994,10 @@ function nekoAnalyzeTranscript(convId) {
     cachedSystemPrefixTokens: firstPlannerCacheRead,
     activeGrowthTokens: Math.max(0, curTok - baseTokens),
   };
+  if (hasStatKey) {
+    setBoundedMap(nekoTranscriptCache, convId, { mtimeMs: st.mtimeMs, size: st.size, rawThinkingCandidate, result }, 16);
+  }
+  return { ...result };
 }
 
 async function nekoGetState(reqConvId, forceRefresh = false) {

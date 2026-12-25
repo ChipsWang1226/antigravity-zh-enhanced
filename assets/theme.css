@@ -1688,50 +1688,6 @@ body[data-agy-theme] [data-slot="toggle-group"][data-ag-theme-toggle-group="1"][
   color: #7AA6B2 !important;
 }
 
-/* 外观卡片独立「界面语言 / Language」二元切换胶囊（预留 installedLocale 映射：当前 [ EN | 中文 ]，未来 [ EN | 日本語 ]） */
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"] > button[data-ag-lang-btn] {
-  font-size: 12px !important;
-  font-weight: 560 !important;
-  letter-spacing: 0.01em !important;
-  padding: 0 9px !important;
-  min-width: 38px;
-  background-color: transparent !important;
-  box-shadow: none !important;
-  color: var(--secondary-foreground, #686259) !important;
-}
-
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"] > button[data-ag-lang-btn]:hover {
-  color: var(--foreground, #1F1E1D) !important;
-}
-
-body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="en"] > button[data-ag-lang-btn="en"]:is(*, [data-pressed]),
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="en"] > button[data-ag-lang-btn="en"]:is(*, [data-pressed]),
-body[data-agy-theme] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"]:is(*, [data-pressed]),
-[data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"]:is(*, [data-pressed]) {
-  background-color: var(--onyx-raised, var(--card, #FFFFFF)) !important;
-  color: var(--foreground, #1F1E1D) !important;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--border, rgba(0, 0, 0, 0.12)) !important;
-}
-
-:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="en"] > button[data-ag-lang-btn="en"]:is(*, [data-pressed]),
-:is(html[data-ag-theme-mode="dark"] body, html.dark body, body.dark):is(*, [data-agy-theme]) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"]:is(*, [data-pressed]) {
-  background-color: var(--onyx-selected, #252E34) !important;
-  color: var(--foreground, #FFFFFF) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 3px rgba(0, 0, 0, 0.36) !important;
-}
-
-html:not([data-ag-preset="native"]):not([data-ag-preset="absolutely"]) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"] {
-  color: #3F6E7A !important;
-}
-
-html[data-ag-preset="absolutely"] [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"] {
-  color: #D97757 !important;
-}
-
-:is(html[data-ag-theme-mode="dark"] body, body.dark) [data-slot="toggle-group"][data-ag-lang-toggle-group="1"][data-ag-active-lang="target"] > button[data-ag-lang-btn="target"] {
-  color: #86B0BC !important;
-}
-
 /* 外观卡片独立「跟随系统 / Follow System」开关行（位于 #ag-ui-widgets，确保切入原版配色时仍保持完整样式） */
 [data-ag-sys-follow-desc="1"] {
   font-size: 11.5px;
@@ -4360,13 +4316,13 @@ html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-prese
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body .agy-user-bubble {
   background: rgba(145, 188, 207, 0.14) !important;
   border: 1px solid rgba(170, 163, 198, 0.20) !important;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
 }
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body .agy-sidebar-raised,
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body .agy-card {
   background: rgba(24, 27, 40, 0.68) !important;
   border-color: rgba(170, 163, 198, 0.18) !important;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
 }
 html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body :is(.settings-modal-container, [role="dialog"], [role="menu"][data-open]) {
   background-color: rgba(20, 22, 33, 0.92) !important;
@@ -4439,13 +4395,13 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body .surface-com
 html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body .agy-user-bubble {
   background: rgba(255, 255, 255, 0.78) !important;
   border: 1px solid rgba(94, 84, 232, 0.14) !important;
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
 }
 html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body .agy-sidebar-raised,
 html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body .agy-card {
   background: rgba(255, 255, 255, 0.74) !important;
   border-color: rgba(27, 30, 54, 0.08) !important;
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(10px);
 }
 html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body :is(.settings-modal-container, [role="dialog"], [role="menu"][data-open]) {
   background-color: rgba(250, 249, 254, 0.94) !important;
@@ -4479,6 +4435,96 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] .surface-composer
 }
 /* __AG_COSMOS_THEME_CSS_END__ */
 /* __AG_V10_FONT_PICKER_CSS_START__ */
+.ag-patch-drawer {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 2px;
+}
+.ag-patch-drawer[data-expanded="true"] {
+  padding-bottom: 10px;
+}
+.ag-patch-drawer-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 -6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted-foreground, #6e7781);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  outline: none;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+.ag-patch-drawer-toggle:hover {
+  color: var(--foreground, #1f2328);
+}
+.ag-patch-drawer-toggle:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary, #0969da) 24%, transparent);
+}
+.ag-patch-drawer-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotate(0deg);
+  opacity: 0.82;
+}
+.ag-patch-drawer[data-expanded="true"] .ag-patch-drawer-chevron {
+  transform: rotate(90deg);
+}
+.ag-patch-drawer-body {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ag-patch-drawer[data-expanded="false"] .ag-patch-drawer-body {
+  display: none;
+}
+.ag-patch-sec {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ag-patch-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 2px;
+}
+.ag-patch-sec-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ag-patch-sec-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--foreground, #1f2328);
+}
+.ag-patch-card {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1f2328) 14%, transparent));
+  overflow: hidden;
+  background: transparent;
+}
+.ag-patch-card > div + div {
+  border-top: 1px solid var(--border, color-mix(in srgb, var(--foreground, #1f2328) 10%, transparent));
+}
 .ag-font-section-header {
   border-top: 1px solid color-mix(in srgb, var(--foreground, #1f2328) 9%, transparent);
   margin-top: 2px;
@@ -4564,9 +4610,10 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] .surface-composer
   color: var(--foreground, #1f2328);
 }
 .ag-font-size-btn[data-active="true"] {
-  background: var(--background, #ffffff);
+  background: var(--onyx-raised, var(--card, #ffffff));
   color: var(--foreground, #1f2328);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 0 0 0.5px var(--border, rgba(0, 0, 0, 0.14));
 }
 :is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-section-header {
   border-top-color: rgba(255, 255, 255, 0.1);
@@ -4592,8 +4639,10 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] .surface-composer
   border-color: rgba(255, 255, 255, 0.1);
 }
 :is(html[data-ag-theme-mode="dark"] body, body.dark) .ag-font-size-btn[data-active="true"] {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--onyx-selected, rgba(255, 255, 255, 0.16));
   color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.36);
 }
 :root,
 html[data-ag-preset="native"] {

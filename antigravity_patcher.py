@@ -1,18 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Google Antigravity 2.0 桌面端 深度融合旗舰版汉化与换肤补丁 (antigravity_patcher.py)
+Google Antigravity 2.0 桌面端 深度融合主题美化与功能增强补丁 (antigravity_patcher.py)
 ================================================================================
-零 Node.js、零后台守护进程、默认保持官方原版外观、严格遵守混合模式英文豁免：
-- 静态精确词典：3,887 条（基础混合词库绝对优先 + 船板 711 条安全增量 + 2.33+ 斜杠命令补全）
-- 动态正则引擎：434 条首字符分桶正则（保留原版动态时间样式，如 5m 前） + 船板 Swarm 等安全格式化
-- WeakMap 无损双语秒切：外观设置新增 [ EN | 中文 ]，支持零重启实时切换并跨端口持久化
-- 5 套精选配色预设（默认「原版配色」，可选「Absolutely！」「莫兰迪色」「暖纸深色」「深色」）
+零 Node.js、零后台守护进程、默认保持官方原版外观、完整适配官方多语言（含繁体中文）：
+- 6 套精选配色预设（默认「原版配色」，可选「Absolutely！」「莫兰迪色」「白夜星云」「暖纸深色」「深色」「深空星渊」）
   与「跟随系统」开关
 - 独立字体搭配面板：解耦主题配色，支持原生苹果苹方、配套字体与本机字体目录扫描
+- 零 CDP 主进程后端：实时指标胶囊、上下文圆环弹窗增强、常驻配额条、Token 统计、内联 Diff 与 Omni 侧边栏预览
+- 增强生态：桌面像素宠物、Gemini 猫娘看板娘、四季氛围特效、冷启动粒子开屏、推理等级滑块与压缩后防失忆 Hook
 - 死锁与快捷键修复：修复 TanStack Router 设置弹窗假死及防双倍缩放保护
-- Electron 原生汉化：同步汉化 macOS 顶部状态栏托盘菜单、退出确认弹窗、检查更新弹窗
 - 智能官方更新识别：自动探测官方升级并刷新 app.asar.bak，避免旧备份覆盖新版本
+- 本地可选扩展：~/.gemini/antigravity/patch_user/ 支持 custom.css / custom.js / early_custom.js 热加载
 ================================================================================
 """
 
@@ -63,8 +62,6 @@ CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/patch_cache")
 LEGACY_CACHE_DIR = os.path.expanduser("~/.gemini/antigravity/v10_cache")
 RUNTIME_DIR = os.path.expanduser("~/.gemini/antigravity/patch_runtime")
 RUNTIME_ASSETS = (
-    "dictionary.json",
-    "dynamic_regex.json",
     "theme.css",
     "runtime_template.js",
     "patch_backend.js",
@@ -435,12 +432,76 @@ def build_effort_slider_plugin_js(client_src: str) -> str:
         "    \".ces-track {\",\n    \"  position: relative;\"",
         "    \".ces-track {\",\n    \"  contain: layout style;\",\n    \"  position: relative;\"",
     )
+    # 仅在聊天底栏已挂载推理滑块面板 (.ces-ag-panel-enhanced) 时隐藏冗余的右侧档位子菜单；
+    # 避免误伤「设置 → 模型 → Orchestrator 模型 / 执行器模型」下拉菜单的二级思考档位子窗口！
+    tuned = tuned.replace(
+        "    \"[role='menu']:has([data-testid='model-selector-effort-option']):not(:has([data-testid='model-selector-panel'])),\",\n"
+        "    \"div[role='presentation']:has(> [role='menu'] [data-testid='model-selector-effort-option']):not(:has([data-testid='model-selector-panel'])),\",\n"
+        "    \"[role='menu']:has([data-testid='orchestrator-picker-effort']):not(:has([data-testid='model-selector-panel'])):not(:has([data-testid='orchestrator-picker-row'])),\",\n"
+        "    \"div[role='presentation']:has(> [role='menu'] [data-testid='orchestrator-picker-effort']):not(:has([data-testid='model-selector-panel'])):not(:has([data-testid='orchestrator-picker-row'])) {\",",
+        "    \"body:has(.ces-ag-panel-enhanced) [role='menu']:has([data-testid='model-selector-effort-option']):not(:has([data-testid='model-selector-panel'])),\",\n"
+        "    \"body:has(.ces-ag-panel-enhanced) div[role='presentation']:has(> [role='menu'] [data-testid='model-selector-effort-option']):not(:has([data-testid='model-selector-panel'])),\",\n"
+        "    \"body:has(.ces-ag-panel-enhanced) [role='menu']:has([data-testid='orchestrator-picker-effort']):not(:has([data-testid='model-selector-panel'])):not(:has([data-testid='orchestrator-picker-row'])),\",\n"
+        "    \"body:has(.ces-ag-panel-enhanced) div[role='presentation']:has(> [role='menu'] [data-testid='orchestrator-picker-effort']):not(:has([data-testid='model-selector-panel'])):not(:has([data-testid='orchestrator-picker-row'])) {\",",
+    )
+    tuned = tuned.replace(
+        "  function findOrchestratorSubmenu(doc) {\n"
+        "    var d = doc || (typeof document !== \"undefined\" ? document : null);\n"
+        "    if (!d || typeof d.querySelector !== \"function\") return null;\n"
+        "    var row = d.querySelector('[data-testid=\"orchestrator-picker-row\"]');",
+        "  function findOrchestratorSubmenu(doc) {\n"
+        "    var d = doc || (typeof document !== \"undefined\" ? document : null);\n"
+        "    if (!d || typeof d.querySelector !== \"function\") return null;\n"
+        "    if (!findAntigravityPanel(d)) return null;\n"
+        "    var row = d.querySelector('[data-testid=\"orchestrator-picker-row\"]');",
+    )
+    tuned = tuned.replace(
+        "      if (\n"
+        "        w &&\n"
+        "        w.location &&\n"
+        "        (w.location.protocol === \"http:\" || w.location.protocol === \"https:\") &&",
+        "      if (\n"
+        "        w &&\n"
+        "        w.__agCodexSliderAllowIdeProxy === true &&\n"
+        "        w.location &&\n"
+        "        (w.location.protocol === \"http:\" || w.location.protocol === \"https:\") &&",
+    )
+    # 兼容官方繁体中文 / 简体中文「檢視用量 / 用量 / 查看用量」的 300ms 悬停防误触延迟
+    tuned = tuned.replace(
+        "if ((text.startsWith(\"View Usage\") || text === \"Usage\") && !text.includes(\"Claude\") && !text.includes(\"Gemini\") && !text.includes(\"GPT\")) {",
+        "if ((text.startsWith(\"View Usage\") || text === \"Usage\" || text === \"檢視用量\" || text === \"查看用量\" || text === \"用量\") && !text.includes(\"Claude\") && !text.includes(\"Gemini\") && !text.includes(\"GPT\")) {",
+    )
+    tuned = tuned.replace(
+        "if (itemText.includes(\"View Usage\") || itemText.includes(\"Usage\")) {",
+        "if (itemText.includes(\"View Usage\") || itemText.includes(\"Usage\") || itemText.includes(\"檢視用量\") || itemText.includes(\"查看用量\") || itemText === \"用量\") {",
+    )
+    # 兼容官方繁体中文 / 简体中文思考档位标签反解析（低/中/高/特高/極高/极高/最高/最大/無/无）
+    tuned = tuned.replace(
+        "  var AG_MODEL_LABEL_RE = /^(.*?)\\s*\\((off|low|medium|high|xhigh|extra\\s+high|extra|max)(?:\\s+thinking)?\\)\\s*$/i;\n"
+        "  var AG_DISPLAY_EFFORT_RE = /^(.*?)\\s+(off|low|medium|high|xhigh|extra\\s+high|extra|max)$/i;",
+        "  var AG_MODEL_LABEL_RE = /^(.*?)\\s*\\((off|low|medium|high|xhigh|extra\\s+high|extra|max|無|无|低|中|高|特高|極高|极高|最高|最大)(?:\\s+thinking)?\\)\\s*$/i;\n"
+        "  var AG_DISPLAY_EFFORT_RE = /^(.*?)\\s+(off|low|medium|high|xhigh|extra\\s+high|extra|max|無|无|低|中|高|特高|極高|极高|最高|最大)$/i;",
+    )
+    tuned = tuned.replace(
+        "    if (key === \"extra\" || key === \"extra high\" || key === \"extra-high\" || key === \"extra_high\") {\n"
+        "      return \"xhigh\";\n"
+        "    }",
+        "    if (key === \"extra\" || key === \"extra high\" || key === \"extra-high\" || key === \"extra_high\" || key === \"特高\" || key === \"極高\" || key === \"极高\") {\n"
+        "      return \"xhigh\";\n"
+        "    }\n"
+        "    if (key === \"無\" || key === \"无\") return \"off\";\n"
+        "    if (key === \"低\") return \"low\";\n"
+        "    if (key === \"中\") return \"medium\";\n"
+        "    if (key === \"高\") return \"high\";\n"
+        "    if (key === \"最高\" || key === \"最大\") return \"max\";",
+    )
     prefix = """((ctx) => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
   if (window.top !== window) return;
   if (window.location && String(window.location.protocol || '').startsWith('plugin:')) return;
   if (ctx?.config?.enabled === false) return;
   window.__agCodexEffortSliderDisableAutoBoot = true;
+  window.__agCodexSliderAllowIdeProxy = false;
 """
     suffix = _read_plugin_asset("effort_slider_suffix.js")
     return prefix + "\n" + tuned + "\n" + suffix
@@ -481,6 +542,16 @@ def harden_quota_bar_js(qb_js: str) -> str:
             "arc.setAttribute('class', 'ag-qb-ring-arc');",
             "arc.setAttribute('class', 'ag-qb-ring-arc');\n        arc.setAttribute('fill', 'none');",
             "arc-fill-none",
+        ),
+        (
+            "    const qbCard = qbThemeRow ? qbThemeRow.parentElement : null;\n    if (!qbCard) return false;",
+            "    const qbOrigCard = qbThemeRow ? qbThemeRow.parentElement : null;\n    const qbDrawerCard = document.querySelector('[data-ag-patch-card=\"quota\"]');\n    const qbCard = qbDrawerCard || qbOrigCard;\n    if (!qbCard) return false;\n    if (qbDrawerCard) {\n      const qbSec = document.querySelector('[data-ag-patch-sec=\"quota\"]');\n      if (qbSec) qbSec.style.display = '';\n    }",
+            "quota-rows-mount-drawer-card",
+        ),
+        (
+            "if (/light|dark|system|浅色|深色|跟随系统|ライト|ダーク/i.test(joined)) return g;",
+            "if (/light|dark|system|浅色|淺色|深色|跟随系统|跟隨系統|系統|ライト|ダーク/i.test(joined)) return g;",
+            "quota-theme-group-zhtw",
         ),
     )
     out = qb_js
@@ -596,7 +667,6 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
             "contextLimit": 256000,
             "contextLimitOverride": 0,
             "modules": {
-                "i18n": True,
                 "metrics": True,
                 "tokenAnalytics": True,
                 "contextMenu": True,
@@ -619,15 +689,6 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
         }
         with open(cfg_path, "w", encoding="utf-8") as f:
             json.dump(default_cfg, f, ensure_ascii=False, indent=2)
-            f.write("\n")
-
-    override_path = os.path.join(USER_DIR, "i18n.override.json")
-    if not os.path.exists(override_path):
-        default_ov = {
-            "_comment": "在此添加自定义中英文覆盖词条，格式：\"English\": \"自定义中文\"（保存后约 1 秒热生效，豁免项仍保持英文）"
-        }
-        with open(override_path, "w", encoding="utf-8") as f:
-            json.dump(default_ov, f, ensure_ascii=False, indent=2)
             f.write("\n")
 
     custom_css_path = os.path.join(USER_DIR, "custom.css")
@@ -720,7 +781,7 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
     atomic_write_text(custom_js_path, existing_js)
     ensure_rehydrate_hook()
 
-    required_user_files = (cfg_path, override_path, custom_css_path, custom_js_path)
+    required_user_files = (cfg_path, custom_css_path, custom_js_path)
     if all(os.path.exists(p) for p in required_user_files):
         if os.path.isdir(LEGACY_USER_DIR):
             shutil.rmtree(LEGACY_USER_DIR, ignore_errors=True)
@@ -734,20 +795,14 @@ def ensure_user_dir(install_quota_bar: bool = True) -> None:
 
 
 def generate_injection_script() -> str:
-    dict_path = os.path.join(ASSETS_DIR, "dictionary.json")
-    regex_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
     css_path = os.path.join(ASSETS_DIR, "theme.css")
     tpl_path = os.path.join(ASSETS_DIR, "runtime_template.js")
     backend_path = os.path.join(ASSETS_DIR, "patch_backend.js")
 
-    for p in (dict_path, regex_path, css_path, tpl_path, backend_path):
+    for p in (css_path, tpl_path, backend_path):
         if not os.path.exists(p):
             raise FileNotFoundError(f"缺少 {PATCH_DISPLAY} 资产文件: {p}（请先运行 build_assets.py）")
 
-    with open(dict_path, "r", encoding="utf-8") as f:
-        v10_dict = json.load(f)
-    with open(regex_path, "r", encoding="utf-8") as f:
-        v10_regex = json.load(f)
     with open(css_path, "r", encoding="utf-8") as f:
         theme_css = f.read()
     with open(tpl_path, "r", encoding="utf-8") as f:
@@ -768,7 +823,6 @@ def generate_injection_script() -> str:
         "themeVars": {},
         "darkThemeVars": {},
         "modules": {
-            "i18n": True,
             "metrics": True,
             "tokenAnalytics": True,
             "googleFonts": False,
@@ -782,15 +836,13 @@ def generate_injection_script() -> str:
             "customJs": True,
             "quotaBar": True,
         },
-        "i18nDict": v10_dict,
-        "dynamicPatterns": v10_regex,
     }
     payload_json = json.dumps(boot_payload, ensure_ascii=False, separators=(",", ":"))
     compiled = runtime_tpl.replace("__AG_PATCH_BOOT_PAYLOAD__", payload_json, 1)
     return (
-        f"// --- Antigravity Chinese Localization & Theme Engine {PATCH_DISPLAY} (Start) ---\n"
+        f"// --- Antigravity Enhancement & Theme Engine {PATCH_DISPLAY} (Start) ---\n"
         + compiled.strip()
-        + f"\n// --- Antigravity Chinese Localization & Theme Engine {PATCH_DISPLAY} (End) ---\n"
+        + f"\n// --- Antigravity Enhancement & Theme Engine {PATCH_DISPLAY} (End) ---\n"
     )
 
 
@@ -817,133 +869,6 @@ def patch_main_backend(extract_dir: str) -> None:
     with open(main_js_path, "w", encoding="utf-8") as f:
         f.write(main_code)
     print(f"✔ 无 CDP 主进程 IPC 后端已挂载到 dist/main.js（patch_backend.js {os.path.getsize(dst_backend):,} bytes）！")
-
-
-def patch_native_electron_files(extract_dir: str) -> int:
-    """Surgical localization of macOS native tray menu, quit dialog, updater dialog, and menu bar."""
-    replacements = {
-        os.path.join("dist", "main.js"): [
-            ("buttons: ['Cancel', 'Quit'],", "buttons: ['取消', '退出'],"),
-            ("title: 'Confirm Quit',", "title: '确认退出',"),
-            ("message: 'Are you sure you want to quit?',", "message: '确定要退出 Antigravity 吗？',"),
-            ("detail: 'There may be agents or background tasks running.',", "detail: '当前可能仍有智能体或后台任务正在运行。',"),
-            ("label: 'No agents running',", "label: '当前无运行中的智能体',"),
-            ("label: `Open ${electron_1.app.getName()}`,", "label: `打开 ${electron_1.app.getName()}`,"),
-            ("label: 'Quit',", "label: '退出',"),
-            ("label: 'New Window',", "label: '新建窗口',"),
-            ("title: 'WSL distro not found',", "title: '未找到 WSL 发行版',"),
-            ("detail: 'Antigravity opened on Windows instead.',", "detail: 'Antigravity 已改为在 Windows 上打开。',"),
-        ],
-        os.path.join("dist", "tray.js"): [
-            (
-                "function formatRunningAgentsLabel(count) {\n    return ((count > 0 ? `${count}` : 'No') +\n        ' agent' +\n        (count === 1 ? '' : 's') +\n        ' running');\n}",
-                "function formatRunningAgentsLabel(count) {\n    return count > 0 ? `${count} 个智能体运行中` : '当前无运行中的智能体';\n}",
-            ),
-            (
-                "(count > 0 ? `${count}` : 'No') +\n                    ' agent' +\n                    (count === 1 ? '' : 's') +\n                    ' running';",
-                "count > 0 ? `${count} 个智能体运行中` : '当前无运行中的智能体';",
-            ),
-        ],
-        os.path.join("dist", "updater.js"): [
-            ('MenuUpdateStep["CheckForUpdates"] = "Check for Updates";', 'MenuUpdateStep["CheckForUpdates"] = "检查更新";'),
-            ('MenuUpdateStep["CheckingForUpdates"] = "Checking for Updates...";', 'MenuUpdateStep["CheckingForUpdates"] = "正在检查更新…";'),
-            ('MenuUpdateStep["DownloadingUpdate"] = "Downloading Update...";', 'MenuUpdateStep["DownloadingUpdate"] = "正在下载更新…";'),
-            ('MenuUpdateStep["RestartToUpdate"] = "Restart to Update";', 'MenuUpdateStep["RestartToUpdate"] = "重启以更新";'),
-            ("title: 'Check for Updates',", "title: '检查更新',"),
-            ("message: 'No updates available',", "message: '当前已是最新版本',"),
-            ("buttons: ['OK'],", "buttons: ['好的'],"),
-        ],
-        os.path.join("dist", "menu.js"): [
-            ("label: 'New Window',", "label: '新建窗口',"),
-            ("label: 'Docs',", "label: '帮助文档',"),
-            ("return { label: 'Connect to WSL', submenu };", "return { label: '连接到 WSL', submenu };"),
-            ("return { label: 'Reopen Locally',", "return { label: '在本地重新打开',"),
-        ],
-        os.path.join("dist", "ipcHandlers.js"): [
-            ("title: 'Open workspace',", "title: '打开工作区',"),
-            ("title: 'Open workspaces',", "title: '打开工作区',"),
-            ("title: 'Select Download Folder',", "title: '选择下载文件夹',"),
-            ("message: 'Folder is on the Windows filesystem',", "message: '文件夹位于 Windows 文件系统中',"),
-        ],
-        os.path.join("dist", "remote", "remoteManager.js"): [
-            ("title: 'Choose an SSH config file',", "title: '选择 SSH 配置文件',"),
-            ("title: 'Choose another SSH config file',", "title: '选择其他 SSH 配置文件',"),
-            ("buttons: ['Choose Another File…', 'Cancel'],", "buttons: ['选择其他文件…', '取消'],"),
-            ("title: 'SSH connection failed',", "title: 'SSH 连接失败',"),
-            ("title: 'Stop SSH server',", "title: '停止 SSH 服务器',"),
-            ("buttons: ['Stop Server', 'Cancel'],", "buttons: ['停止服务器', '取消'],"),
-            ("message: `Stop the Antigravity server on ${entry.label}?`,", "message: `确定要停止 ${entry.label} 上的 Antigravity 服务器吗？`,"),
-            ("detail: 'Reconnect first, then stop its server.',", "detail: '请先重新连接，再停止其服务器。',"),
-            ("title: 'Microphone access',", "title: '麦克风权限',"),
-            ("title: 'Shared home directory',", "title: '共享主目录',"),
-        ],
-        os.path.join("dist", "remote", "sshPrompts.js"): [
-            ("buttons: confirm ? ['Yes', 'No'] : ['Cancel'],", "buttons: confirm ? ['是', '否'] : ['取消'],"),
-        ],
-        os.path.join("dist", "deviceChooser.js"): [
-            ("hid: 'HID device',", "hid: 'HID 设备',"),
-            ("usb: 'USB device',", "usb: 'USB 设备',"),
-            ("serial: 'serial port',", "serial: '串口设备',"),
-            ("title: 'Connect a device',", "title: '连接设备',"),
-            ("message: `${origin} wants to connect to a ${KIND_NOUNS[kind]}`,", "message: `${origin} 请求连接${KIND_NOUNS[kind]}`,"),
-            ("? 'Select a device:'", "? '请选择设备：'"),
-            (": 'No compatible devices found.',", ": '未找到兼容设备。',"),
-            ("buttons: [...snapshot.map(({ label }) => label), 'Cancel'],", "buttons: [...snapshot.map(({ label }) => label), '取消'],"),
-        ],
-        os.path.join("dist", "webauthn.js"): [
-            ("title: 'Choose a Passkey',", "title: '选择通行密钥 (Passkey)',"),
-            ("message: `Sign in to ${rpLabel}`,", "message: `登录到 ${rpLabel}`,"),
-            ("detail: 'Select a passkey account to continue:',", "detail: '请选择一个通行密钥账号以继续：',"),
-            ("buttons: [...accountLabels, 'Cancel'],", "buttons: [...accountLabels, '取消'],"),
-        ],
-        os.path.join("dist", "computer", "desktopTrayController.js"): [
-            ("needs_confirmation: 'Needs confirmation',", "needs_confirmation: '需要确认',"),
-            ("needs_permission: 'Needs permission',", "needs_permission: '需要权限',"),
-            ('in_control: "You\'re in control",', 'in_control: "已由您接管控制",'),
-            ("working: 'Working',", "working: '运行中',"),
-            ("items.push({ label: 'Review in Hub',", "items.push({ label: '在 Hub 中查看',"),
-            ("label: r.status === 'needs_confirmation' ? 'Deny && Stop' : 'Stop',", "label: r.status === 'needs_confirmation' ? '拒绝并停止' : '停止',"),
-            ("label: 'Stop all desktop agents',", "label: '停止所有桌面智能体',"),
-        ],
-        os.path.join("dist", "computer", "computerTray.js"): [
-            ("? 'An agent needs your confirmation'", "? '有智能体需要您的确认'"),
-            (": 'An agent needs your permission',", ": '有智能体需要您的授权',"),
-        ],
-        os.path.join("dist", "webviewPopupSecurity.js"): [
-            ("label: 'Connection info…',", "label: '连接信息…',"),
-            ("title: 'Connection info',", "title: '连接信息',"),
-        ],
-        os.path.join("dist", "ipcHandlers.js"): [
-            ("electron_1.dialog.showErrorBox('Cannot open folder', t.error);", "electron_1.dialog.showErrorBox('无法打开文件夹', t.error);"),
-            ("message: 'Folder is on the Windows filesystem',", "message: '文件夹位于 Windows 文件系统中',"),
-            ("title: 'Open workspace',", "title: '打开工作区',"),
-            ("title: 'Open workspaces',", "title: '打开多个工作区',"),
-        ],
-        os.path.join("dist", "preload.js"): [
-            (
-                "showContextMenu: (items) => electron_1.ipcRenderer.invoke('window:show-context-menu', items),",
-                "showContextMenu: (items) => { try { if (Array.isArray(items) && items.length > 0 && typeof window !== 'undefined' && typeof window.__ag_translate_context_menu_items === 'function') { const nextItems = window.__ag_translate_context_menu_items(items, ''); if (Array.isArray(nextItems)) items = nextItems; } } catch (_agCmErr) {} return electron_1.ipcRenderer.invoke('window:show-context-menu', items); },",
-            ),
-        ],
-    }
-    patched_count = 0
-    for rel_path, pairs in replacements.items():
-        fp = os.path.join(extract_dir, rel_path)
-        if not os.path.exists(fp):
-            continue
-        with open(fp, "r", encoding="utf-8") as f:
-            content = f.read()
-        changed = False
-        for old, new in pairs:
-            if old in content:
-                content = content.replace(old, new)
-                changed = True
-                patched_count += 1
-        if changed:
-            with open(fp, "w", encoding="utf-8") as f:
-                f.write(content)
-    print(f"✔ 原生 Electron 菜单/托盘/弹窗汉化完成（共替换 {patched_count} 处）！")
-    return patched_count
 
 
 def unpack_asar(asar_file: str, dest_dir: str) -> None:
@@ -1117,16 +1042,9 @@ def sync_runtime_mirror() -> bool:
 
 
 def install(sync_mirror: bool = True) -> bool:
-    dict_path = os.path.join(ASSETS_DIR, "dictionary.json")
-    regex_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
-    with open(dict_path, "r", encoding="utf-8") as f:
-        dict_cnt = len(json.load(f))
-    with open(regex_path, "r", encoding="utf-8") as f:
-        regex_cnt = len(json.load(f))
-
     print("==========================================================")
-    print(f"   Google Antigravity 2.0 深度融合旗舰版补丁 {PATCH_DISPLAY} (混合模式)")
-    print(f"   静态词典: {dict_cnt} 条 | 动态模板: {regex_cnt} 条 | 默认外观: 原版")
+    print(f"   Google Antigravity 2.0 深度增强整合包 {PATCH_DISPLAY}")
+    print("   模式: 官方原生多语言 + 纯净增强整合包 | 默认外观: 原版")
     print("==========================================================")
 
     if not os.path.exists(ASAR_PATH):
@@ -1176,7 +1094,6 @@ def install(sync_mirror: bool = True) -> bool:
         print(f"✔ {PATCH_DISPLAY} 融合引擎已注入 dist/preload.js（总计 {len(content):,} 字节）！")
 
         patch_main_backend(tmp_dir)
-        patch_native_electron_files(tmp_dir)
 
         staged_asar = os.path.join(tmp_dir, "patched_app.asar")
         print("▶ 正在临时目录中预打包 app.asar ...")
@@ -1219,10 +1136,10 @@ def install(sync_mirror: bool = True) -> bool:
     if sync_mirror:
         sync_runtime_mirror()
 
-    print(f"\n🎉 Antigravity 深度融合旗舰版补丁 {PATCH_DISPLAY} 安装成功！")
-    print("   - 默认外观：官方原版（设置 → 外观界面 可独立搭配字体与热切 [A 原版 / ✳️ / MO / 📖 / 🌙]、跟随系统及 [EN | 中文]）")
-    print("   - 无 CDP 增强：实时指标胶囊 + Token 统计 + 主题中文右键菜单 + 独立字体/苹方 + patch_user 定制层 + 常驻配额条")
-    print("   - 混合豁免：Turbo / Auto / Open IDE / Google Drive / 模型名与系统目录保持原汁英文，动态时间保留原定制样式 (5m 前)")
+    print(f"\n🎉 Antigravity 深度增强整合包 {PATCH_DISPLAY} 安装成功！")
+    print("   - 默认外观：官方原版（设置 → 外观 可独立搭配字体与热切 [原版 / Claude / 莫兰迪 / 暖纸 / 宇宙双境] 及跟随系统）")
+    print("   - 无 CDP 增强：实时指标胶囊 + 上下文圆环 + Token 统计 + 主题右键菜单 + 独立字体 + 常驻配额条 + 像素宠物/猫娘/推理滑块")
+    print("   - 语言机制：全面交由官方语言包原生渲染（已退役旧 DOM 汉化），自绘增强界面保持中文")
     return True
 
 
@@ -1289,18 +1206,18 @@ def verify() -> bool:
                 print("✔ 3. dist/main.js 无 CDP IPC 后端初始化钩子: PASS")
 
         if fname == "tray.js":
-            if "个智能体运行中" not in code:
-                print("❌ 3c. dist/tray.js 托盘状态文本未汉化")
+            if "个智能体运行中" in code:
+                print("❌ 3c. dist/tray.js 仍残留旧汉化替换")
                 ok = False
             else:
-                print("✔ 3c. dist/tray.js 托盘状态文本汉化校验: PASS")
+                print("✔ 3c. dist/tray.js 保持官方原文: PASS")
 
         if fname == "updater.js":
-            if 'MenuUpdateStep["CheckForUpdates"] = "检查更新"' not in code:
-                print("❌ 3d. dist/updater.js 菜单栏更新项未汉化")
+            if 'MenuUpdateStep["CheckForUpdates"] = "检查更新"' in code:
+                print("❌ 3d. dist/updater.js 仍残留旧汉化替换")
                 ok = False
             else:
-                print("✔ 3d. dist/updater.js 菜单栏更新项汉化校验: PASS")
+                print("✔ 3d. dist/updater.js 保持官方原文: PASS")
 
         if fname == "patch_backend.js":
             pb_markers = [
@@ -1330,6 +1247,7 @@ def verify() -> bool:
             required_markers = [
                 "__antigravity_zh_installed",
                 "__antigravity_zh_patch_version",
+                "__ag_early_custom_js_ran",
                 PATCH_BUILD_ID,
                 "v10:metrics:subscribe",
                 "v10:token-analytics:query",
@@ -1339,16 +1257,13 @@ def verify() -> bool:
                 "ag-token-analytics-panel",
                 "ensureMetricsPill",
                 "ag-user-plugin-widgets",
-                "[data-ag-quota-ui]",
+                "data-ag-quota-ui",
                 "#ag-titlebar-quota-pill",
                 "__AG_QUOTA_BAR_GUARD_START__",
                 "ag-v10-font-override",
-                "[data-ag-font-ui]",
+                "data-ag-font-ui",
                 "V10_FONT_CATALOG",
-                "isExemptSubtree",
-                "V9_DIGIT_REGEXES",
                 "storage:update-items",
-                "EXEMPT_LOWER_SET",
                 "taEstimateFactCost",
                 "ag-ta-cost-bar",
                 "v10:next-prompt:predict",
@@ -1359,7 +1274,6 @@ def verify() -> bool:
                 "__agNativeInlineDiff",
                 "__agNativeOmni",
                 "__agOpenMascotModal",
-                "__ag_translate_context_menu_items(items",
             ]
             for rm in required_markers:
                 if rm not in code:
@@ -1367,23 +1281,24 @@ def verify() -> bool:
                     ok = False
 
             forbidden_leaks = [
-                '"Turbo":',
-                '"Auto":',
-                '"Open IDE":',
-                '"Google Drive":',
+                "__ag_i18n_observer",
+                "V9_DIGIT_REGEXES",
+                "EXEMPT_LOWER_SET",
+                "mkLangBtn",
+                "setRuntimeUiLang",
                 "极速免审核",
                 "急速免审核",
             ]
             leaked = [b for b in forbidden_leaks if b in code]
             if leaked:
-                print(f"❌ 3. preload.js 检测到豁免/机翻词泄漏: {leaked}")
+                print(f"❌ 3. preload.js 检测到已移除的旧汉化残留: {leaked}")
                 ok = False
             else:
-                print(f"✔ 3. preload.js {PATCH_DISPLAY} 全量标记与混合模式豁免防泄漏校验: PASS")
+                print(f"✔ 3. preload.js {PATCH_DISPLAY} 全量增强标记与旧汉化零残留校验: PASS")
 
     # 校验 patch_user 个人定制层与配额条 + 可选扩展字体检测
     user_ok = True
-    for uf in ("config.json", "i18n.override.json", "custom.css", "custom.js"):
+    for uf in ("config.json", "custom.css", "custom.js"):
         upath = os.path.join(USER_DIR, uf)
         if not os.path.exists(upath):
             print(f"❌ 4. 缺失个人定制文件: {upath}")
@@ -1566,7 +1481,7 @@ def status() -> None:
 
 
 def main():
-    parser = argparse.ArgumentParser(description=f"Antigravity 2.0 深度融合汉化与换肤补丁管理工具 ({PATCH_DISPLAY})")
+    parser = argparse.ArgumentParser(description=f"Antigravity 2.0 深度融合主题美化与功能增强补丁管理工具 ({PATCH_DISPLAY})")
     parser.add_argument(
         "action",
         nargs="?",

@@ -26,8 +26,8 @@ def restore_ide_locale():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="还原 Google Antigravity 官方纯净原版")
-    parser.add_argument("--ide", action="store_true", help="同时将 Antigravity IDE 语言切换回 en")
+    parser = argparse.ArgumentParser(description="还原 Google Antigravity 官方纯净原版（移除增强补丁）")
+    parser.add_argument("--ide", action="store_true", help="同时将独立的 Antigravity IDE（~/.antigravity-ide/argv.json）的 zh-cn 语言设置切回 en")
     args = parser.parse_args()
 
     ok = antigravity_patcher.restore()

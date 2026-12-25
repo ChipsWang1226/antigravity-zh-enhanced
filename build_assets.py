@@ -1,26 +1,22 @@
 #!/usr/bin/env python3
 """
 Antigravity 深度融合补丁资产构建器 (build_assets.py)
-整合数据与源码目录：
-  1. data/ (基础词典、补充词典、动态正则、严格豁免表)
-  2. src/styles/ + src/backend/ + src/runtime/ (模块化 CSS / 主进程后端 / 运行时引擎与主世界增强)
-  3. upstream_chuanban/ + upstream_ghang/ (上游主题与配额条基础素材)
+整合源码目录：
+  1. src/styles/ + src/backend/ + src/runtime/ (模块化 CSS / 主进程后端 / 运行时引擎与主世界增强)
+  2. upstream_chuanban/ + upstream_ghang/ (上游主题与配额条基础素材)
 
 输出产物至 assets/：
-  - assets/dictionary.json
-  - assets/dynamic_regex.json
   - assets/theme.css
   - assets/patch_backend.js
   - assets/runtime_template.js
 """
 
 import argparse
-import collections
 import json
 import os
-import re
 import subprocess
 import sys
+import tempfile
 
 import antigravity_patcher
 
@@ -38,16 +34,10 @@ PATCH_VERSION = VERSION_INFO["version"]
 PATCH_DISPLAY = VERSION_INFO["display"]
 PATCH_BUILD_ID = VERSION_INFO["buildId"]
 
-DATA_DIR = os.path.join(WORKSPACE_DIR, "data")
 SRC_DIR = os.path.join(WORKSPACE_DIR, "src")
 ASSETS_DIR = os.path.join(WORKSPACE_DIR, "assets")
 UPSTREAM_DIR = os.path.join(WORKSPACE_DIR, "upstream_chuanban")
 UPSTREAM_GHANG_DIR = os.path.join(WORKSPACE_DIR, "upstream_ghang")
-BASE_DICT_PATH = os.path.join(DATA_DIR, "base_dictionary.json")
-BASE_REGEX_PATH = os.path.join(DATA_DIR, "base_regex.json")
-EXEMPT_KEYS_PATH = os.path.join(DATA_DIR, "exempt_keys.json")
-SUPPLEMENTAL_DICT_PATH = os.path.join(DATA_DIR, "supplemental_dictionary.json")
-SUPPLEMENTAL_REGEX_PATH = os.path.join(DATA_DIR, "supplemental_regex.json")
 JSC_PATH = "/System/Library/Frameworks/JavaScriptCore.framework/Versions/A/Helpers/jsc"
 
 MW_MODULE_FILES = (
@@ -64,18 +54,6 @@ MW_MODULE_FILES = (
     "99_footer.js",
 )
 
-# 兼容导出：供测试或外部工具直接 import build_assets 读取
-with open(EXEMPT_KEYS_PATH, "r", encoding="utf-8") as _f:
-    STRICT_EXEMPT_KEYS = set(json.load(_f))
-STRICT_EXEMPT_LOWER = {k.lower() for k in STRICT_EXEMPT_KEYS}
-BANNED_ZH_SUBSTRINGS = ("极速免审核", "急速免审核")
-
-with open(SUPPLEMENTAL_DICT_PATH, "r", encoding="utf-8") as _f:
-    SUPPLEMENTAL_PATCH_DICT = json.load(_f)
-
-with open(SUPPLEMENTAL_REGEX_PATH, "r", encoding="utf-8") as _f:
-    SUPPLEMENTAL_REGEX_PATTERNS = [tuple(item) for item in json.load(_f)]
-
 
 def read_src(*parts: str) -> str:
     path = os.path.join(SRC_DIR, *parts)
@@ -91,29 +69,6 @@ def load_mw_bundle() -> str:
         if res.returncode != 0:
             raise RuntimeError(f"src/runtime/mw 主世界模块 JSC 语法校验失败:\n{res.stderr}")
     return bundle
-
-
-def load_base_sources():
-    with open(BASE_DICT_PATH, "r", encoding="utf-8") as f:
-        base_dict = json.load(f)
-    with open(BASE_REGEX_PATH, "r", encoding="utf-8") as f:
-        base_regex = [tuple(item) for item in json.load(f)]
-    return base_dict, base_regex
-
-
-def is_strict_exempt(key: str) -> bool:
-    if not isinstance(key, str):
-        return True
-    s = key.strip()
-    if not s:
-        return True
-    return s.lower() in STRICT_EXEMPT_LOWER
-
-
-def is_valid_translation(val: object) -> bool:
-    if not isinstance(val, str) or not val.strip():
-        return False
-    return not any(bad in val for bad in BANNED_ZH_SUBSTRINGS)
 
 
 def must_replace(src: str, old: str, new: str, label: str) -> str:
@@ -145,45 +100,6 @@ def extract_block(src: str, start_marker: str, end_marker: str, include_end: boo
         e_idx += len(end_marker)
     return src[s_idx:e_idx]
 
-
-def dedupe_and_validate_dictionary(merged_dict: dict, base_dict: dict) -> tuple:
-    """
-    构建期词典质量护栏：
-    1. 清除恒等映射 (k == v)
-    2. 对运行时 DICT_CI 可覆盖的首字母大写同值冗余变体自动去重（保留标准键，优先 base_dict 中的键）
-    3. 强制校验零大小写翻译分裂冲突（同一小写键不得对应多个不同译文）
-    """
-    # 1. Remove identity mappings
-    identity_removed = [k for k, v in merged_dict.items() if k == v]
-    for k in identity_removed:
-        del merged_dict[k]
-
-    # 2. Check case-insensitive conflicts & deduplicate redundant uppercase-initial same-value variants
-    ci_groups = collections.defaultdict(list)
-    for k, v in merged_dict.items():
-        ci_groups[k.lower()].append((k, v))
-
-    conflicts = {lk: vals for lk, vals in ci_groups.items() if len({v for _, v in vals}) > 1}
-    if conflicts:
-        preview = list(conflicts.items())[:10]
-        raise AssertionError(f"检测到 {len(conflicts)} 处大小写翻译分裂冲突，请统一译文: {preview}")
-
-    ci_deduped = 0
-    for lk, vals in ci_groups.items():
-        if len(vals) <= 1:
-            continue
-        # 运行时仅对首字母 ASCII 大写 (A-Z) 回落 DICT_CI；首字母小写键必须保留用于精确匹配
-        upper_keys = [k for k, _ in vals if k and "A" <= k[0] <= "Z"]
-        if len(upper_keys) <= 1:
-            continue
-        # 优先保留 base_dict 中出现的键，其次按更偏向 Title Case / 字典序稳定选择
-        upper_keys.sort(key=lambda x: (0 if x in base_dict else 1, -sum(1 for c in x if "A" <= c <= "Z"), x))
-        keep = upper_keys[0]
-        for drop in upper_keys[1:]:
-            del merged_dict[drop]
-            ci_deduped += 1
-
-    return identity_removed, ci_deduped
 
 def copy_full_theme_css() -> int:
     src_css = os.path.join(UPSTREAM_DIR, "theme.css")
@@ -218,6 +134,13 @@ html[data-ag-page-type="home"] :is(#antigravity\.agentSidePanelInputBox, [id="an
 
     new_tray_css = read_src("styles", "composer_tray.css")
     css_text = must_replace(css_text, old_tray_css, new_tray_css, "composer-visible-tray-css")
+    css_text = remove_block(
+        css_text,
+        "/* 外观卡片独立「界面语言 / Language」二元切换胶囊",
+        "/* 外观卡片独立「跟随系统 / Follow System」开关行",
+        include_end=False,
+        label="strip-lang-toggle-css",
+    )
 
     cosmos_css = read_src("styles", "cosmos_theme.css")
     css_text = css_text.rstrip() + "\n" + cosmos_css.lstrip()
@@ -275,39 +198,16 @@ def build_backend_module() -> int:
     )
     caches_slice = must_replace(
         caches_slice,
-        """function normalizeOverrideDict(rawObj) {
-  if (!rawObj || typeof rawObj !== 'object') return {};
-  const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
-  const clean = {};
-  for (const [k, v] of Object.entries(source)) {
-    if (k.startsWith('_')) continue;
-    if (typeof v === 'string') {
-      clean[k] = v;
-    }
-  }
-  return clean;
-}""",
-        """function normalizeOverrideDict(rawObj) {
-  if (!rawObj || typeof rawObj !== 'object') return {};
-  const source = rawObj.exact && typeof rawObj.exact === 'object' ? rawObj.exact : rawObj;
-  const clean = {};
-  if (Array.isArray(rawObj._exemptPopups)) {
-    const popups = rawObj._exemptPopups.filter((x) => typeof x === 'string' && x.trim());
-    if (popups.length > 0) clean._exemptPopups = popups;
-  }
-  if (Array.isArray(rawObj._exemptRegexes)) {
-    const regexes = rawObj._exemptRegexes.filter((x) => typeof x === 'string' && x.trim());
-    if (regexes.length > 0) clean._exemptRegexes = regexes;
-  }
-  for (const [k, v] of Object.entries(source)) {
-    if (k.startsWith('_')) continue;
-    if (typeof v === 'string') {
-      clean[k] = v;
-    }
-  }
-  return clean;
-}""",
-        "normalizeOverrideDict-preserve-exempt",
+        "    i18n: true,\n",
+        "",
+        "daemon-remove-i18n-flag",
+    )
+    caches_slice = remove_block(
+        caches_slice,
+        "function normalizeOverrideDict(rawObj) {",
+        "\n}\n",
+        include_end=True,
+        label="daemon-remove-normalizeOverrideDict",
     )
     editors_slice = extract_block(
         dm,
@@ -322,6 +222,12 @@ def build_backend_module() -> int:
         "// ============================================================================\n// 5. CDP 目标发现、WebSocket 会话挂载与热更新推送",
         include_end=False,
         label="daemon-section-4-and-4.5",
+    )
+    metrics_and_ta_slice = must_replace(
+        metrics_and_ta_slice,
+        "const isEnMetrics = activeConfig.modules?.i18n === false || activeConfig.installedLocale === 'none';",
+        "const isEnMetrics = false;",
+        "daemon-metrics-lang-zh",
     )
     metrics_and_ta_slice = must_replace(
         metrics_and_ta_slice,
@@ -466,11 +372,49 @@ def build_runtime_template() -> int:
     with open(src_path, "r", encoding="utf-8") as f:
         js = f.read()
 
-    # 1. 修复顶层窗口 & preload.js 隔离世界检测 + JSC 测试环境兼容
+    # 1. 修复顶层窗口 & preload.js 隔离世界检测 + JSC 测试环境兼容 + 可选本地 early_custom.js (document-start) 钩子
+    early_hook_slice = """  // 可选用户 document-start 脚本钩子（仅当本机 ~/.gemini/antigravity/patch_user/early_custom.js 存在时执行）
+  (function runOptionalUserEarlyCustomJs() {
+    if (IS_SWARM_PLUGIN_FRAME || window.__ag_early_custom_js_ran) return;
+    if (typeof window === 'undefined' || (window.top !== undefined && window.top !== window)) return;
+    const isLikelyAgyHost = () => {
+      if (!window.location || !window.location.protocol) return true;
+      if (window.location.protocol === 'about:') {
+        return !!(typeof document !== 'undefined' && document.documentElement && document.documentElement.hasAttribute('data-ag-test'));
+      }
+      if (/^(?:vscode-file|app|file):$/i.test(window.location.protocol)) return true;
+      if (/^(?:127\.0\.0\.1|localhost)$/i.test(window.location.hostname || '')) return true;
+      if (window.__APP_CONFIG__ && window.__APP_CONFIG__.productName === 'antigravity') return true;
+      return !!(window.electronNative || typeof electronNativeAPI !== 'undefined');
+    };
+    if (!isLikelyAgyHost()) return;
+    let earlyCode = '';
+    try {
+      const ipc = typeof electron_1 !== 'undefined' && electron_1 && electron_1.ipcRenderer ? electron_1.ipcRenderer : null;
+      const b = ipc && typeof ipc.sendSync === 'function' ? ipc.sendSync('v10:user-config:read-sync') : (boot && boot.userBundle);
+      if (b && b.enabled !== false && (!b.modules || b.modules.customJs !== false) && typeof b.earlyCustomJs === 'string') {
+        earlyCode = b.earlyCustomJs;
+      }
+    } catch (e) {}
+    if (!earlyCode || !earlyCode.trim()) return;
+    window.__ag_early_custom_js_ran = true;
+    try {
+      const wf = typeof electron_1 !== 'undefined' && electron_1 && electron_1.webFrame ? electron_1.webFrame : null;
+      if (wf && typeof wf.executeJavaScript === 'function') {
+        Promise.resolve(wf.executeJavaScript(earlyCode)).catch(() => {});
+        return;
+      }
+    } catch (e) {}
+    try {
+      new Function(earlyCode)();
+    } catch (e) {}
+  })();
+"""
     js = must_replace(
         js,
         "  if (window.top !== window && !IS_SWARM_PLUGIN_FRAME) return;",
-        "  if (typeof window !== 'undefined' && window.top !== undefined && window.top !== window && !IS_SWARM_PLUGIN_FRAME) return;",
+        "  if (typeof window !== 'undefined' && window.top !== undefined && window.top !== window && !IS_SWARM_PLUGIN_FRAME) return;\n"
+        + early_hook_slice,
         "top-frame-check",
     )
 
@@ -528,31 +472,134 @@ def build_runtime_template() -> int:
     new_boot_cfg = read_src("runtime", "patches", "boot_storage.js")
     js = must_replace(js, old_boot_cfg, new_boot_cfg, "boot-cfg-and-storage")
 
-    # 3. 更新 uiLang 初始化逻辑：优先从持久化读取
-    old_lang_init = """    if (!HAS_LOCALE_PACK) {
-      window.__ag_runtime_ui_lang = 'en';
-    } else if (window.__ag_host_ui_lang === 'en' || window.__ag_host_ui_lang === 'target') {
-      window.__ag_runtime_ui_lang = window.__ag_host_ui_lang;
-    } else {
-      window.__ag_runtime_ui_lang = MODULES.i18n === false ? 'en' : 'target';
-    }"""
-
-    new_lang_init = """    const persistedUiLang = v10ReadStorage(V10_STORAGE_KEYS.uiLang.ls);
+    # 3. 固定补丁自绘增强界面语言为中文（移除旧简中 DOM 汉化与界面语言切换状态机）
+    old_lang_init = """  if (
+    !window.__ag_persist_preset_timer &&
+    !(window.__ag_pending_persist_map && window.__ag_pending_persist_map.uiLang !== undefined)
+  ) {
     if (!HAS_LOCALE_PACK) {
       window.__ag_runtime_ui_lang = 'en';
-    } else if (persistedUiLang === 'en' || persistedUiLang === 'target') {
-      window.__ag_runtime_ui_lang = persistedUiLang;
     } else if (window.__ag_host_ui_lang === 'en' || window.__ag_host_ui_lang === 'target') {
       window.__ag_runtime_ui_lang = window.__ag_host_ui_lang;
     } else {
       window.__ag_runtime_ui_lang = MODULES.i18n === false ? 'en' : 'target';
     }
-    if (!IS_SWARM_PLUGIN_FRAME && V10_IPC && typeof V10_IPC.send === 'function') {
+  } else if (!HAS_LOCALE_PACK) {
+    window.__ag_runtime_ui_lang = 'en';
+  }
+
+  function isUiEnglish() {
+    return !HAS_LOCALE_PACK || window.__ag_runtime_ui_lang === 'en';
+  }
+
+  function getSelfUiStrings() {
+    return isUiEnglish() ? EN_UI_STRINGS : LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
+  }
+
+  if (ENABLED && document.documentElement) {
+    document.documentElement.setAttribute('data-ag-lang', isUiEnglish() ? 'en' : INSTALLED_LOCALE);
+  }"""
+
+    new_lang_init = """  window.__ag_runtime_ui_lang = 'target';
+
+  function isUiEnglish() {
+    return false;
+  }
+
+  function getSelfUiStrings() {
+    return LOCALE_META[INSTALLED_LOCALE] || LOCALE_META['zh-CN'];
+  }
+
+  if (ENABLED && document.documentElement) {
+    document.documentElement.setAttribute('data-ag-lang', INSTALLED_LOCALE || 'zh-CN');
+  }"""
+    js = must_replace(js, old_lang_init, new_lang_init, "lang-init-zh-self-ui")
+
+    # 3.1 移除废弃的 DEFAULT_EXCLUDE_I18N、restoreAllTranslations 及禁用态/清理态旧 DOM 汉化残余
+    js = remove_block(
+        js,
+        "  const DEFAULT_EXCLUDE_I18N =",
+        "  function cleanupTokenAnalyticsDom() {",
+        include_end=False,
+        label="remove-default-exclude-i18n",
+    )
+    js = must_replace(
+        js,
+        "      homeGreeting: '[data-testid=\"home-greeting\"], [data-testid=\"home-splash-content\"]',\n      excludeI18n: DEFAULT_EXCLUDE_I18N",
+        "      homeGreeting: '[data-testid=\"home-greeting\"], [data-testid=\"home-splash-content\"]'",
+        "remove-selectors-excludeI18n",
+    )
+    js = must_replace(
+        js,
+        "[aria-label^=\"Select project\"], [aria-label^=\"选择项目\"]'",
+        "[aria-label^=\"Select project\"], [aria-label^=\"选择项目\"], [aria-label^=\"選取專案\"]'",
+        "branch-pill-zhtw-aria",
+    )
+    js = remove_block(
+        js,
+        "  if (!window.__ag_orig_text_map) {",
+        "  function applyThemeVars(varsObj, darkVarsObj = {}) {",
+        include_end=False,
+        label="remove-restoreAllTranslations",
+    )
+    js = must_replace(
+        js,
+        """      document.querySelectorAll('[data-ag-sys-follow-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
+      if (window.__ag_cm_translate_listener) {
+        try {
+          document.removeEventListener('__ag_cm_req', window.__ag_cm_translate_listener);
+        } catch (e) {}
+        window.__ag_cm_translate_listener = null;
+      }
+      window.__ag_translate_context_menu_items = null;
+      window.__ag_lookup_user_override = null;""",
+        """      document.querySelectorAll('[data-ag-sys-follow-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
+      document.querySelectorAll('[data-ag-patch-settings-drawer="1"]').forEach((el) => el.remove());""",
+        "dispose-patch-settings-drawer-and-strip-cm-i18n",
+    )
+    js = must_replace(
+        js,
+        "      document.querySelectorAll('button[data-ag-warm-night-btn], button[data-ag-morandi-btn]').forEach((el) => el.remove());",
+        "      document.querySelectorAll('button[data-ag-warm-night-btn], button[data-ag-morandi-btn], button[data-ag-cosmos-btn], button[data-ag-cosmos-dark-btn]').forEach((el) => el.remove());\n"
+        "      if (document.documentElement) {\n"
+        "        document.documentElement.removeAttribute('data-ag-cosmos-active');\n"
+        "        document.documentElement.removeAttribute('data-ag-ctx-ring-enhance');\n"
+        "      }",
+        "dispose-cosmos-btns-and-attrs",
+    )
+    js = must_replace(
+        js,
+        """    if (window.__ag_i18n_observer) {
       try {
-        V10_IPC.send('v10:ui-lang:set', window.__ag_runtime_ui_lang);
+        window.__ag_i18n_observer.disconnect();
       } catch (e) {}
-    }"""
-    js = must_replace(js, old_lang_init, new_lang_init, "lang-init")
+      window.__ag_i18n_observer = null;
+    }
+""",
+        "",
+        "remove-i18n-observer-cleanup",
+    )
+    js = must_replace(
+        js,
+        "    restoreAllTranslations(document.body);\n    restoreNativeSurfaces();",
+        "    restoreNativeSurfaces();",
+        "remove-disabled-restore-i18n-1",
+    )
+    js = must_replace(
+        js,
+        "        restoreAllTranslations(document.body);\n        restoreNativeSurfaces();",
+        "        restoreNativeSurfaces();",
+        "remove-disabled-restore-i18n-2",
+    )
+    js = remove_block(
+        js,
+        "  window.__ag_set_host_ui_lang = (nextUiLang) => {",
+        "\n  if (!window.__ag_preset_hook_installed) {",
+        include_end=False,
+        label="remove-apply-host-ui-lang",
+    )
 
     # 4. getNativeApi / getWcvBrowserApi 替换 window.electronNative（兼容 preload 隔离世界）
     js = must_replace(
@@ -573,18 +620,39 @@ def build_runtime_template() -> int:
         "syncCurtainSurfaceColor-native",
     )
 
-    # 4.1 保护配额条插件与独立字体面板 DOM 不被汉化引擎扫描
+    # 4.1 兼容官方繁体中文「系統 / 淺色 / 深色」主题切换按钮识别
     js = must_replace(
         js,
-        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"]';",
-        "[data-ag-lang-row=\"1\"], [data-ag-sys-follow-row=\"1\"], #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui], [data-ag-no-i18n]';",
-        "exclude-quota-bar-default",
+        """          aria === 'system' ||
+          aria === '跟随系统' ||""",
+        """          aria === 'system' ||
+          aria === '系統' ||
+          aria === '跟隨系統' ||
+          aria === '跟随系统' ||""",
+        "theme-btn-classify-zhtw-system",
     )
     js = must_replace(
         js,
-        "[data-testid=\"swarm-raw\"], #swarm-title';",
-        "[data-testid=\"swarm-raw\"], #swarm-title, #ag-sidebar-quota-wrap, #ag-sidebar-quota-btn, #ag-titlebar-quota-pill, #ag-quota-tooltip, #ag-quota-bar-card, [data-ag-quota-bar], [data-ag-quota-ui], [data-ag-font-ui], [data-ag-next-prompt-ui], [data-ag-enhance-ui], [data-ag-no-i18n]';",
-        "exclude-quota-bar-immutable",
+        """          aria === 'light' ||
+          aria === '浅色' ||
+          aria === '浅色主题' ||""",
+        """          aria === 'light' ||
+          aria === '淺色' ||
+          aria === '淺色主題' ||
+          aria === '浅色' ||
+          aria === '浅色主题' ||""",
+        "theme-btn-classify-zhtw-light",
+    )
+    js = must_replace(
+        js,
+        """          aria === 'dark' ||
+          aria === '深色' ||
+          aria === '深色主题' ||""",
+        """          aria === 'dark' ||
+          aria === '深色' ||
+          aria === '深色主題' ||
+          aria === '深色主题' ||""",
+        "theme-btn-classify-zhtw-dark",
     )
 
     # 4.2 将 user/custom.css 中的插件控件块（如 quota-bar）拆出为常驻 #ag-user-plugin-widgets，避免 native 模式下被 disabled
@@ -1291,7 +1359,58 @@ def build_runtime_template() -> int:
     new_setters = read_src("runtime", "patches", "runtime_setters.js")
     js = must_replace(js, old_setters, new_setters, "setRuntime-setters")
 
-    # 9.5 设置 → 外观界面「独立字体搭配」面板（4 个独立选择器 + 6 档字号 + 自动扫描 ~/Library/Fonts）
+    # 9.5 设置 → 外观界面「整合包独立折叠抽屉 + 多板块卡片」（移除废弃的界面语言切换行）
+    js = must_replace(
+        js,
+        """      const targetGroup =
+        group && group.isConnected
+          ? group
+          : ev?.currentTarget?.closest?.('.agy-card')?.querySelector('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');""",
+        """      const targetGroup =
+        group && group.isConnected
+          ? group
+          : ev?.currentTarget?.__ag_live_theme_group && ev.currentTarget.__ag_live_theme_group.isConnected
+            ? ev.currentTarget.__ag_live_theme_group
+            : ev?.currentTarget?.closest?.('[data-ag-patch-settings-drawer="1"]')?.parentElement?.querySelector?.('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]') ||
+              ev?.currentTarget?.closest?.('.agy-card')?.querySelector?.('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]') ||
+              document.querySelector?.('[data-slot="toggle-group"][data-ag-theme-toggle-group="1"]');""",
+        "sys-follow-toggle-live-group-fallback",
+    )
+    js = must_replace(
+        js,
+        """      const themeRow = group.closest ? group.closest('.agy-card > div') : null;
+      const card = themeRow ? themeRow.parentElement : null;
+      if (card && !card.querySelector('[data-ag-sys-follow-row="1"]')) {""",
+        """      const themeRow = group.closest ? group.closest('.agy-card > div') : null;
+      const card = themeRow ? themeRow.parentElement : null;
+      const agRowScope = (card && card.parentElement && card.parentElement.parentElement) || card;
+      if (agRowScope && agRowScope.querySelectorAll) {
+        agRowScope.querySelectorAll('[data-ag-lang-row="1"]').forEach((el) => el.remove());
+      }
+      const existingSfRow = agRowScope && agRowScope.querySelector ? agRowScope.querySelector('[data-ag-sys-follow-row="1"]') : null;
+      if (existingSfRow && existingSfRow.querySelector) {
+        const existingSw = existingSfRow.querySelector('[data-ag-sys-follow-switch="1"]');
+        if (existingSw) existingSw.__ag_live_theme_group = group;
+      }
+      if (card && !existingSfRow) {""",
+        "sys-follow-row-drawer-scope-dedup",
+    )
+    js = must_replace(
+        js,
+        """        swBtn.setAttribute('aria-label', uiStr.followSystemLabel);
+        const thumb = document.createElement('span');""",
+        """        swBtn.setAttribute('aria-label', uiStr.followSystemLabel);
+        swBtn.__ag_live_theme_group = group;
+        const thumb = document.createElement('span');""",
+        "sys-follow-bind-live-theme-group",
+    )
+    js = remove_block(
+        js,
+        "      const activeLangSlot = isUiEnglish() ? 'en' : 'target';\n      const wantRowLabel = uiStr.rowLabel;",
+        "      const wantFollowDesc = formatFollowSystemDesc(uiStr, currentPreset, currentDarkPreset);",
+        include_end=False,
+        label="remove-syncLangRow-loop",
+    )
     appearance_sync_hoist = read_src("runtime", "patches", "appearance_sync.js")
     js = must_replace(js, "    function mountWarmNightBtnOnGroup(group) {", appearance_sync_hoist, "appearance-sync-hoist")
 
@@ -1317,19 +1436,21 @@ def build_runtime_template() -> int:
         "syncAppearanceFontRows-hook",
     )
 
-    old_lang_row_tail = """          langGroup.appendChild(mkLangBtn('en', 'EN', () => getSelfUiStrings().enTooltip));
-          langGroup.appendChild(mkLangBtn('target', localeInfo.btnLabel, () => localeInfo.tooltip));
-          rightCol.appendChild(langGroup);
-          langRow.appendChild(leftCol);
-          langRow.appendChild(rightCol);
-          card.appendChild(langRow);
-        }
-      }
-      return true;
-    }"""
-
+    # 移除 [data-ag-lang-row="1"] 界面语言切换行并挂载独立整合包设置抽屉
+    js = remove_block(
+        js,
+        "        sysFollowRow.appendChild(leftCol);\n        sysFollowRow.appendChild(rightCol);\n        const existingLangRow = card.querySelector('[data-ag-lang-row=\"1\"]');",
+        "          card.appendChild(langRow);\n        }\n      }\n      return true;\n    }",
+        include_end=True,
+        label="strip-lang-row-block",
+    )
     new_lang_row_tail = read_src("runtime", "patches", "appearance_rows.js")
-    js = must_replace(js, old_lang_row_tail, new_lang_row_tail, "appearance-font-picker-rows")
+    js = must_replace(
+        js,
+        "        rightCol.appendChild(swBtn);\n\n",
+        "        rightCol.appendChild(swBtn);\n\n" + new_lang_row_tail,
+        "appearance-font-picker-rows",
+    )
 
     # 10. 保留 Section 3.5 (实时指标胶囊) 与 Section 4.5 (Token 统计) 与 CONTEXT_MENU_JS (主题化中文右键菜单)
     # 10a. Feature #6 (v1.5): Token 统计面板增加 API 参考成本估算 + 缓存节省徽章 + USD/CNY 切换
@@ -1614,416 +1735,57 @@ def build_runtime_template() -> int:
     }"""
     js = must_replace(js, old_pill_tt_head, new_pill_tt_head, "pill-tooltip-suppress-when-ring-enhanced")
 
-    # 11. 融合 V10 汉化引擎核心：USER_I18N_OVERRIDE + EXEMPT_LOWER_SET + V9 434 动态正则桶 + 多行归一化 + isExemptSubtree
-    old_dict_build = """  const RE_CURLY_APOS = /[\\u2018\\u2019]/g;
-  const DICT_APOS = new Map();
-  const DICT_CI = new Map();
-  for (const k in DICT) {
-    const v = DICT[k];
-    if (typeof v !== 'string') continue;
-    const kNorm = k.indexOf('\\u2019') !== -1 || k.indexOf('\\u2018') !== -1 ? k.replace(RE_CURLY_APOS, "'") : k;
-    if (kNorm !== k && !(kNorm in DICT) && !DICT_APOS.has(kNorm)) {
-      DICT_APOS.set(kNorm, v);
-    }
-    const lk = kNorm.toLowerCase();
-    if (!DICT_CI.has(lk)) DICT_CI.set(lk, v);
-  }"""
-
-    exempt_lower_list = sorted(STRICT_EXEMPT_LOWER)
-    exempt_lower_js = json.dumps(exempt_lower_list, ensure_ascii=False)
-    new_dict_build = read_src("runtime", "patches", "i18n_dict_build.js").replace("__AG_EXEMPT_LOWER_JSON__", exempt_lower_js)
-    js = must_replace(js, old_dict_build, new_dict_build, "dict-build-and-v9-buckets")
-
-    # 12. dictLookupCore + dictLookup 增加 EXEMPT_LOWER_SET 兜底、USER_OVERRIDE_* 优先查询 & 多行空白归一化
-    old_dict_lookup = """  function dictLookupCore(s) {
-    const exact = DICT[s];"""
-    new_dict_lookup = read_src("runtime", "patches", "i18n_dict_lookup.js")
-    js = must_replace(js, old_dict_lookup, new_dict_lookup, "dictLookupCore-exempt")
-
-    old_dict_lookup_tail = """    if (s.length > 2 && s.endsWith(':')) {
-      const bareColonHit = dictLookupCore(s.slice(0, -1));
-      if (typeof bareColonHit === 'string') {
-        return bareColonHit.endsWith('：') || bareColonHit.endsWith(':') ? bareColonHit : bareColonHit + '：';
-      }
-    }
-    return undefined;
-  }"""
-
-    new_dict_lookup_tail = """    if (s.length > 2 && s.endsWith(':')) {
-      const bareColonHit = dictLookupCore(s.slice(0, -1));
-      if (typeof bareColonHit === 'string') {
-        return bareColonHit.endsWith('：') || bareColonHit.endsWith(':') ? bareColonHit : bareColonHit + '：';
-      }
-    }
-    if (s.indexOf('\\n') !== -1 || s.indexOf('  ') !== -1) {
-      const wsNorm = s.replace(/\\s+/g, ' ');
-      if (wsNorm !== s) {
-        const wsHit = dictLookupCore(wsNorm);
-        if (typeof wsHit === 'string') return wsHit;
-      }
-    }
-    return undefined;
-  }"""
-    js = must_replace(js, old_dict_lookup_tail, new_dict_lookup_tail, "dictLookup-multiline-ws")
-
-    # 13. 保留配额/限额动态正则，仅移除模型名称与思考档位正则常量
-    js = must_replace(
+    # 11. 完整剥离旧简体中文 Section 4 DOM 汉化引擎与原生右键翻译机制（保留 DOMContentLoaded 样式/主题/指标/Token 挂载钩子）
+    js = remove_block(
         js,
-        "    const RE_ORCHESTRATOR_MODEL = /^Orchestrator\\s*\\(([^)]+)\\)$/i;\n",
-        "",
-        "remove-RE_ORCHESTRATOR_MODEL-const",
+        "  // ============================================================================\n  // 4. 高性能界面汉化引擎（无原型词典 + WeakMap O(1) 隔离缓存 + 单遍扫描 + 首字符分流）",
+        "  // 若由 Page.addScriptToEvaluateOnNewDocument 在 <head> 早期触发",
+        include_end=False,
+        label="strip-section4-dom-i18n-engine",
     )
     js = must_replace(
         js,
-        """    const RE_MODEL_EFFORT_LABEL =
-      /^(Gemini\\b[\\w .+-]*?|Claude\\b[\\w .+-]*?|GPT\\b[\\w .+-]*?)\\s+(?:\\((Extra\\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max)\\)|(Extra\\s+High|Minimal|Low|Medium|High|Extra|XHigh|Max))$/i;\n""",
-        "",
-        "remove-RE_MODEL_EFFORT_LABEL-const",
-    )
-
-    # 14. 接入 isExemptSubtree 到 isExcludedElement & canTranslateElementAttrs & walkerFilter & computeTextTranslation
-    old_is_excluded = """    function isExcludedElement(el, batchSafeSet) {
-      if (!el || el.nodeType !== 1) return true;
-      if (immutableTextExclCache.get(el) === true) return true;
-      if (batchSafeSet && batchSafeSet.has(el)) return false;
-      if (el.closest(TEXT_IMMUTABLE_EXCLUDE_SELECTOR)) {
-        if (el.isConnected) immutableTextExclCache.set(el, true);
-        return true;
+        """      if (typeof window.__ag_apply_i18n_dom_state === 'function' && document.body) {
+        window.__ag_apply_i18n_dom_state();
+      } else if (document.body) {
+        restoreAllTranslations(document.body);
       }
-      if (DYNAMIC_TEXT_EXCLUDE_SELECTOR && el.closest(DYNAMIC_TEXT_EXCLUDE_SELECTOR)) {
-        return true;
-      }
-      if (batchSafeSet) batchSafeSet.add(el);
-      return false;
-    }"""
-
-    new_is_excluded = read_src("runtime", "patches", "i18n_excluded.js")
-    js = must_replace(js, old_is_excluded, new_is_excluded, "isExemptSubtree-and-isExcludedElement")
-
-    old_can_attr = """    function canTranslateElementAttrs(el, batchSafeSet) {
-      if (!el || el.nodeType !== 1) return false;
-      if (isMarkdownChromeAttrTarget(el)) return true;
-      if (isFormAttrTarget(el)) {
-        if (immutableContainerExclCache.get(el) === true) return false;
-        if (el.closest(CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR)) {
-          if (el.isConnected) immutableContainerExclCache.set(el, true);
-          return false;
-        }
-        return FORM_ATTR_EXCLUDE_SELECTOR ? !el.closest(FORM_ATTR_EXCLUDE_SELECTOR) : true;
-      }
-      return !isExcludedElement(el, batchSafeSet);
-    }"""
-
-    new_can_attr = """    function canTranslateElementAttrs(el, batchSafeSet) {
-      if (!el || el.nodeType !== 1) return false;
-      if (isExemptSubtree(el)) return false;
-      if (isMarkdownChromeAttrTarget(el)) return true;
-      if (isFormAttrTarget(el)) {
-        if (immutableContainerExclCache.get(el) === true) return false;
-        if (typeof el.closest === 'function' && el.closest(CONTAINER_IMMUTABLE_EXCLUDE_SELECTOR)) {
-          if (el.isConnected) immutableContainerExclCache.set(el, true);
-          return false;
-        }
-        return FORM_ATTR_EXCLUDE_SELECTOR && typeof el.closest === 'function' ? !el.closest(FORM_ATTR_EXCLUDE_SELECTOR) : true;
-      }
-      return !isExcludedElement(el, batchSafeSet);
-    }"""
-    js = must_replace(js, old_can_attr, new_can_attr, "canTranslateElementAttrs")
-
-    # 15. computeTextTranslation 入口加入 isExemptSubtree + 相对时间优先 + V9 434 正则桶 + 清除绕过配额/模型名正则
-    old_compute_head = """    function computeTextTranslation(raw, contextEl, textNode = null) {
-      if (!raw) return null;
-      const trimmed = raw.trim();
-      if (!trimmed) return null;
-      if (isUserEntityBreadcrumbText(contextEl)) return null;
-
-      // 1. 无原型静态词典 O(1) 精确匹配（附句尾句号自动回退；函数式 replace 防止 $&/$1 二次展开）
-      let replacement = dictLookup(trimmed);
-      if (typeof replacement !== 'string' && trimmed.endsWith('.')) {
-        const withoutDot = dictLookup(trimmed.slice(0, -1));
-        if (typeof withoutDot === 'string') {
-          replacement = withoutDot.endsWith('。') ? withoutDot : withoutDot + '。';
-        }
-      }
-      if (typeof replacement === 'string') {
-        if (RE_HAS_CJK.test(replacement) && RE_PURE_ALPHA.test(raw)) {
-          return replacement;
-        }
-        return raw.replace(trimmed, () => replacement);
-      }
-
-      // 2. 快速短路：不含任何英文字母直接跳过动态正则
-      if (!RE_HAS_ALPHA.test(trimmed)) return null;"""
-
-    new_compute_head = read_src("runtime", "patches", "i18n_compute_head.js")
-    js = must_replace(js, old_compute_head, new_compute_head, "computeTextTranslation-head")
-
-    # 清除 computeTextTranslation 内部遗留的非配额绕过规则调用点（保留配额/限额/重置倒计时匹配）
-    js = must_replace(
-        js,
-        """        const mRel = trimmed.match(RE_REL_TIME);
-        if (mRel) {
-          const unit = REL_UNIT_MAP[mRel[2].toLowerCase()] || mRel[2];
-          return raw.replace(trimmed, () => mRel[1] + ' ' + unit + '前');
-        }
 """,
         "",
-        "remove-rel-time-match",
+        "dcl-remove-i18n-apply",
     )
+    # 性能护栏：外观主题切换按钮观察器仅在新增节点包含 [data-slot="toggle-group"] 时才触发全量扫描
     js = must_replace(
         js,
-        """        const mUpd = trimmed.match(RE_UPDATED_AT);
-        if (mUpd) {
-          return raw.replace(trimmed, () => formatUpdatedAtZh(mUpd[1], mUpd[2]));
-        }
-""",
-        "",
-        "remove-updated-at-match",
-    )
-    js = must_replace(
-        js,
-        """        if (RE_ORCHESTRATOR_MODEL.test(trimmed)) {
-          return raw.replace(RE_ORCHESTRATOR_MODEL, '编排器 ($1)');
-        }
-""",
-        "",
-        "remove-orchestrator-model-match",
-    )
-    js = must_replace(
-        js,
-        """        const mModEff = trimmed.match(RE_MODEL_EFFORT_LABEL);
-        if (mModEff) {
-          if (mModEff[2]) {
-            const effZh = EFFORT_MAP[mModEff[2].replace(/\\s+/g, ' ').toLowerCase()] || mModEff[2];
-            return raw.replace(trimmed, () => mModEff[1].trim() + ' (' + effZh + ')');
-          }
-          if (
-            mModEff[3] &&
-            (!contextEl ||
-              (contextEl.closest &&
-                contextEl.closest(
-                  '[data-testid*="model-selector"], [data-testid*="orchestrator"], [role="menu"], [role="listbox"], [role="option"], [role="menuitem"], [role="menuitemradio"], [role="dialog"], button'
-                )))
-          ) {
-            const effZh = EFFORT_MAP[mModEff[3].replace(/\\s+/g, ' ').toLowerCase()] || mModEff[3];
-            return raw.replace(trimmed, () => mModEff[1].trim() + ' · ' + effZh);
-          }
-        }
-""",
-        "",
-        "remove-model-effort-match",
-    )
-
-    # resolveAttrTranslation 中 RE_ARIA_MODEL 保持模型名原样（不用 RE_EFFORT_SUFFIX 篡改）
-    old_aria_model_effort = """        const directModelZh = dictLookup(mName) || computeTextTranslation(mName, el);
-        if (directModelZh) {
-          mName = directModelZh;
-        } else {
-          const mEff = mName.match(RE_EFFORT_SUFFIX);
-          if (mEff) {
-            const effRaw = mEff[2] || mEff[3];
-            const effZh = EFFORT_MAP[effRaw.replace(/\\s+/g, ' ').toLowerCase()] || effRaw;
-            const baseRaw = mEff[1].trim();
-            const baseZh = dictLookup(baseRaw) || computeTextTranslation(baseRaw, el) || baseRaw;
-            const ctxTail = mEff[4] ? ' · ' + mEff[4].trim() : '';
-            mName = baseZh + (mEff[2] ? ' (' + effZh + ')' : ' · ' + effZh) + ctxTail;
-          }
-        }"""
-
-    new_aria_model_effort = """        if (!isExemptKey(mName)) {
-          const directModelZh = dictLookup(mName) || computeTextTranslation(mName, el);
-          if (directModelZh) {
-            mName = directModelZh;
-          }
-        }"""
-    js = must_replace(js, old_aria_model_effort, new_aria_model_effort, "aria-model-preserve-name")
-
-    # walkerFilter.acceptNode 增加 isExemptSubtree 守卫 + scanAndTranslate 避免重复检查
-    old_walker_accept = """      acceptNode(node) {
-        if (node.nodeType === 1) {
-          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {"""
-    new_walker_accept = """      acceptNode(node) {
-        if (node.nodeType === 3) {
-          if (node.parentElement && isExemptSubtree(node.parentElement)) {
-            return NodeFilter.FILTER_REJECT;
-          }
-          return NodeFilter.FILTER_ACCEPT;
-        }
-        if (node.nodeType === 1) {
-          if (isExemptSubtree(node)) {
-            if (node.querySelector && (node.querySelector('[data-testid="model-quota-plan-footer"]') || node.querySelector('[data-testid="context-usage-panel"]'))) {
-              return NodeFilter.FILTER_SKIP;
-            }
-            return NodeFilter.FILTER_REJECT;
-          }
-          if (node.matches && node.matches(EXCLUDE_SELECTOR)) {
-            if (isToastMarkdownRoot(node) && !isExcludedElement(node)) {
-              if (
-                node.hasAttribute &&
-                (node.hasAttribute('title') || node.hasAttribute('aria-label') || node.hasAttribute('placeholder'))
-              ) {
-                translateElementAttrs(node);
-              }
-              return NodeFilter.FILTER_SKIP;
-            }"""
-    js = must_replace(js, old_walker_accept, new_walker_accept, "walkerFilter-isExemptSubtree")
-
-    old_scan_excl = """      if (isExcludedElement(root)) {
-        if (root.closest && root.closest('[data-markdown-root]')) {"""
-    new_scan_excl = """      if (isExcludedElement(root)) {
-        if (root.querySelector) {
-          const quotaFooter = root.querySelector('[data-testid="model-quota-plan-footer"]');
-          if (quotaFooter) {
-            scanAndTranslate(quotaFooter);
-          }
-          const ctxPanel = root.querySelector('[data-testid="context-usage-panel"]');
-          if (ctxPanel) {
-            scanAndTranslate(ctxPanel);
-          }
-        }
-        if (root.closest && root.closest('[data-markdown-root]')) {"""
-    js = must_replace(js, old_scan_excl, new_scan_excl, "scanAndTranslate-quota-footer")
-
-    old_observer_child = """        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
-          if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
+        """            if (n.matches && n.matches(APPEARANCE_SKIP_SELECTOR)) continue;
+            scheduleAppearanceGroupScan();
+            return;""",
+        """            if (n.matches && n.matches(APPEARANCE_SKIP_SELECTOR)) continue;
             if (
-              m.target.closest &&"""
-    new_observer_child = """        } else if (m.type === 'childList' && m.addedNodes.length > 0) {
-          if (m.target && m.target.nodeType === 1 && isExcludedElement(m.target, batchSafeSet)) {
-            if (isExemptSubtree(m.target)) {
-              for (let j = 0; j < m.addedNodes.length; j++) {
-                const n = m.addedNodes[j];
-                if (n && n.nodeType === 1) {
-                  if (n.matches && (n.matches('[data-testid="model-quota-plan-footer"]') || n.matches('[data-testid="context-usage-panel"]'))) {
-                    dirtyRoots.add(n);
-                  } else if (n.querySelector) {
-                    const qf = n.querySelector('[data-testid="model-quota-plan-footer"]');
-                    if (qf) dirtyRoots.add(qf);
-                    const cp = n.querySelector('[data-testid="context-usage-panel"]');
-                    if (cp) dirtyRoots.add(cp);
-                  }
-                }
-              }
-            }
-            if (
-              m.target.closest &&"""
-    js = must_replace(js, old_observer_child, new_observer_child, "observer-childList-quota-footer")
-
-    js = must_replace(
-        js,
-        """    function translateTextNode(node) {
-      const currentVal = node.nodeValue;
-      if (!currentVal) return;
-
-      const rec = origTextMap.get(node);
-      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
-        return;
-      }
-      const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
-
-      const nextVal = computeTextTranslation(origRaw, node.parentElement, node);""",
-        """    function translateTextNode(node, skipExemptCheck = false) {
-      const currentVal = node.nodeValue;
-      if (!currentVal) return;
-
-      const rec = origTextMap.get(node);
-      if (rec && rec.lastVal === currentVal && rec.ver === PATCH_VERSION) {
-        return;
-      }
-      const origRaw = rec && rec.lastVal === currentVal ? rec.origRaw : currentVal;
-
-      const nextVal = computeTextTranslation(origRaw, node.parentElement, node, skipExemptCheck);""",
-        "translateTextNode-skipExempt",
+              (n.matches && n.matches('[data-slot="toggle-group"]')) ||
+              (n.firstElementChild && n.querySelector && n.querySelector('[data-slot="toggle-group"]'))
+            ) {
+              scheduleAppearanceGroupScan();
+              return;
+            }""",
+        "appearance-observer-narrow-toggle-group",
     )
     js = must_replace(
         js,
-        """      while (walker.nextNode()) {
-        translateTextNode(walker.currentNode);
-      }""",
-        """      while (walker.nextNode()) {
-        translateTextNode(walker.currentNode, true);
-      }""",
-        "scanAndTranslate-skipExempt",
-    )
-
-    # 16. 接入 installNativeContextMenuTranslator 中的实时 USER_OVERRIDE_* 检查与原生右键菜单直调护栏
-    js = must_replace(
-        js,
-        """      function hasUserOverrideKey(s) {
-        if (userOverrideExact.size === 0 || !s) return false;
-        if (userOverrideExact.has(s)) return true;
-        const norm = s.replace(RE_CURLY_APOS, "'");
-        if (userOverrideExact.has(norm)) return true;
-        const c0 = norm.charCodeAt(0);
-        return c0 >= 65 && c0 <= 90 && userOverrideCi.has(norm.toLowerCase());
-      }
-      function lookupUserOverride(s) {
-        if (!hasUserOverrideKey(s)) return null;
-        const hit = dictLookup(s);
-        return typeof hit === 'string' ? hit : null;
-      }""",
-        """      function hasUserOverrideKey(s) {
-        if (typeof userOverrideLookupCore(s) === 'string') return true;
-        if (userOverrideExact.size === 0 || !s) return false;
-        if (userOverrideExact.has(s)) return true;
-        const norm = s.replace(RE_CURLY_APOS, "'");
-        if (userOverrideExact.has(norm)) return true;
-        const c0 = norm.charCodeAt(0);
-        return c0 >= 65 && c0 <= 90 && userOverrideCi.has(norm.toLowerCase());
-      }
-      function lookupUserOverride(s) {
-        const directOv = userOverrideLookupCore(s);
-        if (typeof directOv === 'string') return directOv;
-        if (!hasUserOverrideKey(s)) return null;
-        const hit = dictLookup(s);
-        return typeof hit === 'string' ? hit : null;
-      }""",
-        "cm-live-user-override",
+        """        const tr = (enStr, zhStr) => {
+          if (en) return enStr;
+          const ov =
+            typeof window.__ag_lookup_user_override === 'function' ? window.__ag_lookup_user_override(enStr) : null;
+          return typeof ov === 'string' && ov ? ov : zhStr;
+        };""",
+        "        const tr = (enStr, zhStr) => (en ? enStr : zhStr);",
+        "cm-strip-user-override-lookup",
     )
     js = must_replace(
         js,
-        "      const RE_CM_PIN_ENTIRE = /^(Pin Entire|Unpin)\\s+(Project|Workspace|Repository|Repo)$/i;",
-        "      const RE_CM_PIN_ENTIRE = /^(Pin Entire|Pin|Unpin)\\s+(Project|Workspace|Repository|Repo)$/i;",
-        "cm-pin-entire-regex",
-    )
-    js = must_replace(
-        js,
-        """        if (hasUserOverrideKey(trimmed)) {
-          const userHit = dictLookup(trimmed);
-          if (typeof userHit === 'string') {
-            return rawLabel.replace(trimmed, () => userHit);
-          }
-        }""",
-        """        const userHit = lookupUserOverride(trimmed);
-        if (typeof userHit === 'string') {
-          return rawLabel.replace(trimmed, () => userHit);
-        }""",
-        "cm-user-override-lookup",
-    )
-    js = must_replace(
-        js,
-        """        const mPin = trimmed.match(RE_CM_PIN_ENTIRE);
-        if (mPin) {
-          const nounZh = CM_ENTITY_NOUN_ZH[mPin[2].toLowerCase()] || mPin[2];
-          const verbZh = /^pin/i.test(mPin[1]) ? '置顶整个' : '取消置顶';
-          return rawLabel.replace(trimmed, () => verbZh + nounZh);
-        }""",
-        """        const mPin = trimmed.match(RE_CM_PIN_ENTIRE);
-        if (mPin) {
-          const nounZh = CM_ENTITY_NOUN_ZH[mPin[2].toLowerCase()] || mPin[2];
-          const verbZh = /^pin\\s+entire/i.test(mPin[1]) ? '置顶整个' : /^pin/i.test(mPin[1]) ? '置顶' : '取消置顶';
-          return rawLabel.replace(trimmed, () => verbZh + nounZh);
-        }""",
-        "cm-pin-entire-verb",
-    )
-    js = must_replace(
-        js,
-        """      function translateContextMenuItems(items, parentId = '') {
-        if (!Array.isArray(items) || items.length === 0) return items;""",
-        """      function translateContextMenuItems(items, parentId = '') {
-        if (!ENABLED || isUiEnglish()) return items;
-        if (!Array.isArray(items) || items.length === 0) return items;""",
-        "cm-translate-guard",
+        "    dict: DICT,",
+        "    dict: Object.create(null),",
+        "ctx-dict-empty-stub",
     )
 
     # 17. 修复 CONTEXT_MENU_JS 中的 preload 隔离世界宿主接口调用 (getIdeApi / getNativeApi / isSshRemoteHost)
@@ -2297,13 +2059,26 @@ def build_runtime_template() -> int:
   }"""
     new_metrics_init = """  if (!IS_SWARM_PLUGIN_FRAME && typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !window.__ag_composer_tray_listeners_bound) {
     window.__ag_composer_tray_listeners_bound = true;
-    const onComposerInteraction = () => {
-      if (document.querySelector('[id="antigravity.agentSidePanelInputBox"], .surface-composer')) {
-        scheduleComposerTraySync(true);
+    const COMPOSER_BOX_SEL = '[id="antigravity.agentSidePanelInputBox"], .surface-composer';
+    const onComposerInteraction = (ev) => {
+      if (document.hidden) return;
+      const t = ev && ev.target;
+      if (!t || typeof t.closest !== 'function') return;
+      if (t.closest(COMPOSER_BOX_SEL)) {
+        scheduleComposerTraySync(ev.type !== 'transitionend');
       }
     };
-    document.addEventListener('click', onComposerInteraction, { capture: true, passive: true });
-    document.addEventListener('focusin', onComposerInteraction, { capture: true, passive: true });
+    const onComposerClickOrFocus = (ev) => {
+      if (document.hidden) return;
+      const t = ev && ev.target;
+      if (t && typeof t.closest === 'function' && t.closest(COMPOSER_BOX_SEL)) {
+        scheduleComposerTraySync(true);
+      } else if (document.querySelector(COMPOSER_BOX_SEL)) {
+        scheduleComposerTraySync(false);
+      }
+    };
+    document.addEventListener('click', onComposerClickOrFocus, { capture: true, passive: true });
+    document.addEventListener('focusin', onComposerClickOrFocus, { capture: true, passive: true });
     document.addEventListener('transitionend', onComposerInteraction, { capture: true, passive: true });
   }
   if (document.body || IS_SWARM_PLUGIN_FRAME) {
@@ -2320,11 +2095,13 @@ def build_runtime_template() -> int:
     # 语法校验：替换为测试空载荷并在 JavaScriptCore 验证 new Function(...) 解析无误
     if os.path.exists(JSC_PATH):
         probe_code = js.replace("__AG_PATCH_BOOT_PAYLOAD__", "{}")
-        res = subprocess.run(
-            [JSC_PATH, "-e", f"new Function({json.dumps(probe_code)}); print('JSC_TEMPLATE_SYNTAX_OK');"],
-            capture_output=True,
-            text=True,
-        )
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False, encoding="utf-8") as tf:
+            tf.write(f"new Function({json.dumps(probe_code)}); print('JSC_TEMPLATE_SYNTAX_OK');\n")
+            tmp_js = tf.name
+        try:
+            res = subprocess.run([JSC_PATH, tmp_js], capture_output=True, text=True)
+        finally:
+            os.unlink(tmp_js)
         if res.returncode != 0 or "JSC_TEMPLATE_SYNTAX_OK" not in res.stdout:
             raise RuntimeError(f"runtime_template.js JSC 语法校验失败:\n{res.stdout}\n{res.stderr}")
 
@@ -2333,105 +2110,20 @@ def build_runtime_template() -> int:
 def build_assets() -> None:
     os.makedirs(ASSETS_DIR, exist_ok=True)
 
-    base_dict, base_regex_patterns = load_base_sources()
-    merged_regex_patterns = list(base_regex_patterns)
-    seen_regex_pats = {pat for pat, _ in merged_regex_patterns}
-    for pat, repl in SUPPLEMENTAL_REGEX_PATTERNS:
-        if pat not in seen_regex_pats:
-            merged_regex_patterns.append([pat, repl])
-            seen_regex_pats.add(pat)
-    compiled_base_res = [re.compile(pat) for pat, _ in base_regex_patterns]
-
-    cb_i18n_path = os.path.join(UPSTREAM_DIR, "i18n.json")
-    with open(cb_i18n_path, "r", encoding="utf-8") as f:
-        cb_dict = json.load(f)
-
-    merged_dict = {}
-    base_exempt_filtered = []
-    for k, v in base_dict.items():
-        if is_strict_exempt(k):
-            base_exempt_filtered.append(k)
-            continue
-        if not is_valid_translation(v):
-            raise ValueError(f"基础词典包含非法译文: {k!r} -> {v!r}")
-        merged_dict[k] = v
-
-    cb_added = 0
-    cb_skipped_base = 0
-    cb_skipped_exempt = 0
-    cb_skipped_regex = 0
-    cb_skipped_bad = 0
-
-    for k, v in cb_dict.items():
-        if k in base_dict:
-            cb_skipped_base += 1
-            continue
-        if is_strict_exempt(k):
-            cb_skipped_exempt += 1
-            continue
-        if any(r.match(k) for r in compiled_base_res):
-            cb_skipped_regex += 1
-            continue
-        if not is_valid_translation(v):
-            cb_skipped_bad += 1
-            continue
-        merged_dict[k] = v
-        cb_added += 1
-
-    supp_added = 0
-    for k, v in SUPPLEMENTAL_PATCH_DICT.items():
-        if is_strict_exempt(k):
-            continue
-        if not is_valid_translation(v):
-            raise ValueError(f"supplemental_dictionary.json 包含非法译文: {k!r} -> {v!r}")
-        if merged_dict.get(k) != v:
-            merged_dict[k] = v
-            supp_added += 1
-
-    identity_removed, ci_deduped = dedupe_and_validate_dictionary(merged_dict, base_dict)
-
-    leaked_exempt = [k for k in merged_dict if is_strict_exempt(k)]
-    if leaked_exempt:
-        raise AssertionError(f"检测到豁免词泄漏进词典: {leaked_exempt}")
-    bad_vals = [(k, v) for k, v in merged_dict.items() if not is_valid_translation(v)]
-    if bad_vals:
-        raise AssertionError(f"检测到非法或黑名单译文: {bad_vals[:5]}")
-
-    sorted_dict = {k: merged_dict[k] for k in sorted(merged_dict.keys())}
-    dict_out_path = os.path.join(ASSETS_DIR, "dictionary.json")
-    with open(dict_out_path, "w", encoding="utf-8") as f:
-        json.dump(sorted_dict, f, ensure_ascii=False, indent=2)
-
-    regex_out_path = os.path.join(ASSETS_DIR, "dynamic_regex.json")
-    with open(regex_out_path, "w", encoding="utf-8") as f:
-        json.dump(merged_regex_patterns, f, ensure_ascii=False, indent=2)
-
     css_bytes = copy_full_theme_css()
     backend_bytes = build_backend_module()
     rt_bytes = build_runtime_template()
 
     print("==========================================================")
-    print(f"   Antigravity 融合补丁资产构建完成 {PATCH_DISPLAY} (build_assets.py)")
+    print(f"   Antigravity 增强整合包资产构建完成 {PATCH_DISPLAY} (build_assets.py)")
     print("==========================================================")
-    print(f"基础混合词库总数    : {len(base_dict)}")
-    print(f"严格豁免清洗        : {len(base_exempt_filtered)} -> {base_exempt_filtered}")
-    print(f"船板总词条数        : {len(cb_dict)}")
-    print(f"  - 基础词库已有保留 : {cb_skipped_base}")
-    print(f"  - 严格豁免拦截     : {cb_skipped_exempt}")
-    print(f"  - 动态正则覆盖     : {cb_skipped_regex}")
-    print(f"  - 黑名单/无效过滤  : {cb_skipped_bad}")
-    print(f"  - 安全增量合入     : {cb_added}")
-    print(f"补充词条合入/统一   : {supp_added}")
-    print(f"词典护栏清洗        : 恒等映射 -{len(identity_removed)}, 大小写同值冗余 -{ci_deduped}, 翻译冲突 0")
-    print(f"最终静态词典        : {len(sorted_dict)} 条 -> {dict_out_path}")
-    print(f"动态正则模板        : {len(merged_regex_patterns)} 条 -> {regex_out_path}")
     print(f"完整主题样式表      : {css_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'theme.css')}")
     print(f"主进程 IPC 后端     : {backend_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'patch_backend.js')} (JSC 语法校验 PASS)")
     print(f"运行时引擎模板      : {rt_bytes:,} 字节 -> {os.path.join(ASSETS_DIR, 'runtime_template.js')} (JSC 语法校验 PASS)")
 
 
 def main():
-    parser = argparse.ArgumentParser(description=f"构建 Antigravity {PATCH_DISPLAY} 深度融合词典与样式资产")
+    parser = argparse.ArgumentParser(description=f"构建 Antigravity {PATCH_DISPLAY} 深度增强整合包资产")
     parser.parse_args()
     build_assets()
 

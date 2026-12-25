@@ -38,7 +38,6 @@
   );
   const MODULES = Object.assign(
     {
-      i18n: true,
       metrics: true,
       tokenAnalytics: true,
       googleFonts: false,
@@ -84,11 +83,6 @@
   } else {
     boot.config = Object.assign({}, boot.config || {}, { modules: MODULES, enabled: ENABLED });
   }
-
-  const rawUserOverrideInit =
-    (v10UserBundle && v10UserBundle.i18nOverride && typeof v10UserBundle.i18nOverride === 'object' ? v10UserBundle.i18nOverride : null) ||
-    (boot.userI18nOverride && typeof boot.userI18nOverride === 'object' ? boot.userI18nOverride : {});
-  boot.i18nOverrideKeys = Object.keys(rawUserOverrideInit);
 
   const DEFAULT_PRESET = (v10UserBundle && v10UserBundle.preset) || boot.preset || 'native';
   const DEFAULT_DARK_PRESET = (v10UserBundle && v10UserBundle.darkPreset) || boot.darkPreset || 'onyx';
@@ -203,11 +197,11 @@
   const V10_STORAGE_KEYS = {
     light: { ls: 'theme-color-flavor', ipc: 'ag.patch.lightPreset', legacyIpc: 'ag.v10.lightPreset' },
     dark: { ls: 'theme-dark-flavor', ipc: 'ag.patch.darkPreset', legacyIpc: 'ag.v10.darkPreset' },
-    uiLang: { ls: 'ag-patch-ui-lang', ipc: 'ag.patch.uiLang', legacyIpc: 'ag.v10.uiLang', legacyLs: 'ag-v10-ui-lang' },
     fonts: { ls: 'ag-patch-font-prefs', ipc: 'ag.patch.fontPrefs', legacyIpc: 'ag.v10.fontPrefs', legacyLs: 'ag-v10-font-prefs' },
     nextPrompt: { ls: 'ag-patch-next-prompt', ipc: 'ag.patch.nextPromptEnabled' },
     addons: { ls: 'ag-patch-addons-v1', ipc: 'ag.patch.addons' },
-    patchUpdate: { ls: 'ag-patch-update-prefs-v1', ipc: 'ag.patch.updatePrefs' }
+    patchUpdate: { ls: 'ag-patch-update-prefs-v1', ipc: 'ag.patch.updatePrefs' },
+    patchDrawerOpen: { ls: 'ag_v10_patch_drawer_open', ipc: 'ag.patch.drawerOpen' }
   };
   function v10ReadStorage(lsKey) {
     try {
@@ -269,12 +263,6 @@
       Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.dark.ipc]: val })).catch(() => {});
     }
   };
-  window.__agSetUiLang = (val) => {
-    v10WriteStorage(V10_STORAGE_KEYS.uiLang.ls, val);
-    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
-      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.uiLang.ipc]: val })).catch(() => {});
-    }
-  };
   window.__agSetFontPrefs = (val) => {
     v10WriteStorage(V10_STORAGE_KEYS.fonts.ls, val);
     if (V10_IPC && typeof V10_IPC.invoke === 'function') {
@@ -285,6 +273,13 @@
     v10WriteStorage(V10_STORAGE_KEYS.nextPrompt.ls, val);
     if (V10_IPC && typeof V10_IPC.invoke === 'function') {
       Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.nextPrompt.ipc]: val })).catch(() => {});
+    }
+  };
+  window.__agSetPatchDrawerOpen = (val) => {
+    const norm = val === true || val === '1' || val === 'true' || val === 'open' ? '1' : '0';
+    v10WriteStorage(V10_STORAGE_KEYS.patchDrawerOpen.ls, norm);
+    if (V10_IPC && typeof V10_IPC.invoke === 'function') {
+      Promise.resolve(V10_IPC.invoke('storage:update-items', { [V10_STORAGE_KEYS.patchDrawerOpen.ipc]: norm })).catch(() => {});
     }
   };
   const V10_ADDON_PREFS_DEFAULT = Object.freeze({

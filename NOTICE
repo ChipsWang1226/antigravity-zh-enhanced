@@ -52,6 +52,16 @@ Full license texts and copyright notices are preserved in
     Copyright (c) 2026 yunjuanyunshu114-byte — MIT License
     (Gemini Neko skin frames & sound assets in `upstream_neko/assets/`, plus
      Clean-room rewritten Neko assistant widget & Context Observer modal)
+  - rimesekai/antigravity-file-preview
+    (https://github.com/rimesekai/antigravity-file-preview)
+    Copyright (c) 2026 rimesekai — MIT License
+    (Optional Aux Pane Sidecar plugin bundle in `upstream_file_preview/`)
+  - gggGalvin/cosmo-dual
+    (https://github.com/gggGalvin/cosmo-dual)
+    Copyright (c) 2026 gggGalvin — MIT License
+    (Dual Cosmos WebGL shader, code rain, particle splash & chime adapted in
+     `src/styles/cosmos_theme.css` and `src/runtime/mw/08_cosmos_splash.js` /
+     `09_cosmos_scene.js`)
   - Upstream credits preserved via Obsidian Prism:
     * 0DNANCY/agy-claude-style (MIT License)
     * wp3171216237/dsh-TUI (Deepy pixel whale reference, MIT License)

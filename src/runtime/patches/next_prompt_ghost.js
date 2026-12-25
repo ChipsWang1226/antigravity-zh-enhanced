@@ -88,7 +88,13 @@
   function hasPendingApprovalInView() {
     try {
       const conv = document.querySelector?.('[data-testid="conversation-view"], [data-testid="side-question-tab-conversation"]') || document;
-      if (conv.querySelector?.('button[data-testid*="approve"], button[data-testid*="reject"], [data-testid*="tool-approval"], [data-testid*="command-approval"]')) {
+      if (
+        conv.querySelector?.(
+          'button[data-testid*="approve"], button[data-testid*="reject"], [data-testid*="tool-approval"], [data-testid*="command-approval"], ' +
+          '[data-testid="inline-permission-card"], [data-testid="interaction-takeover-card"], [data-testid^="inline-permission-scope-"], ' +
+          '[data-testid^="inline-card-option-"], [data-testid="ask-question-header-text"], [data-testid="ask-question-option"], [data-testid="subagent-approve"]'
+        )
+      ) {
         return true;
       }
     } catch {}
@@ -114,9 +120,19 @@
     return false;
   }
 
+  function computeNpSnippetHash(text) {
+    let h = 2166136261;
+    const s = String(text || '');
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
   function computeConversationTurnSig(box, cid) {
     const m = metricsById && metricsById[cid] ? metricsById[cid] : null;
-    const stepPart = m ? String(m.stepCount || m.lastStepIdx || m.updatedAt || m.totalTokens || '') : '';
+    const stepPart = m ? String(m.sig || m.stepCount || m.lastStepIdx || m.updatedAt || m.totalTokens || '') : '';
     let domCount = 0;
     let tailSnippet = '';
     try {
@@ -127,11 +143,12 @@
         const turns = conv.querySelectorAll('[data-message-author-role], [data-testid*="message"], [data-markdown-root]');
         domCount = turns.length || 0;
         if (domCount > 0) {
-          tailSnippet = String(turns[domCount - 1]?.textContent || '').trim().slice(-40);
+          tailSnippet = String(turns[domCount - 1]?.textContent || '').trim().slice(-80);
         }
       }
     } catch {}
-    return `${stepPart}|${domCount}|${tailSnippet.length}`;
+    const tailHash = tailSnippet ? computeNpSnippetHash(tailSnippet) : '0';
+    return `${stepPart}|${domCount}|${tailHash}`;
   }
 
   function checkNpSafetyGates(box, cid) {
@@ -465,6 +482,7 @@
 
   window.__ag_next_prompt_test = {
     checkNpSafetyGates,
+    computeConversationTurnSig,
     readBoxDraftText,
     renderNpGhostBar,
     insertPredictionIntoBox,
@@ -483,6 +501,7 @@
     document.addEventListener('compositionend', onNpInputOrFocus, true);
     const npPollTimer = setInterval(() => {
       if (document.hidden) return;
+      if (!npState.visible && !readNextPromptEnabled()) return;
       const { box, cid } = resolvePrimaryNpBoxAndCid();
       if (!box || !cid) return;
       if (npState.visible && (!checkNpSafetyGates(box, cid).ok || cid !== npState.cid)) {

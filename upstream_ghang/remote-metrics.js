@@ -332,6 +332,7 @@
 
     let inlineHtml = '';
     let tooltipHtml = '';
+    let ringTooltipHtml = '';
 
     if (isFullMetrics) {
       inlineHtml = [
@@ -395,6 +396,7 @@
             `<div class="ag-tt-row"><span class="ag-tt-lbl">累计输入量</span><span class="ag-tt-val">新增 ${fmtTok(totalIn)} + 缓存读取 ${fmtTok(totalCache)} (命中率 ${sessionCacheRate}%)</span></div>`,
             outputRowHtml
           ].join('');
+      ringTooltipHtml = tooltipHtml;
     } else {
       const clampedPct = Math.max(0, Math.min(100, ctxPct));
       const ringVisualPct = last.ctx > 0 && clampedPct < 5 ? 5 : clampedPct;
@@ -458,6 +460,31 @@
             `<div class="ag-tt-hdr ag-tt-sec"><span>会话总计</span><span class="ag-tt-hdr-meta">${userStepsCount} ${turnsUnitZh} / ${valid.length} 次调用</span></div>`,
             `<div class="ag-tt-row ag-tt-row-merged"><span class="ag-tt-bar-group"><span class="ag-tt-ctx-bar"><span class="ag-tt-ctx-fill ${ctxClass}" style="width:${clampedPct}%"></span></span><span class="ag-tt-bar-lbl ag-tt-num-${ctxVolTier}">${fmtTok(last.ctx)}/${limitStr} (${ctxPct}%)</span></span><span class="ag-tt-nowrap"><span class="ag-tt-lbl">全轮次平均缓存 </span><span class="ag-tt-val ag-tt-num-${sessionCacheTier}">${sessionCacheRate}%</span></span></div>`
           ].join('');
+
+      const ringSplitRowEn = effectiveThinkUnreported
+        ? `<div class="ag-tt-row"><span class="ag-tt-lbl">Output</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-muted-note">(Think+Resp merged)</span></span></div>`
+        : `<div class="ag-tt-ring-split-block"><div class="ag-tt-row"><span class="ag-tt-lbl">Output Split</span><span class="ag-tt-val ag-tt-muted-note">Think ${thinkRatioPct}% · Resp ${respRatioPct}%</span></div><div class="ag-tt-ring-split-track"><span class="ag-tt-ring-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-ring-split-resp" style="width:${respRatioPct}%"></span></div></div>`;
+      const ringSplitRowZh = effectiveThinkUnreported
+        ? `<div class="ag-tt-row"><span class="ag-tt-lbl">本轮输出</span><span class="ag-tt-val">${fmtTok(effectiveTurnOut)} <span class="ag-tt-muted-note">(接口合并计入思考链)</span></span></div>`
+        : `<div class="ag-tt-ring-split-block"><div class="ag-tt-row"><span class="ag-tt-lbl">输出比例</span><span class="ag-tt-val ag-tt-muted-note">思考链 ${thinkRatioPct}% · 正文/工具 ${respRatioPct}%</span></div><div class="ag-tt-ring-split-track"><span class="ag-tt-ring-split-think" style="width:${thinkRatioPct}%"></span><span class="ag-tt-ring-split-resp" style="width:${respRatioPct}%"></span></div></div>`;
+
+      ringTooltipHtml = isEnMetrics
+        ? [
+            `<div class="ag-tt-hdr"><span>Turn & Session</span><span class="ag-tt-hdr-meta">${turnHdrLabelEn} (${effectiveTurnSteps} ${effectiveTurnSteps === 1 ? 'step' : 'steps'} / ${turnDurStr}) · ${valid.length} calls</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Throughput</span><span class="ag-tt-val">${useStream ? `Stream ${rawStreamTps.toFixed(1)} tok/s · ` : ''}E2E ${e2eTps.toFixed(1)} tok/s</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Latency</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s · Stream ${last.stream.toFixed(2)}s · Total ${last.totDur.toFixed(2)}s` : `Wait ${last.ttft.toFixed(2)}s · Flush ${last.stream.toFixed(2)}s · Total ${last.totDur.toFixed(2)}s`}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Net Input</span><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">Cache Hit</span><span class="ag-tt-val">Turn <span class="${lastCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${lastCacheRate}%</span><span class="ag-tt-sep"> · </span>Avg <span class="${sessionCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${sessionCacheRate}%</span></span></div>`,
+            ringSplitRowEn
+          ].join('')
+        : [
+            `<div class="ag-tt-hdr"><span>本轮与会话</span><span class="ag-tt-hdr-meta">${turnHdrLabelZh} (${effectiveTurnSteps}步 / ${turnDurStr}) · 总 ${valid.length} 次</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">生成速度</span><span class="ag-tt-val">${useStream ? `流式 ${rawStreamTps.toFixed(1)} tok/s · ` : ''}端到端 ${e2eTps.toFixed(1)} tok/s</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">响应耗时</span><span class="ag-tt-val">${useStream ? `TTFT ${last.ttft.toFixed(2)}s · 流式 ${last.stream.toFixed(2)}s · 总计 ${last.totDur.toFixed(2)}s` : `等待 ${last.ttft.toFixed(2)}s · 刷出 ${last.stream.toFixed(2)}s · 总计 ${last.totDur.toFixed(2)}s`}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">本轮净增</span><span class="ag-tt-val">+${fmtTok(effectiveTurnIn)}</span></div>`,
+            `<div class="ag-tt-row"><span class="ag-tt-lbl">缓存命中</span><span class="ag-tt-val">本轮 <span class="${lastCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${lastCacheRate}%</span><span class="ag-tt-sep"> · </span>全轮均 <span class="${sessionCacheTier === 'bad' ? 'ag-tt-crit-txt' : ''}">${sessionCacheRate}%</span></span></div>`,
+            ringSplitRowZh
+          ].join('');
     }
 
     return {
@@ -469,8 +496,10 @@
       partialStale: false,
       uncBackoffActive: false,
       __agRemoteFallback: true,
+      contextFraction: Math.max(0, Math.min(1, Number(ctxPct || 0) / 100)),
       inlineHtml,
-      tooltipHtml
+      tooltipHtml,
+      ringTooltipHtml
     };
   }
   /* REMOTE_METRICS_LOGIC_END */
@@ -489,7 +518,6 @@
   function resolveIsEnMetrics() {
     return Boolean(
       window.__ag_runtime_ui_lang === 'en' ||
-        ctx?.modules?.i18n === false ||
         ctx?.config?.installedLocale === 'none'
     );
   }

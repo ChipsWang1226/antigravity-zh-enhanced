@@ -380,10 +380,16 @@
       if (!badgeObs && typeof MutationObserver === 'function' && document.body) {
         badgeObs = new MutationObserver(() => {
           if (badgeObsTimer) return;
+          const existingBadge = document.getElementById(SIDEBAR_BADGE_ID);
+          const navAppearEl =
+            document.querySelector('[data-testid="settings-nav-item-Appearance"]') ||
+            document.querySelector('[data-testid="settings-nav-item-appearance"]');
+          const navReady = !navAppearEl || Boolean(navAppearEl.querySelector('[data-ag-patch-nav-dot="1"]'));
+          if (existingBadge && existingBadge.isConnected && navReady) return;
           badgeObsTimer = setTimeout(() => {
             badgeObsTimer = null;
             syncPatchUpdateBadges();
-          }, 120);
+          }, 300);
         });
         badgeObs.observe(document.body, { childList: true, subtree: true });
       }

@@ -73,7 +73,7 @@
           const txt = String(prev.textContent || '').trim();
           const h = prev.getBoundingClientRect ? prev.getBoundingClientRect().height : 99;
           const isSep = prev.tagName === 'HR' || prev.getAttribute('role') === 'separator' || (!txt && h <= 6);
-          const isUsageHdr = /^(Usage|Quota)$/i.test(txt);
+          const isUsageHdr = /^(Usage|Quota|用量|配額|配额|模型配額|模型配额)$/i.test(txt);
           if (!isSep && !isUsageHdr) break;
           prev.setAttribute('data-ag-ctx-hidden-usage', '1');
           prev = prev.previousElementSibling;
@@ -299,9 +299,53 @@
       });
     };
 
-    const mo = new MutationObserver(() => {
+    let ringPanelPresent = Boolean(document.querySelector('[data-testid="context-usage-panel"]'));
+    const nodeHasRingPanel = (node) => {
+      if (!node || node.nodeType !== 1) return false;
+      if (node.getAttribute && node.getAttribute('data-testid') === 'context-usage-panel') return true;
+      return Boolean(node.firstElementChild && node.querySelector && node.querySelector('[data-testid="context-usage-panel"]'));
+    };
+    const mo = new MutationObserver((muts) => {
       if (!isRingOn()) return;
-      if (document.querySelector('[data-testid="context-usage-panel"]')) scheduleScan();
+      let sawPanel = false;
+      let panelTouched = false;
+      for (let i = 0; i < muts.length; i++) {
+        const m = muts[i];
+        const t = m.target;
+        if (
+          ringPanelPresent &&
+          t &&
+          t.nodeType === 1 &&
+          typeof t.closest === 'function' &&
+          !t.closest(`#${BOX_ID}`) &&
+          t.closest('[data-ag-ctx-enhanced-popup="1"], [data-testid="context-usage-panel"]')
+        ) {
+          panelTouched = true;
+        }
+        const added = m.addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          if (nodeHasRingPanel(added[j])) {
+            ringPanelPresent = true;
+            sawPanel = true;
+            break;
+          }
+        }
+        if (sawPanel) break;
+        const removed = m.removedNodes;
+        for (let k = 0; k < removed.length; k++) {
+          if (nodeHasRingPanel(removed[k])) {
+            ringPanelPresent = Boolean(document.querySelector('[data-testid="context-usage-panel"]'));
+            break;
+          }
+        }
+      }
+      if (sawPanel || (ringPanelPresent && (panelTouched || !document.getElementById(BOX_ID)))) {
+        if (sawPanel || document.querySelector('[data-testid="context-usage-panel"]')) {
+          scheduleScan();
+        } else {
+          ringPanelPresent = false;
+        }
+      }
     });
     if (document.body) {
       mo.observe(document.body, { childList: true, subtree: true });

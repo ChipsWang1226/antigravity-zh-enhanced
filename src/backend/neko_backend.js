@@ -231,8 +231,14 @@ function nekoDiscoverLiveHubDaemon() {
   if (nekoHubCache.info && now - nekoHubCache.checkedAt < 8000 && nekoIsPidAlive(nekoHubCache.info.pid)) {
     return nekoHubCache.info;
   }
+  if (!nekoHubCache.info && nekoHubCache.checkedAt > 0 && now - nekoHubCache.checkedAt < 2500) {
+    return null;
+  }
   try {
-    if (!fs.existsSync(NEKO_DAEMON_DIR)) return null;
+    if (!fs.existsSync(NEKO_DAEMON_DIR)) {
+      nekoHubCache = { info: null, checkedAt: now };
+      return null;
+    }
     const files = fs.readdirSync(NEKO_DAEMON_DIR)
       .filter((n) => n.startsWith('hub_') && n.endsWith('.json'))
       .map((n) => {
@@ -249,6 +255,7 @@ function nekoDiscoverLiveHubDaemon() {
       }
     }
   } catch {}
+  nekoHubCache = { info: null, checkedAt: now };
   return null;
 }
 
@@ -486,7 +493,7 @@ async function nekoFetchGeneratorSummary(convId, stepsHint = 0, force = false) {
       generatorMetadataOffset: 0,
       includeMessages: false,
     }),
-    nekoGetModelLabelMap(force),
+    nekoGetModelLabelMap(false),
   ]);
   const list = gmRes && Array.isArray(gmRes.generatorMetadata) ? gmRes.generatorMetadata : [];
   let maxContextTokens = 0;
@@ -669,6 +676,7 @@ function nekoEstimateToolArgsBytes(args) {
   return total;
 }
 
+const nekoTranscriptCache = new Map();
 function nekoAnalyzeTranscript(convId) {
   const tp = path.join(NEKO_BRAIN_DIR, convId, '.system_generated', 'logs', 'transcript.jsonl');
   const categoriesMap = {
@@ -699,6 +707,7 @@ function nekoAnalyzeTranscript(convId) {
   let lastPlannerTotal = 0;
 
   if (!fs.existsSync(tp)) {
+    nekoTranscriptCache.delete(convId);
     return {
       exists: false,
       rounds: 0,
@@ -728,10 +737,20 @@ function nekoAnalyzeTranscript(convId) {
   }
 
   let st = null;
+  try {
+    st = fs.statSync(tp);
+  } catch {}
+  const hasStatKey = Boolean(st && typeof st === 'object' && typeof st.mtimeMs === 'number' && typeof st.size === 'number');
+  const cachedTr = hasStatKey ? nekoTranscriptCache.get(convId) : null;
+  if (cachedTr && cachedTr.mtimeMs === st.mtimeMs && cachedTr.size === st.size) {
+    const freshThinking = Boolean(cachedTr.rawThinkingCandidate && Date.now() - st.mtimeMs < 180000);
+    return { ...cachedTr.result, isThinking: freshThinking };
+  }
+
+  let rawThinkingCandidate = false;
   const stepsByIdx = new Map();
   const unindexedSteps = [];
   try {
-    st = fs.statSync(tp);
     const lines = fs.readFileSync(tp, 'utf8').split('\n');
     let lastStepType = '';
     let lastStepStatus = '';
@@ -766,14 +785,13 @@ function nekoAnalyzeTranscript(convId) {
         unindexedSteps.push(obj);
       }
     }
-    isThinking = Boolean(
-      st &&
-        Date.now() - st.mtimeMs < 180000 &&
-        (lastStepStatus === 'RUNNING' ||
-          lastStepType === 'USER_INPUT' ||
-          lastStepType === 'GENERIC' ||
-          (lastStepType === 'PLANNER_RESPONSE' && lastHasTools))
+    rawThinkingCandidate = Boolean(
+      lastStepStatus === 'RUNNING' ||
+        lastStepType === 'USER_INPUT' ||
+        lastStepType === 'GENERIC' ||
+        (lastStepType === 'PLANNER_RESPONSE' && lastHasTools)
     );
+    isThinking = Boolean(st && Date.now() - st.mtimeMs < 180000 && rawThinkingCandidate);
   } catch {}
 
   const steps = [...[...stepsByIdx.entries()].sort((a, b) => a[0] - b[0]).map((e) => e[1]), ...unindexedSteps];
@@ -925,7 +943,7 @@ function nekoAnalyzeTranscript(convId) {
   const curTok = lastPlannerTotal > 0 ? lastPlannerTotal : contextTokens;
   const baseTokens = firstPlannerTotal > 0 ? Math.min(firstPlannerTotal, curTok || firstPlannerTotal) : curTok;
 
-  return {
+  const result = {
     exists: true,
     rounds,
     steps: stepsMax,
@@ -951,6 +969,10 @@ function nekoAnalyzeTranscript(convId) {
     cachedSystemPrefixTokens: firstPlannerCacheRead,
     activeGrowthTokens: Math.max(0, curTok - baseTokens),
   };
+  if (hasStatKey) {
+    setBoundedMap(nekoTranscriptCache, convId, { mtimeMs: st.mtimeMs, size: st.size, rawThinkingCandidate, result }, 16);
+  }
+  return { ...result };
 }
 
 async function nekoGetState(reqConvId, forceRefresh = false) {

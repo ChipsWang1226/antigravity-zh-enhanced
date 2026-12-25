@@ -1,4 +1,6 @@
 
+  window.__agCodexSliderAllowIdeProxy = false;
+
   function isSliderEnabled() {
     try {
       const p = typeof ctx?.getAddonPrefs === 'function' ? ctx.getAddonPrefs() : window.__ag_v10_get_addon_prefs?.();

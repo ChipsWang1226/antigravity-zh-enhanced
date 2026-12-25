@@ -600,7 +600,22 @@ void main() {
       let awakeUntil = 0, pointerX = 0, pointerY = 0, driftX = 0, driftY = 0;
       let needsSize = true, dirty = true, reducedQuality = false, slowFrames = 0;
       let rafId = 0, waitTimer = 0, drawing = null, stopped = false, activeGlowCard = null;
+      let cachedIsChat = Boolean(document.querySelector('[data-testid="conversation-view"]'));
+      let cachedIsChatTs = 0;
+      let cachedComposerCard = null;
+      let cachedComposerRect = null;
+      let cachedComposerTs = 0;
+      let glowMoveRaf = 0;
+      let lastPtrX = 0, lastPtrY = 0;
       const ac = new AbortController();
+      const getIsChatCached = () => {
+        const now = performance.now();
+        if (now - cachedIsChatTs >= 300) {
+          cachedIsChatTs = now;
+          cachedIsChat = Boolean(document.querySelector('[data-testid="conversation-view"]'));
+        }
+        return cachedIsChat;
+      };
 
       const rand = (a, b) => a + Math.random() * (b - a);
       const wrap = (n, max) => ((n % max) + max) % max;
@@ -791,8 +806,14 @@ void main() {
         const sb = document.querySelector('[data-testid="sidebar-split"] > :first-child');
         sidebarTarget = sb ? sb.getBoundingClientRect().width : 0;
         const ib = document.querySelector('.surface-composer-card');
+        cachedComposerCard = ib;
+        cachedComposerRect = null;
+        cachedComposerTs = 0;
+        cachedIsChatTs = 0;
         if (ib) {
           const b = ib.getBoundingClientRect();
+          cachedComposerRect = b;
+          cachedComposerTs = performance.now();
           if (b.width > 0) mask = [b.left / Math.max(1, width), b.right / Math.max(1, width)];
         }
       }
@@ -956,7 +977,7 @@ void main() {
         if (rafId || waitTimer || !shouldDraw()) return;
         const now = performance.now();
         const focused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
-        const isChat = Boolean(document.querySelector('[data-testid="conversation-view"]'));
+        const isChat = getIsChatCached();
         const goal = Number(isChat);
         const motion = !lowMotion() && (mode === 'immersive' || now < awakeUntil || passage !== goal || sidebarWidth !== sidebarTarget);
         if (!dirty && !motion) { last = 0; slowFrames = 0; return; }
@@ -983,7 +1004,7 @@ void main() {
         const refreshAll = needsSize || dirty;
         if (needsSize) resize();
         last = now;
-        const isChat = Boolean(document.querySelector('[data-testid="conversation-view"]'));
+        const isChat = getIsChatCached();
         const goal = Number(isChat);
         if (lowMotion() || !focused) {
           passage = goal; sidebarWidth = sidebarTarget; driftX = driftY = 0;
@@ -1018,15 +1039,27 @@ void main() {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = 0; wake(); } }, { signal: ac.signal });
       window.addEventListener('focus', () => { last = 0; wake(); }, { signal: ac.signal });
       window.addEventListener('pointermove', (ev) => {
+        lastPtrX = ev.clientX;
+        lastPtrY = ev.clientY;
         pointerX = (ev.clientX / Math.max(1, width) - 0.5) * 18;
         pointerY = (ev.clientY / Math.max(1, height) - 0.5) * 14;
         if (codeRainOn && !lowMotion()) rain.move(ev.clientX, ev.clientY, performance.now());
-        const card = document.querySelector('.surface-composer-card');
-        if (card) {
-          if (activeGlowCard && activeGlowCard !== card) clearComposerGlow();
-          const b = card.getBoundingClientRect();
-          if (b.width > 0 && b.height > 0) {
-            const x = ev.clientX - b.left, y = ev.clientY - b.top;
+        if (mode === 'immersive') wake();
+        if (glowMoveRaf) return;
+        glowMoveRaf = requestAnimationFrame(() => {
+          glowMoveRaf = 0;
+          if (stopped) return;
+          const now = performance.now();
+          if (!cachedComposerCard || !cachedComposerCard.isConnected || now - cachedComposerTs > 400) {
+            cachedComposerCard = document.querySelector('.surface-composer-card');
+            cachedComposerRect = cachedComposerCard ? cachedComposerCard.getBoundingClientRect() : null;
+            cachedComposerTs = now;
+          }
+          const card = cachedComposerCard;
+          const b = cachedComposerRect;
+          if (card && b && b.width > 0 && b.height > 0) {
+            if (activeGlowCard && activeGlowCard !== card) clearComposerGlow();
+            const x = lastPtrX - b.left, y = lastPtrY - b.top;
             const gx = clamp(x, 0, b.width), gy = clamp(y, 0, b.height);
             const dist = (x === gx && y === gy) ? Math.min(x, b.width - x, y, b.height - y) : Math.hypot(x - gx, y - gy);
             const str = 1 - smooth(0, 75, dist);
@@ -1040,8 +1073,11 @@ void main() {
               clearComposerGlow();
             }
           }
-        }
-        wake();
+          if (mode === 'balanced' && codeRainOn && !lowMotion()) {
+            awakeUntil = Math.max(awakeUntil, now + 450);
+            queue();
+          }
+        });
       }, { passive: true, signal: ac.signal });
       window.addEventListener('pointerleave', () => { rain.leave(); clearComposerGlow(); }, { signal: ac.signal });
 
@@ -1066,7 +1102,7 @@ void main() {
         readLayoutAnchors();
         wake();
       });
-      domMo.observe(html, { attributes: true, attributeFilter: ['data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset'] });
+      domMo.observe(html, { attributes: true, attributeFilter: ['data-ag-theme-mode', 'data-ag-preset', 'data-ag-dark-preset', 'data-ag-page-type'] });
       if (document.body) domMo.observe(document.body, { childList: true, subtree: false });
 
       wake();
@@ -1076,6 +1112,7 @@ void main() {
         ac.abort();
         domMo.disconnect();
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        if (glowMoveRaf) { cancelAnimationFrame(glowMoveRaf); glowMoveRaf = 0; }
         if (waitTimer) { clearTimeout(waitTimer); waitTimer = 0; }
         clearComposerGlow();
         drawing?.dispose();

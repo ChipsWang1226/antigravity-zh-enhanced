@@ -2,35 +2,43 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Chinese Localization & UI Enhancement Patch (v1.7.1)
+# Google Antigravity 2.0+ macOS Theme & Enhancement Suite (v1.8.00)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-An open-source, deeply integrated Chinese localization and UI enhancement patch for Google Antigravity 2.0+ on macOS, licensed under **GNU GPL-3.0**. Built upon a curated **hybrid localization dictionary and dynamic regex rules**, this project integrates and adapts selected features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch), [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui), [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism), [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider), [yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer), and [gggGalvin/cosmo-dual](https://github.com/gggGalvin/cosmo-dual), along with cleanly rewritten native **Gemini Neko Assistant**, **Context Deep Observer**, **Context Ring Popup Enhancement**, **Inline Diff Preview**, **Omni Side-Pane Preview**, **Ambient Seasonal Effects**, **Cosmo Dual Theme (`Dark Cosmos × Light Nebula`)**, and **Cold-Boot Particle Splash** — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance, strict English exemptions for technical terms**, and one-command lossless restoration.
+An open-source, deeply integrated **UI theme and enhancement suite** for Google Antigravity 2.0+ on macOS, licensed under **GNU GPL-3.0**. It integrates and adapts selected features from [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch), [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui), [RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism), [LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider), [yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer), and [gggGalvin/cosmo-dual](https://github.com/gggGalvin/cosmo-dual), along with cleanly rewritten native **Gemini Neko Assistant**, **Context Deep Observer**, **Context Ring Popup Enhancement**, **Inline Diff Preview**, **Omni Side-Pane Preview**, **Ambient Seasonal Effects**, **Cosmo Dual Theme (`Dark Cosmos × Light Nebula`)**, and **Cold-Boot Particle Splash** — featuring **zero external Node.js, zero CDP debug ports, zero background daemons, native default appearance**, and one-command lossless restoration.
+
+> **📢 Major Direction Shift in `v1.8.00`: Legacy DOM Localization Retired — Now a Pure Theme & Enhancement Suite**  
+> Thank you to everyone who followed this project from its early dictionary days! Because **Google has officially shipped built-in Chinese localization (e.g. Traditional Chinese `zh-TW`)** inside Antigravity, maintaining an invasive full-page DOM translation engine, dynamic regex bucketing, and Electron menu overrides has become redundant and introduces unnecessary runtime overhead and potential conflicts with official copy.  
+> Starting with **`v1.8.00`**, we have **formally retired the patch's Chinese DOM localization layer**:
+> - **Removed**: Legacy static dictionaries (`data/*`, `assets/dictionary.json`), dynamic regex rules (`assets/dynamic_regex.json`), full-page DOM `MutationObserver` translator, Electron native menu/dialog string replacement, and the redundant `[ EN | 中文 ]` switcher row (any legacy `i18n.override.json` in `patch_user/` is left untouched on disk and simply ignored).
+> - **Native Official Locales**: Whatever language you select in official Antigravity settings (Traditional Chinese, English, etc.) renders completely natively with zero DOM translation overhead.
+> - **Clean Chinese Enhancement UIs**: All patch-owned UIs (Settings drawer, live metrics, Context Observer, Neko widget, splash, updater) remain crisp Chinese and stay compatible with official multi-language selectors (`Usage / 用量 / 配額`, `檢視用量`, `低/中/高/特高/最高`, `佇列`, `選擇專案`, etc.).
+> - **10 Bug Fixes Included in `v1.8.00`**: Includes fixing the Effort Slider hiding `Settings → Models` submenus, disabling IDE reverse-proxy 404 requests on Desktop, keeping `Follow System` working across React remounts, blocking background update checks when disabled, and more (full notes in [`CHANGELOG.md`](CHANGELOG.md)).
 
 ---
 
 ## 💻 Requirements
 
 - **OS**: **macOS Desktop only** (Apple Silicon & Intel supported; the installer patches `/Applications/Antigravity.app` and uses native macOS `codesign` and `JavaScriptCore`).
-- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.41.1`).
+- **Target App**: Official `/Applications/Antigravity.app` installed (adapted through `2.43.1`).
 - **Runtime**: Built-in or installed `python3` (pure Python standard library — **no `pip` packages** and no Node.js required).
 
 ---
 
 ## ✨ Key Features & Visual Walkthrough
 
-### 1. Hybrid Localization & Full Antigravity 2.41.1 Coverage
+### 1. Lightweight Architecture, Official Locale Compatibility & Auto-Repatch
 
-- **5,260 Hybrid Static Entries + 1,117 Bucketed Dynamic Regex Rules**: Preserves precision hybrid localization across Swarm workspaces, Voice, `/btw`, and Antigravity 2.33+ slash commands (`/goal`, `/deep`, `/review`, `/teamwork`) and built-in skills, with full Antigravity `2.39.0`–`2.41.1` UI coverage including Markdown Toast notifications (`Conversation Archived`, etc.) while keeping `Fork` and core dev terms in English (see [`CHANGELOG.md`](CHANGELOG.md)).
-- **Full Antigravity `2.41.1` Adaptation & Modular Slimming**: Covers Desktop Computer Use permissions & actions, Voice Dictation, Queued Messages redesign, Jupyter Notebook execution, Workspace Trust, Keybinding customization, live browser tab handoff, multi-account defaults, personal Gemini API Keys, Guided Model Selection, MCP/Hooks, Remote Control, and Banked Resets, with curly-apostrophe dynamic regex normalization and updated Neko `2.41.1` confirmation selectors (details in [`CHANGELOG.md`](CHANGELOG.md)).
-- **Deep Native Electron Localization & Auto-Repatch**: Features a `preload.js` native `showContextMenu` IPC translator hook and **61** native macOS menu, tray, updater, Computer Use, WebHID/WebUSB device chooser, Passkey, SSH, and WSL dialog localizations, alongside TanStack Router settings deadlock healing, double-zoom shortcut guard, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
+- **Retired Invasive DOM Localization**: Following Google's built-in multi-language support, the legacy full-page DOM dictionary engine, dynamic regexes, native menu string replacement, and redundant language switcher row have been removed for zero DOM translation overhead and clean compatibility with official `zh-TW`, `en`, and other locales; patch-owned enhancement panels remain clean Chinese.
+- **Cross-Locale Hardening & Stability (`v1.8.00`)**: Adapted through Antigravity `2.43.1`, covering Context Ring `Usage / 用量 / 配額`, Neko `2.41.1+` permission cards and Traditional Chinese buttons, Effort Slider `檢視用量 / 用量` 300ms hover guard & CJK effort parsing, `佇列` queue detection, plus 10 high/medium/low-priority bug fixes (details in [`CHANGELOG.md`](CHANGELOG.md)).
+- **Auto-Repatch & Deadlock Healing**: Includes TanStack Router settings modal deadlock healing, double-zoom shortcut guard, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
 
 ---
 
-### 2. Lossless Bilingual Toggle, 6 Built-in Themes (Incl. Cosmo Dual) & Independent Font Picker
+### 2. 6 Built-in Themes (Incl. Cosmo Dual) & Independent Font Picker
 
-- Under **Settings → Appearance**, switch **`[ EN | 中文 ]`** instantly with zero restart, or choose from **Native**, **Absolutely!**, **Morandi**, **✦ Light Nebula**, **Warm Paper Dark**, **Onyx Dark**, and **🪐 Dark Cosmos** plus **Follow System** (defaults to **Native** on fresh install).
+- Under **Settings → Appearance**, pick directly from **Native**, **Absolutely!**, **Morandi**, **✦ Light Nebula**, **Warm Paper Dark**, **Onyx Dark**, and **🪐 Dark Cosmos** (defaults to **Native** on fresh install), and expand **Patch Enhancements ›** below for **Follow System**, independent font pairing, Smart Enhancements, and the persistent Quota Bar — drawer expansion state persists across restarts via Electron `app_storage.json`.
 - **🌌 Cosmo Dual Dynamic Theme (`v1.7.0` / `v1.7.1`)**: Dedicated **✦ Light Nebula (light)** and **🪐 Dark Cosmos (dark)** buttons let you enter either look in one click (or pair them automatically with **Follow System**), with WebGL shader + Canvas 2D fallback, 3-tier motion budget (`Static / Balanced / Immersive`), and background code rain toggle under **Smart Enhancements** (automatically disposes WebGL resources when switching to any other theme).
 - **Independent Font Pairing**: Configure 4 independent font slots (**UI Font** / **Chat Body** / **Input Font** / **Code & Terminal**), 6 **Body Font Sizes** (`Default / 14 / 15 / 16 / 17 / 18`), and one-click **Reset**. Supports Apple **PingFang SC** out of the box and auto-scans custom fonts in `~/Library/Fonts/` and `/Library/Fonts/`.
 
@@ -46,9 +54,9 @@ An open-source, deeply integrated Chinese localization and UI enhancement patch 
 - **✨ Cold-Boot Particle Splash + Synthesized Sound (`v1.7.0`)**: Plays a 5-second particle convergence & orbital ring splash with Web Audio synthesized chime once per cold boot (click or press `Esc` to skip), with independent **Sound** and **Preview** controls under **Smart Enhancements**.
 - **Unobtrusive Patch Update Badge (`v1.6.1+`)**: Silently checks GitHub for newer releases after launch (with rate-limit-resilient `releases.atom` and `version.json` fallbacks). Instead of interrupting with a startup popup, it lights up a subtle, 5-theme-adaptive badge on the sidebar **Settings** button and pins a highlight card at the top of **Smart Enhancements**; click **Update Now…** for verified download & post-quit reinstall (or set `modules.patchUpdateCheck: false` in `patch_user/config.json` to hide).
 
-<p align="center">
-  <img src="docs/images/smart-enhancements.jpg" alt="Smart Enhancements Settings & Controls" width="680"/>
-</p>
+| Patch Enhancements Drawer (Top: Follow System, Fonts & Controls) | Patch Enhancements Drawer (Bottom: Ambient, Cosmos, Splash & Quota Bar) |
+| :---: | :---: |
+| <img src="docs/images/smart-enhancements.jpg" alt="Patch Enhancements Drawer Top" width="420"/> | <img src="docs/images/smart-enhancements-bottom.jpg" alt="Patch Enhancements Drawer Bottom & Quota Bar" width="420"/> |
 
 ---
 
@@ -110,7 +118,7 @@ Embeds backend capabilities directly into Antigravity's main process (`dist/patc
 
 | Context Ring Popup Enhancement | Expanded Deep Breakdown |
 | :---: | :---: |
-| <img src="docs/images/context-ring-popup.jpg" alt="Context Ring Popup Enhancement" width="410"/> | <img src="docs/images/context-ring-breakdown.jpg" alt="Context Ring Deep Breakdown" width="410"/> |
+| <img src="docs/images/context-ring-popup.png" alt="Context Ring Popup Enhancement" width="410"/> | <img src="docs/images/context-ring-breakdown.jpg" alt="Context Ring Deep Breakdown" width="410"/> |
 
 | Model Quota & Reset Countdown | Live Performance Metrics Card (Hover Mode) |
 | :---: | :---: |
@@ -141,14 +149,10 @@ Embeds backend capabilities directly into Antigravity's main process (`dist/patc
 
 ---
 
-## 🛡️ Hybrid Mode English Exemptions
+## 🌐 Official Locales & Optional Early Hook
 
-To keep core controls intuitive and protect user workspaces from accidental translation, the following items **remain in English**:
-
-- **Sandbox Mode Buttons**: `Turbo`, `Auto`, `Auto (Preview)`.
-- **Top-Right Action Button**: `Open IDE`.
-- **Brands & Proper Nouns**: `Drive`, `Google Drive`, `Fork`, model names (e.g. `Orchestrator (Neon)`, `Gemini 3.8 Flash (Medium)`), and thinking effort levels (`Minimal`, `Low`, `Medium`, `High`, `Extra High`). Common actions and quota labels inside `Add Context (+)` and the usage popup are localized.
-- **User Content & Custom Widgets**: Project names, macOS system folders (`Documents`, `Downloads`), code blocks, terminals, input text, `[data-ag-quota-ui]`, and `[data-ag-font-ui]`, while keeping compact relative timestamps (e.g. `5m 前`).
+- **Native Official UI**: This patch no longer rewrites official Antigravity text — whichever locale you pick in official settings (e.g. Traditional Chinese or English) displays natively, while patch-owned enhancement UIs remain crisp Chinese and stay compatible with official multi-language selectors and button labels.
+- **Optional Document-Start Hook (`early_custom.js`)**: Power users may place an optional `early_custom.js` under `~/.gemini/antigravity/patch_user/` to run local logic at document start (not created by default, never overwritten on upgrades).
 
 ---
 
@@ -171,7 +175,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# Install or upgrade to v1.7.0 (`v1.6.1+` can also be updated directly inside the app)
+# Install or upgrade to v1.8.00 (`v1.6.1+` can also be updated directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
@@ -182,7 +186,7 @@ python3 antigravity_patcher.py install
 > Then quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it. See [`CHANGELOG.md`](CHANGELOG.md) for full release notes.
 
 > **Personal Customization Layer (`~/.gemini/antigravity/patch_user/`)**  
-> Running `python3 antigravity_patcher.py install` automatically initializes and maintains `config.json`, `custom.css`, `custom.js`, and `i18n.override.json` under `~/.gemini/antigravity/patch_user/` (including `native` light / `onyx` dark presets, compact metrics, and the persistent quota bar) while preserving all of your personal overrides across upgrades.
+> Running `python3 antigravity_patcher.py install` automatically initializes and maintains `config.json`, `custom.css`, and `custom.js` under `~/.gemini/antigravity/patch_user/` (plus optional document-start `early_custom.js` hook; includes `native` light / `onyx` dark presets, compact metrics, and the persistent quota bar) while preserving all of your personal customizations across upgrades.
 
 > **Important**: After installing or restoring, quit Antigravity completely with **`⌘ (Command) + Q`** and reopen it for the patch to take full effect.
 
@@ -217,8 +221,8 @@ python3 restore_english.py --ide
 
 ## 🛠️ Customization & Rebuilding Assets
 
-- **Hot Customization**: Edit `custom.css`, `custom.js`, `i18n.override.json`, or `config.json` in `~/.gemini/antigravity/patch_user/` (keep the `__AG_PLUGIN_*__` and `__AG_QUOTA_BAR_GUARD_*__` markers intact).
-- **Rebuild Assets**: `build_assets.py` is self-contained and builds `assets/` from modular sources in `data/`, `src/`, `upstream_chuanban/`, and `upstream_ghang/`:
+- **Hot Customization**: Edit `custom.css`, `custom.js`, `config.json` (or optional `early_custom.js`) in `~/.gemini/antigravity/patch_user/` (keep the `__AG_PLUGIN_*__` and `__AG_QUOTA_BAR_GUARD_*__` markers intact).
+- **Rebuild Assets**: `build_assets.py` is self-contained and builds `assets/` from modular sources in `src/`, `upstream_chuanban/`, and `upstream_ghang/`:
 
 ```bash
 # Rebuild assets/* and run JavaScriptCore syntax verification
@@ -234,15 +238,9 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.7.0)
+├── version.json                  # Version metadata (current v1.8.00)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
-├── data/                         # Hybrid dictionary, dynamic regex & exemption sources
-│   ├── base_dictionary.json      # Base hybrid entries
-│   ├── base_regex.json           # Base dynamic regex templates
-│   ├── supplemental_dictionary.json # 2.38–2.41.1 supplemental entries
-│   ├── supplemental_regex.json   # 2.38–2.41.1 supplemental dynamic regex templates
-│   └── exempt_keys.json          # Strict global English exemptions
 ├── src/                          # Modular patch sources (backend / runtime / plugins / styles)
 ├── upstream_chuanban/            # Upstream theme & rule snapshot (MIT)
 ├── upstream_ghang/               # Upstream quota bar & remote metrics snapshot (MIT)
@@ -251,13 +249,11 @@ python3 test_suite.py
 ├── upstream_file_preview/        # Upstream prebuilt File Preview Sidecar plugin (MIT)
 ├── upstream_neko/                # Upstream Gemini Neko 5-frame skins & offline WAV sounds (MIT)
 ├── assets/                       # Built patch assets
-│   ├── dictionary.json           # 5,260 merged static entries
-│   ├── dynamic_regex.json        # 1,117 bucketed dynamic regex templates
 │   ├── theme.css                 # Three-stage theme & component stylesheet
 │   ├── patch_backend.js          # Zero-CDP Electron main-process backend (SQLite, Inline Diff, Omni gateway)
 │   ├── runtime_template.js       # Renderer runtime template
 │   └── rehydrate_after_compact.py # Post-compaction context rehydration PreInvocation hook script
-├── build_assets.py               # Self-contained asset build script (reads data/ + src/ + upstream_*)
+├── build_assets.py               # Self-contained asset build script (reads src/ + upstream_*)
 ├── antigravity_patcher.py        # Zero-dependency Python 3 installer CLI (install / verify / status / restore)
 ├── restore_english.py            # One-click restore to official English app.asar
 ├── test_suite.py                 # JavaScriptCore test suite & 10,000-node benchmark

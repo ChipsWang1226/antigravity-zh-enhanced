@@ -2,35 +2,43 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 中文汉化与主题增强补丁 (v1.7.1)
+# Google Antigravity 2.0+ macOS 主题美化与功能增强整合包 (v1.8.00)
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合汉化与界面增强补丁。本项目以 **GNU GPL-3.0 开源协议**发布，在持续演进的**混合模式汉化词库与动态正则**基础上，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)、[LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)、[yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer) 与 [gggGalvin/cosmo-dual](https://github.com/gggGalvin/cosmo-dual) 的精选特性，并全新原生重写了 **Gemini 猫娘挂件**、**上下文深度观察窗**、**上下文圆环弹窗增强**、**对话内联 Diff 预览**、**Omni 侧边栏预览**、**桌面氛围特效**、**宇宙双境动态主题**与**冷启动开屏粒子动效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观、严格遵守混合模式英文豁免**，并支持随时一键无损还原官方原版。
+面向 macOS 桌面端 Google Antigravity 2.0+ 的开源深度融合**主题美化与功能增强整合包**。本项目以 **GNU GPL-3.0 开源协议**发布，融合并重构了 [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch)、[ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui)、[RMvdesi/obsidian-prism](https://github.com/RMvdesi/obsidian-prism)、[LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider](https://github.com/LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider)、[yunjuanyunshu114-byte/antigravity-observer](https://github.com/yunjuanyunshu114-byte/antigravity-observer) 与 [gggGalvin/cosmo-dual](https://github.com/gggGalvin/cosmo-dual) 的精选特性，并提供原生重写的 **Gemini 猫娘挂件**、**上下文深度观察窗**、**上下文圆环弹窗增强**、**对话内联 Diff 预览**、**Omni 侧边栏预览**、**桌面氛围特效**、**宇宙双境动态主题**与**冷启动开屏粒子动效**，做到**零外部 Node.js、零 CDP 调试端口、零后台常驻进程、默认保持官方原版外观**，并支持随时一键无损还原官方原版。
+
+> **📢 v1.8.00 重大方向调整：正式退役外挂 DOM 汉化，全面转向「美化 + 功能增强整合」**  
+> 感谢一路陪伴本项目从早期词库走到今天的每一位朋友！由于 **Google 官方已正式下发内置中文支持（如繁体中文 `zh-TW`）**，Antigravity 原生多语言体系已经覆盖绝大部分界面文案。继续维护侵入式整页 DOM 替换、动态正则分桶与 Electron 原生菜单硬改，不仅与官方译文重复甚至冲突，还会带来额外的运行时扫描开销。  
+> 因此，自 **`v1.8.00`** 起，本项目正式**取消外挂中文汉化功能**：
+> - **已彻底移除**：旧版静态词典（`data/*`、`assets/dictionary.json`）、动态正则引擎（`assets/dynamic_regex.json`）、整页 DOM `MutationObserver` 翻译器、Electron 原生菜单/弹窗文案硬替换，以及整合包内多余的 `[ EN | 中文 ]` 语言切换开关（原用户目录 `i18n.override.json` 仍安全保留在磁盘、不会被删除，但不再读取）。
+> - **官方界面原样呈现**：你在 Antigravity 官方设置中选择什么语言（繁体中文、英文等），客户端就原汁原味显示什么语言——零翻译性能损耗、零官方升级错翻风险。
+> - **自绘增强面板保持清晰中文**：所有由本整合包绘制的增强 UI（设置抽屉、性能指标、上下文观察窗、猫娘挂件、开屏与更新窗）继续保持清晰简体中文，并全面适配官方多语言下的选择器与文案（如 `Usage / 用量 / 配額`、`檢視用量`、`低/中/高/特高/最高`、`佇列` 与 `選擇專案` 等）。
+> - **v1.8.00 同步修复 10 项缺陷**：包括修复推理滑条屏蔽「设置 → 模型」二级子菜单、禁用桌面端 IDE 反向代理误请求、修复「跟随系统」开关重渲染失灵、关闭自动检查更新彻底拦截后台联网等（完整细节见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
 ---
 
 ## 💻 适用环境与前置要求
 
 - **操作系统**：**仅支持 macOS 桌面端**（Apple Silicon / Intel 均可；脚本直接读取 `/Applications/Antigravity.app` 并调用 macOS 原生 `codesign` 与 `JavaScriptCore`）。
-- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.41.1`）。
+- **目标应用**：已安装官方原版 `/Applications/Antigravity.app`（完整适配至最新 `2.43.1`）。
 - **运行依赖**：macOS 系统自带或已安装的 `python3`（纯标准库实现，**无需任何第三方 `pip` 依赖**，也无需安装 Node.js）。
 
 ---
 
 ## ✨ 功能特性与实机展示
 
-### 1. 深度混合模式汉化 & Antigravity 2.41.1 全量适配
+### 1. 轻量化架构、官方多语言原生兼容 & 更新自适应
 
-- **5,260 条混合模式静态词典 + 1,117 条首字符分桶动态正则**：精准保留混合模式译文为最高优先级，覆盖 Swarm 工作台、Voice 实时语音、`/btw` 支线提问与 `/goal`、`/deep`、`/review`、`/teamwork` 及内置技能斜杠菜单，全面补齐 Antigravity `2.39.0`–`2.41.1` 界面细节与 Markdown Toast 提示框（`Conversation Archived` 等），并保留 `Fork` 等常用开发术语原汁英文（见 [`CHANGELOG.md`](CHANGELOG.md)）。
-- **完整适配 Antigravity 2.41.1**：全面覆盖桌面操控（Computer Use）权限引导与操作文案、语音听写、排队消息改版、Jupyter Notebook、工作区信任、按键绑定、浏览器标签页接管、多账号默认切换、个人 Gemini API 密钥、引导式模型选择、MCP / Hooks、远程控制与 Banked Resets，同时修复动态正则弯撇号兼容与猫娘 2.41.1 权限确认探测（详见 [`CHANGELOG.md`](CHANGELOG.md)）。
-- **Electron 原生菜单/弹窗深度汉化与更新自适应**：内置 `preload.js` 原生右键菜单 IPC 翻译拦截与 **61 处** macOS 原生菜单/托盘/更新项/电脑操控/设备选择/Passkey/SSH/WSL 系统弹窗汉化，结合 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
+- **告别侵入式 DOM 汉化**：顺应 Google 官方内置多语言支持，已移除旧版整页 DOM 词典、动态正则与原生菜单替换逻辑（及整合包内冗余的语言切换开关），零 DOM 翻译开销，完整兼容官方繁体中文、英文等界面；补丁自绘增强界面保持清晰简体中文。
+- **全组件多语言兼容与稳定性加固（`v1.8.00`）**：适配 Antigravity `2.43.1`，覆盖上下文圆环弹窗 `Usage / 用量 / 配額`、猫娘 `2.41.1+` 权限确认与繁中按钮探测、推理滑块 `檢視用量 / 用量` 300ms 防误触与繁/简档位解析、宠物/氛围排队态「佇列」兼容，并集中修复 10 项高/中/低优先级 Bug（见 [`CHANGELOG.md`](CHANGELOG.md)）。
+- **更新自适应与死锁修复**：内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
 
 ---
 
-### 2. 双语秒切、6 套主题皮肤（含宇宙双境）与独立字体搭配
+### 2. 6 套主题皮肤（含宇宙双境）与独立字体搭配
 
-- 在「**系统设置 → 外观设置**」可零重启热切换 **`[ EN | 中文 ]`** 语言，或切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | ✦ 白夜星云 | 📖 暖纸深色 | 🌙 深色 | 🪐 深空星渊 ]`** 及「**跟随系统**」开关（首次安装默认保持官方 **`A 原版配色`**），状态持久化写入 Electron `app_storage.json`。
+- 在「**系统设置 → 外观设置**」的原生主题栏可一键切换 **`[ A 原版 | ✳️ Absolutely！ | MO 莫兰迪色 | ✦ 白夜星云 | 📖 暖纸深色 | 🌙 深色 | 🪐 深空星渊 ]`**（首次安装默认保持官方 **`A 原版配色`**），展开下方 **「整合包增强设置 ›」** 抽屉即可管理 **「跟随系统」**、独立字体搭配、智能增强工具与常驻配额条；抽屉展开/折叠状态与全部设置均持久化写入 Electron `app_storage.json`（跨端口重启不丢失）。
 - **🌌 宇宙双境动态主题（`v1.7.0` / `v1.7.1`）**：提供 **✦ 白夜星云（Light Nebula，浅色）** 与 **🪐 深空星渊（Dark Cosmos，深色）** 两颗独立按钮一键直达（同时支持配合「跟随系统」昼夜自动切换），并可在下方「智能增强工具」调节 `[静态 | 均衡 | 沉浸]` 动态画质与背景代码雨开关；内置 WebGL 着色器 + Canvas 2D 回退，切回其他主题时自动释放 GPU 上下文。
 - **独立字体搭配面板**：支持 **界面字体 / 对话正文 / 输入框字体 / 代码与终端** 4 组独立字体选择器、6 档**正文字号**（`默认 / 14 / 15 / 16 / 17 / 18`）与一键**恢复默认**；开箱支持苹果自带 **苹方 (`PingFang SC`)**，并自动扫描 `~/Library/Fonts/` 与 `/Library/Fonts/` 中的自定义字体。
 
@@ -46,9 +54,9 @@
 - **✨ 冷启动开屏粒子动效 + 合成音效（`v1.7.0` 新增）**：窗口首次冷启动时播放 5 秒粒子汇聚与星环品牌动画（搭配 Web Audio 实时合成音效，点击画面或按 `Esc` 立即跳过）；支持独立开关音效与点击「**预览**」随时试播。
 - **应用内无打扰更新徽标（`v1.6.1+`）**：启动后后台静默检查 GitHub 新版本（支持 `releases.atom` 与 `version.json` 抗限流兜底），不主动弹窗打扰，仅在左侧栏 `设置` 按钮与 `外观设置` 旁点亮随 5 套主题自适应的轻徽标；点击 **「立即更新…」** 后完成校验、退出重装并自动重开（私用可通过 `patch_user/config.json` 将 `modules.patchUpdateCheck` 设为 `false` 隐藏）。
 
-<p align="center">
-  <img src="docs/images/smart-enhancements.jpg" alt="智能增强工具设置与桌面特性控制" width="680"/>
-</p>
+| 整合包增强设置（上半：跟随系统、独立字体与增强总控） | 整合包增强设置（下半：氛围特效、宇宙画质、开屏与配额条） |
+| :---: | :---: |
+| <img src="docs/images/smart-enhancements.jpg" alt="整合包增强设置上半部分" width="420"/> | <img src="docs/images/smart-enhancements-bottom.jpg" alt="整合包增强设置下半部分与常驻配额条" width="420"/> |
 
 ---
 
@@ -111,7 +119,7 @@
 
 | 上下文圆环弹窗增强（收敛性能指标） | 展开「深度拆解」明细 |
 | :---: | :---: |
-| <img src="docs/images/context-ring-popup.jpg" alt="上下文圆环弹窗增强" width="410"/> | <img src="docs/images/context-ring-breakdown.jpg" alt="上下文圆环深度拆解" width="410"/> |
+| <img src="docs/images/context-ring-popup.png" alt="上下文圆环弹窗增强" width="410"/> | <img src="docs/images/context-ring-breakdown.jpg" alt="上下文圆环深度拆解" width="410"/> |
 
 | 模型配额详情与重置倒计时 | 实时性能指标悬浮卡（关闭圆环收敛时） |
 | :---: | :---: |
@@ -142,14 +150,10 @@
 
 ---
 
-## 🛡️ 混合模式英文豁免规则（严格保持）
+## 🌐 官方多语言与可选本地钩子说明
 
-为保证核心操控直观、不误伤模型与工作区内容，以下区域与词汇 **100% 保持原汁英文**：
-
-- **沙盒模式按钮**：`Turbo`、`Auto`、`Auto (Preview)` 严格保持英文。
-- **右上角操作按钮**：`Open IDE` 保持英文。
-- **品牌与专有名词保护**：`Drive`、`Google Drive`、`Fork`、模型名称（如 `Orchestrator (Neon)`、`Gemini 3.8 Flash (Medium)`）及思考档位（`Minimal`、`Low`、`Medium`、`High`、`Extra High`）保持英文；`Add Context (+)` 菜单及模型配额弹窗内的常用操作与限额词条（`用量`、`每周限额`、`5 小时限额`、`添加上下文`等）已支持汉化。
-- **用户内容与专用标识保护**：用户项目名、macOS 系统目录（`Documents`、`Downloads`）、代码块、终端、输入框正文、配额条 (`[data-ag-quota-ui]`) 及独立字体面板 (`[data-ag-font-ui]`) 全部豁免，同时保留紧凑相对时间样式（如 `5m 前`）。
+- **官方界面完全原生**：本补丁不再替换官方界面文字，你在 Antigravity 设置中选择的语言（如繁体中文、英文）会原样呈现；补丁自绘增强界面（指标、观察窗、设置抽屉、猫娘、开屏与更新窗）保持清晰简体中文，并兼容官方多语言选择器和按钮文案。
+- **可选早期注入钩子（`early_custom.js`）**：如需在客户端渲染前执行本地定制逻辑，可自行在 `~/.gemini/antigravity/patch_user/` 下放置 `early_custom.js`（默认不存在，零副作用，且安装升级不会覆盖）。
 
 ---
 
@@ -172,7 +176,7 @@ https://github.com/ChipsWang1226/antigravity-zh-enhanced
 git clone https://github.com/ChipsWang1226/antigravity-zh-enhanced.git
 cd antigravity-zh-enhanced
 
-# 安装或升级到 v1.7.0 补丁（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.8.00 整合包（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
@@ -183,7 +187,7 @@ python3 antigravity_patcher.py install
 > 完成后按 **`⌘ (Command) + Q`** 彻底退出重开即可，详细变更见 [`CHANGELOG.md`](CHANGELOG.md)。
 
 > **个人定制层（`~/.gemini/antigravity/patch_user/`）说明**  
-> 执行 `python3 antigravity_patcher.py install` 时会自动在 `~/.gemini/antigravity/patch_user/` 初始化并维护 `config.json`、`custom.css`、`custom.js` 与 `i18n.override.json`（含亮色 `native` / 暗色 `onyx` 预设、紧凑指标与常驻额度条），升级时会自动保留你写入的个人定制内容与词条覆盖。
+> 执行 `python3 antigravity_patcher.py install` 时会自动在 `~/.gemini/antigravity/patch_user/` 初始化并维护 `config.json`、`custom.css` 与 `custom.js`（另支持可选的 document-start 钩子 `early_custom.js`；含亮色 `native` / 暗色 `onyx` 预设、紧凑指标与常驻额度条），升级时会自动保留你写入的个人定制内容，不会覆盖你已有的文件。
 
 > **重要**：每次执行安装或还原后，请在 Antigravity 桌面端按 **`⌘ (Command) + Q`** 彻底退出应用后再重新打开，新补丁才会完整加载生效。
 
@@ -196,7 +200,7 @@ python3 antigravity_patcher.py status
 # 执行完整性、patch_user 热更新块、语法防泄漏与 codesign 校验
 python3 antigravity_patcher.py verify
 
-# 运行仓库内置的 JavaScriptCore 单元测试与 10,000 节点 DOM 性能压测
+# 运行仓库内置的 JavaScriptCore 单元测试与组件回归检查
 python3 test_suite.py
 
 # 一键无损还原为官方纯净英文原版（Antigravity 桌面端）
@@ -218,8 +222,8 @@ python3 restore_english.py --ide
 
 ## 🛠️ 个人定制与开发构建
 
-- **零重打包热定制**：编辑 `~/.gemini/antigravity/patch_user/` 下的 `custom.css`、`custom.js`、`i18n.override.json` 或 `config.json`（保留其中的 `__AG_PLUGIN_*__` 与 `__AG_QUOTA_BAR_GUARD_*__` 标记块即可，额外自定义内容不受升级覆盖影响）。
-- **重新构建融合资产**：`build_assets.py` 完全自包含，直接从仓库内的 `data/`、`src/`、`upstream_chuanban/` 与 `upstream_ghang/` 读取模块化源文件构建 `assets/`：
+- **零重打包热定制**：编辑 `~/.gemini/antigravity/patch_user/` 下的 `custom.css`、`custom.js`、`config.json`（或可选的 `early_custom.js`，保留其中的 `__AG_PLUGIN_*__` 与 `__AG_QUOTA_BAR_GUARD_*__` 标记块即可，额外自定义内容不受升级覆盖影响）。
+- **重新构建融合资产**：`build_assets.py` 完全自包含，直接从仓库内的 `src/`、`upstream_chuanban/` 与 `upstream_ghang/` 读取模块化源文件构建 `assets/`：
 
 ```bash
 # 重新生成 assets/* 并自动运行 JavaScriptCore 语法校验
@@ -235,15 +239,9 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.7.0）
+├── version.json                  # 版本信息文件（当前 v1.8.00）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
-├── data/                         # 仓库自包含词典、动态正则与豁免源数据
-│   ├── base_dictionary.json      # 基础混合模式词库
-│   ├── base_regex.json           # 基础动态正则模板
-│   ├── supplemental_dictionary.json # 2.38–2.41.1 增量汉化词库
-│   ├── supplemental_regex.json   # 2.38–2.41.1 增量动态正则模板
-│   └── exempt_keys.json          # 全局严格英文豁免表
 ├── src/                          # 模块化补丁源码（backend / runtime / plugins / styles）
 ├── upstream_chuanban/            # 上游主题与规则快照（MIT 协议留档）
 ├── upstream_ghang/               # 上游配额条与远程指标插件快照（MIT 协议留档）
@@ -252,16 +250,14 @@ python3 test_suite.py
 ├── upstream_file_preview/        # 上游全格式侧边栏预览插件预构建产物（MIT 协议留档）
 ├── upstream_neko/                # 上游 Gemini 猫娘五帧皮肤与离线 WAV 音效资源（MIT 协议留档）
 ├── assets/                       # 融合构建产物
-│   ├── dictionary.json           # 5,260 条最终融合静态词典
-│   ├── dynamic_regex.json        # 1,117 条首字符分桶动态正则模板
 │   ├── theme.css                 # 三段式主题与组件样式表（含常驻配额条防退化护盾）
 │   ├── patch_backend.js          # 零 CDP Electron 主进程只读 SQLite / Inline Diff / Omni 网关 / 热更新模块
 │   ├── runtime_template.js       # 渲染进程运行时引擎模板
 │   └── rehydrate_after_compact.py # 长对话压缩后防失忆 PreInvocation Hook 脚本
-├── build_assets.py               # 自包含资产构建脚本（读取 data/ + src/ + upstream_* 构建 assets/）
+├── build_assets.py               # 自包含资产构建脚本（读取 src/ + upstream_* 构建 assets/）
 ├── antigravity_patcher.py        # 零依赖 Python 3 主部署 CLI (install / verify / status / restore)
 ├── restore_english.py            # 一键还原官方纯净原版 (app.asar)
-├── test_suite.py                 # JavaScriptCore 自动化验证套件与 10,000 节点压测
+├── test_suite.py                 # JavaScriptCore 自动化验证套件与回归测试
 ├── LICENSE                       # GNU General Public License v3.0 (GPL-3.0-only)
 ├── NOTICE                        # GPL-3.0 版权与修改声明
 ├── THIRD_PARTY_NOTICES.md        # 第三方开源组件清单与署名明细

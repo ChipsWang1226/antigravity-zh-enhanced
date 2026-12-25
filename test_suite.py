@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Antigravity 深度融合引擎自动化验证套件与性能基准测试 (test_suite.py)
-使用 macOS 自带 JavaScriptCore 运行完整注入脚本，检验：
-  1. JS 语法零错误
-  2. 核心 27 项混合模式断言与动态正则
-  3. 增量词条、标点/省略号/冒号归一化、日期/相对时间、模型名保留
-  4. [ EN | 中文 ] WeakMap 无损往返切换 + localStorage / ipcRenderer 双写持久化
-  5. 默认 'native' 原版外观、5 套主题秒切、独立字体混搭与模拟跨重启恢复（含旧版 ag.v10.* 键迁移）
-  6. TanStack Router 设置弹窗死锁自愈
-  7. 10,000 节点 DOM 批处理性能压测 (< 50 ms)
+Antigravity 深度融合引擎自动化验证套件 (test_suite.py)
+使用 macOS 自带 JavaScriptCore 运行完整注入脚本与各模块单测，检验：
+  1. JS 语法零错误（含 runtime_template.js / patch_backend.js / Mascot / Effort Slider）
+  2. 默认 'native' 原版外观、6 套主题（含宇宙双境）秒切、独立字体混搭与跨端口重启持久化
+  3. 官方多语言（含繁体中文）兼容：上下文圆环、猫娘挂件、宠物/氛围排队态、推理等级滑块
+  4. 关键回归断言：early_custom 宿主守卫、IDE 代理禁用、跟随系统抽屉保活、自动更新关闭拦截、
+     下一句预测审批门控与 turnSig 哈希、remote-metrics 中文与圆环字段、enabled:false 热卸载
+  5. TanStack Router 设置弹窗死锁自愈、配额条防退化护盾与 GPL-3.0 开源署名完整性
 """
 
 import json
@@ -815,89 +814,16 @@ function assertTrue(name, cond) {
   }
 }
 
-// --- 1. V9 27 Core Assertions ---
+// --- 1. Core Boot & Zero-DOM-i18n Assertions ---
 assertEq('Patch installed marker', window.__antigravity_zh_installed, true);
 assertEq('Patch version marker', window.__antigravity_zh_patch_version, '__EXPECTED_BUILD_ID__');
-assertEq('Settings Browser -> 浏览器', settingsBrowser.childNodes[0].textContent, '浏览器');
-assertEq('Settings Keep In Menu Bar', settingsKeepInMenu.childNodes[0].textContent, '常驻顶部菜单栏');
-assertEq('Settings Screen Reader Mode', settingsScreenReader.childNodes[0].textContent, '屏幕阅读器模式');
-assertTrue('Settings Early-stage features', settingsEarlyStage.childNodes[0].textContent.startsWith('抢先体验'));
-
-assertEq('AddContext Browser translated', addCtxBrowser.childNodes[0].textContent, '浏览器');
-assertEq('AddContext Files translated', addCtxFiles.childNodes[0].textContent, '文件');
-assertEq('AddContext Actions translated', addCtxActions.childNodes[0].textContent, '快捷指令 (/)');
-
-assertEq('Quota Usage translated', quotaPopup.childNodes[0].childNodes[0].textContent, '用量');
-assertEq('Quota Weekly limit translated', quotaPopup.childNodes[2].childNodes[0].textContent, '每周限额');
-assertEq('Quota 5h limit translated', quotaPopup.childNodes[3].childNodes[0].textContent, '5 小时限额');
-assertEq('Quota Model Quota translated inside popup', quotaPopup.childNodes[5].childNodes[0].textContent, '模型基础配额');
-assertEq('Quota Resets in 2h translated inside popup', quotaPopup.childNodes[6].childNodes[0].textContent, '2 小时后重置');
-assertEq('Quota Weekly limit resets translated inside popup', quotaPopup.childNodes[7].childNodes[0].textContent, '每周限额，3 天后重置');
-assertEq('Outside Resets in 2h translated', outsideResetsIn.childNodes[0].textContent, '2 小时后重置');
-assertEq('Outside Weekly limit resets translated', outsideWeeklyReset.childNodes[0].textContent, '每周限额，3 天后重置');
-
-assertEq('Sandbox Turbo stays English', sandboxPopup.childNodes[1].childNodes[0].textContent, 'Turbo');
-assertTrue('Sandbox Turbo desc translated', sandboxPopup.childNodes[2].childNodes[0].textContent.includes('直接执行'));
-assertEq('Sandbox Auto stays English', sandboxPopup.childNodes[3].childNodes[0].textContent, 'Auto');
-assertEq('Sandbox Auto (Preview) stays English', sandboxPopup.childNodes[5].childNodes[0].textContent, 'Auto (Preview)');
-assertEq('Open IDE stays English', sidebar.childNodes[9].childNodes[0].textContent, 'Open IDE');
-assertEq('User project Demo Workspace untouched', sidebar.childNodes[3].childNodes[0].textContent, 'Demo Workspace');
-assertEq('User project Sample App v2.1 untouched', sidebar.childNodes[4].childNodes[0].textContent, 'Sample App v2.1');
-assertEq('Breadcrumb project name untouched', breadcrumbProject.childNodes[0].childNodes[0].textContent, 'Settings');
-assertEq('macOS Documents untouched', sidebar.childNodes[7].childNodes[0].textContent, 'Documents');
-assertEq('macOS Downloads untouched', sidebar.childNodes[8].childNodes[0].textContent, 'Downloads');
-
-assertEq('Show 8 breakdowns', dynamicArea.childNodes[0].childNodes[0].textContent, '展开 8 项明细');
-assertEq('Hide 1 breakdown', dynamicArea.childNodes[1].childNodes[0].textContent, '收起 1 项明细');
-assertEq('+3 attachments', dynamicArea.childNodes[2].childNodes[0].textContent, '+3 个附件');
-assertEq('(Steps 1–5)', dynamicArea.childNodes[3].childNodes[0].textContent, '（第 1–5 步）');
-assertTrue('Agent finished: build_app', dynamicArea.childNodes[4].childNodes[0].textContent.includes('build_app') && /[\u4e00-\u9fff]/.test(dynamicArea.childNodes[4].childNodes[0].textContent));
-assertTrue('Multi-line whitespace normalization', dynamicArea.childNodes[5].childNodes[0].textContent.includes('配置智能体执行'));
-
-assertEq('Code block untouched', codeBlock.childNodes[0].textContent, 'Settings');
-assertEq('Textarea value untouched', inputEl.childNodes[0].textContent, 'General');
-assertTrue('Textarea placeholder translated', inputEl.getAttribute('placeholder').includes('输入问题或任务'));
-
-// --- 2. V10 Incremental Entries, Normalization, Model Preservation ---
-assertEq('V10 Ask /btw', v10ExtraArea.childNodes[0].childNodes[0].textContent, '支线提问 (/btw)');
-assertEq('V10 Fork in Current Workspace', v10ExtraArea.childNodes[1].childNodes[0].textContent, '在当前工作区中 Fork');
-assertEq('V10 Live chat (V9 preserved)', v10ExtraArea.childNodes[2].childNodes[0].textContent, '实时对话');
-assertEq('V10 Workspace + Worktree (V9 preserved)', v10ExtraArea.childNodes[3].childNodes[0].textContent, '工作区 + 工作树');
-assertEq('V10 Swarm Worker', v10ExtraArea.childNodes[4].childNodes[0].textContent, '蜂群协作者');
-assertEq('V10 Google Drive stays brand English', v10ExtraArea.childNodes[5].childNodes[0].textContent, 'Google Drive');
-assertEq('V10 Colon normalization General:', v10ExtraArea.childNodes[6].childNodes[0].textContent, '通用：');
-assertEq('V10 Relative time 5m ago (V9 style)', v10ExtraArea.childNodes[7].childNodes[0].textContent, '5m 前');
-assertEq('V10 Updated date untouched (V9 style)', v10ExtraArea.childNodes[8].childNodes[0].textContent, 'Updated May 1, 10:30 AM');
-assertEq('V10 Thought for 12s', v10ExtraArea.childNodes[9].childNodes[0].textContent, '思考了 12 秒');
-assertEq('V10 Orchestrator (Neon) preserved', v10ExtraArea.childNodes[10].childNodes[0].textContent, 'Orchestrator (Neon)');
-assertEq('V10 Gemini 3.8 Flash (Medium) preserved', v10ExtraArea.childNodes[11].childNodes[0].textContent, 'Gemini 3.8 Flash (Medium)');
-assertEq('V10 Model aria-label preserves model name', v10ExtraArea.childNodes[12].getAttribute('aria-label'), '模型，当前：Orchestrator (Neon)');
-assertEq('V10 Loading…', v10ExtraArea.childNodes[13].childNodes[0].textContent, '正在加载…');
-assertEq('V10 Loading...', v10ExtraArea.childNodes[14].childNodes[0].textContent, '正在加载...');
-assertEq('V10 Ellipsis swap Adding… -> Adding...', v10ExtraArea.childNodes[15].childNodes[0].textContent, '正在添加...');
-assertEq('V10 Ellipsis swap Checking availability... -> …', v10ExtraArea.childNodes[16].childNodes[0].textContent, '正在检查可用性…');
-assertEq('V10 Curly apostrophe normalization', v10ExtraArea.childNodes[17].childNodes[0].textContent, '基于 Google 开发者平台构建，包括 Android、Chrome、Gemini 与 Google Cloud。');
-assertEq('V10 Fork stays English', v10ExtraArea.childNodes[19].childNodes[0].textContent, 'Fork');
-assertEq('V10 Fork in Current Folder', v10ExtraArea.childNodes[20].childNodes[0].textContent, '在当前文件夹中 Fork');
-assertEq('V10 Fork in New Git Worktree', v10ExtraArea.childNodes[21].childNodes[0].textContent, '在新的 Git 工作树中 Fork');
-
-// --- 3. [ EN | 中文 ] WeakMap Lossless Round-Trip & Dual Persistence ---
-window.__ag_set_ui_lang_fn('en', true);
-assertEq('Lang switch EN: data-ag-lang', document.documentElement.getAttribute('data-ag-lang'), 'en');
-assertEq('Lang switch EN: localStorage', localStorage.getItem('ag-patch-ui-lang'), 'en');
-assertEq('Lang switch EN: ipc disk storage', __memDiskStorage['ag.patch.uiLang'], 'en');
-assertEq('Lang switch EN: static text restored', settingsBrowser.childNodes[0].textContent, 'Browser');
-assertEq('Lang switch EN: dynamic regex restored', dynamicArea.childNodes[0].childNodes[0].textContent, 'Show 8 breakdowns');
-assertEq('Lang switch EN: +3 attachments restored', dynamicArea.childNodes[2].childNodes[0].textContent, '+3 attachments');
-assertEq('Lang switch EN: placeholder restored', inputEl.getAttribute('placeholder'), 'Ask anything, @ to mention, / for actions');
-assertEq('Lang switch EN: aria-label restored', v10ExtraArea.childNodes[12].getAttribute('aria-label'), 'Select model, current: Orchestrator (Neon)');
-
-window.__ag_set_ui_lang_fn('target', true);
-assertEq('Lang switch ZH: data-ag-lang', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
-assertEq('Lang switch ZH: localStorage', localStorage.getItem('ag-patch-ui-lang'), 'target');
-assertEq('Lang switch ZH: static text re-translated', settingsBrowser.childNodes[0].textContent, '浏览器');
-assertEq('Lang switch ZH: dynamic regex re-translated', dynamicArea.childNodes[0].childNodes[0].textContent, '展开 8 项明细');
-assertTrue('Lang switch ZH: placeholder re-translated', inputEl.getAttribute('placeholder').includes('输入问题或任务'));
+assertEq('Official DOM untouched (Settings Browser)', settingsBrowser.childNodes[0].textContent, 'Browser');
+assertEq('Official DOM untouched (AddContext Files)', addCtxFiles.childNodes[0].textContent, 'Files');
+assertEq('Official DOM untouched (Quota Usage)', quotaPopup.childNodes[0].childNodes[0].textContent, 'Usage');
+assertEq('Official DOM untouched (Sandbox Auto)', sandboxPopup.childNodes[3].childNodes[0].textContent, 'Auto');
+assertEq('No DOM i18n MutationObserver created', window.__ag_i18n_observer, undefined);
+assertEq('No UI language switch setter exposed', window.__ag_set_ui_lang_fn, undefined);
+assertEq('Patch self-UI language stays zh-CN', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
 
 // --- 4. Default 'native' Theme & Hot-Switching ---
 const customFontsStyle = document.getElementById('ag-custom-fonts');
@@ -1011,44 +937,6 @@ assertTrue('Item #8 #ag-user-plugin-widgets exists & stays enabled in native', !
 assertTrue('Item #5 #antigravity-user-custom-style exists & follows native toggle', !!userThemeCustomStyle && userThemeCustomStyle.disabled === true && userThemeCustomStyle.textContent.includes('.ag-user-extra'));
 assertTrue('Item #2 Token Analytics CSS mounted in #ag-ui-widgets', uiWidgetsStyle.textContent.includes('ag-token-analytics-panel'));
 assertTrue('Item #3 Context Menu CSS & runtime active', uiWidgetsStyle.textContent.includes('ag-ctx-card') && uiWidgetsStyle.textContent.includes('ag-custom-context-submenu') && window.__ag_core_context_menu_active === true);
-assertEq('Item #5 Custom override translated', v10ExtraArea.childNodes[18].childNodes[0].textContent, '测试覆盖词');
-assertEq('Item #5 __ag_lookup_user_override resolves override', window.__ag_lookup_user_override('Custom Test Word'), '测试覆盖词');
-const cmSample = [
-  { id: 'unpin-project', label: 'Unpin Project' },
-  { id: 'pin-project', label: 'Pin Project' },
-  { id: 'copy-project-name', label: 'Copy Project Name' },
-  { id: 'project-settings', label: 'Project Settings' },
-  { id: 'reveal-in-finder', label: 'Reveal in Finder' },
-  { id: 'delete-project', label: 'Delete Project' },
-  { id: 'override-item', label: 'Custom Test Word' },
-  {
-    id: 'move-to-project',
-    label: 'Move to Project',
-    submenu: [
-      { id: 'project-new', label: 'New Project...' },
-      { id: 'proj-alpha', label: 'Project Alpha' }
-    ]
-  }
-];
-const cmZh = window.__ag_translate_context_menu_items(cmSample, '');
-assertEq('Native CM Unpin Project', cmZh[0].label, '取消置顶项目');
-assertEq('Native CM Pin Project', cmZh[1].label, '置顶项目');
-assertEq('Native CM Copy Project Name', cmZh[2].label, '复制项目名称');
-assertEq('Native CM Project Settings', cmZh[3].label, '项目设置');
-assertEq('Native CM Reveal in Finder', cmZh[4].label, '在访达中显示');
-assertEq('Native CM Delete Project', cmZh[5].label, '删除项目');
-assertEq('Native CM User override respected', cmZh[6].label, '测试覆盖词');
-assertEq('Native CM Move to Project', cmZh[7].label, '移至项目');
-assertEq('Native CM New Project...', cmZh[7].submenu[0].label, '新建项目...');
-assertEq('Native CM user-named project preserved', cmZh[7].submenu[1].label, 'Project Alpha');
-assertEq('Native CM id preserved', cmZh[0].id, 'unpin-project');
-window.__ag_set_ui_lang_fn('en', true);
-const cmEn = window.__ag_translate_context_menu_items(cmSample, '');
-assertEq('Native CM EN mode keeps English', cmEn[0].label, 'Unpin Project');
-assertEq('Native CM EN mode keeps Copy Project Name', cmEn[2].label, 'Copy Project Name');
-window.__ag_set_ui_lang_fn('target', true);
-assertEq('Item #8 QuotaBar DOM untouched by i18n (Weekly)', quotaBarWidget.childNodes[0].childNodes[0].textContent, 'Weekly');
-assertEq('Item #8 QuotaBar DOM untouched by i18n (Custom Test Word)', quotaBarWidget.childNodes[1].childNodes[0].textContent, 'Custom Test Word');
 assertTrue('Item #5/#8 Main World custom.js executed via webFrame', __mainWorldExecCount >= 1 && window.__ag_test_main_runs >= 1);
 
 const testCid = '11111111-2222-3333-4444-555555555555';
@@ -1068,19 +956,11 @@ window.__agOpenInBrowser('file:///tmp/a.html');
 assertTrue('Item #3 __agOpenInEditor forwarded to IPC', __openEditorCalls.length === 1 && __openEditorCalls[0].includes('cursor'));
 assertTrue('Item #3 __agOpenInBrowser forwarded to IPC', __openBrowserCalls.length === 1 && __openBrowserCalls[0].includes('a.html'));
 
-let __langEvtCount = 0;
-document.addEventListener('__ag_v10_lang_changed', () => { __langEvtCount++; });
-window.__ag_set_ui_lang_fn('en', true);
-window.__ag_set_ui_lang_fn('target', true);
-assertTrue('Item #8/#1 uiLang toggle dispatches __ag_v10_lang_changed & notifies backend IPC', __langEvtCount >= 2 && __uiLangIpcCalls.includes('en') && __uiLangIpcCalls.includes('target'));
-
 __emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
   customJs: 'window.__ag_test_main_runs = (window.__ag_test_main_runs || 0) + 10;',
-  customJsHash: 'hash-v2',
-  i18nOverride: { 'Custom Test Word': '热更新覆盖词' }
+  customJsHash: 'hash-v2'
 }));
 assertEq('Item #5 Hot-reload cleaned up prior custom.js & re-executed', window.__ag_test_main_cleaned >= 1 && window.__ag_test_main_runs >= 11, true);
-assertEq('Item #5 Hot-reload updated i18nOverride live', v10ExtraArea.childNodes[18].childNodes[0].textContent, '热更新覆盖词');
 
 // --- 4.6 V10.2 Decoupled Font Studio & Native PingFang SC ---
 assertTrue('V10.2 Font picker CSS mounted in permanent #ag-ui-widgets', uiWidgetsStyle.textContent.includes('.ag-font-select') && uiWidgetsStyle.textContent.includes('.ag-font-size-btn'));
@@ -1127,90 +1007,6 @@ assertTrue(
 window.__ag_set_font_prefs_fn({ ui: 'custom:LXGW WenKai' }, false);
 assertTrue('V10.2 Valid custom font included in override CSS', document.getElementById('ag-v10-font-override').textContent.includes("'LXGW WenKai'"));
 
-const fontUiGuardEl = makeEl('div', null, {
-  attrs: { 'data-ag-font-ui': '1' },
-  children: [makeEl('span', 'Settings')]
-});
-bodyEl.appendChild(fontUiGuardEl);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [fontUiGuardEl] }]);
-flushMockRafs();
-assertEq('V10.2 [data-ag-font-ui] excluded from i18n MutationObserver', fontUiGuardEl.childNodes[0].childNodes[0].textContent, 'Settings');
-fontUiGuardEl.remove();
-
-const v239Area = makeEl('div', null, {
-  children: [
-    makeEl('span', 'Agent emotes'),
-    makeEl('span', 'Play hover and status emotes on agent avatars'),
-    makeEl('span', 'Guided model selection'),
-    makeEl('span', 'Saved Gemini API key ending in abcd'),
-    makeEl('span', 'Changes take effect after relaunching Antigravity.'),
-    makeEl('span', 'Your 5-hour usage limit has been reached. It will refresh on Dec 9, 2026.'),
-    makeEl('span', 'Your quota for Gemini 4 Hydrogen (High) has been reached. Switch to another available model to continue.'),
-    makeEl('span', 'Waking in 3 hours.'),
-    makeEl('span', 'Until Tomorrow, 9:00 AM.'),
-    makeEl('span', 'Account this MCP server uses: work@example.com'),
-    makeEl('span', 'Agent permissions preset: Request Review'),
-    makeEl('span', 'Run commands in sandbox; ask before sensitive operations.'),
-    makeEl('span', 'Bookmark thread'),
-    makeEl('span', 'Snooze conversation'),
-    makeEl('span', 'Original conversation was deleted'),
-    makeEl('span', 'Computer is working')
-  ]
-});
-bodyEl.appendChild(v239Area);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [v239Area] }]);
-flushMockRafs();
-assertEq('2.39.0 Agent emotes', v239Area.childNodes[0].childNodes[0].textContent, '智能体表情动作');
-assertEq('2.39.0 Play hover and status emotes', v239Area.childNodes[1].childNodes[0].textContent, '在智能体头像上播放悬停与状态表情动作');
-assertEq('2.39.0 Guided model selection', v239Area.childNodes[2].childNodes[0].textContent, '引导式模型选择');
-assertEq('2.39.0 Saved Gemini API key', v239Area.childNodes[3].childNodes[0].textContent, '已保存尾号为 abcd 的 Gemini API 密钥');
-assertEq('2.39.0 Changes take effect after relaunching', v239Area.childNodes[4].childNodes[0].textContent, '更改将在重启 Antigravity 后生效。');
-assertEq('2.39.0 5-hour usage limit refresh', v239Area.childNodes[5].childNodes[0].textContent, '已达到您的 5 小时用量上限，将于 Dec 9, 2026 刷新。');
-assertEq('2.39.0 Model quota reached preserves model name', v239Area.childNodes[6].childNodes[0].textContent, '您使用 Gemini 4 Hydrogen (High) 的配额已用尽，请切换至其他可用模型以继续。');
-assertEq('2.39.0 Waking in 3 hours', v239Area.childNodes[7].childNodes[0].textContent, '将在 3 小时后唤醒。');
-assertEq('2.39.0 Until Tomorrow', v239Area.childNodes[8].childNodes[0].textContent, '直到明天 9:00 AM。');
-assertEq('2.39.0 Account MCP server uses', v239Area.childNodes[9].childNodes[0].textContent, '此 MCP 服务器使用的账号：work@example.com');
-assertEq('2.39.0 Agent permissions preset', v239Area.childNodes[10].childNodes[0].textContent, '智能体权限预设：Request Review');
-assertEq('2.39.0 Sandbox Request Review desc', v239Area.childNodes[11].childNodes[0].textContent, '在沙盒中运行命令；敏感操作前会先询问。');
-assertEq('2.39.0 Bookmark thread', v239Area.childNodes[12].childNodes[0].textContent, '收藏话题');
-assertEq('2.39.0 Snooze conversation', v239Area.childNodes[13].childNodes[0].textContent, '暂缓提醒此对话');
-assertEq('2.39.0 Original conversation was deleted', v239Area.childNodes[14].childNodes[0].textContent, '原始对话已被删除');
-assertEq('2.39.0 Computer is working', v239Area.childNodes[15].childNodes[0].textContent, '电脑操控运行中');
-v239Area.remove();
-
-const v241Area = makeEl('div', null, {
-  children: [
-    makeEl('span', 'A password or secure field is on screen'),
-    makeEl('span', 'Executed notebook cells'),
-    makeEl('span', 'Message queued. Sends after agent finishes working. Actions available: Send Now, Edit, Delete.'),
-    makeEl('span', 'Workspace Trust is not available'),
-    makeEl('span', 'Waiting to confirm a sensitive action'),
-    makeEl('span', 'Antigravity needs Accessibility to use your computer.'),
-    makeEl('span', 'example.com\u2019s server IP address could not be found.'),
-    makeEl('span', 'Couldn\u2019t verify this app with Antigravity. Allow stays disabled \u2014 retry or deny.'),
-    makeEl('span', 'Always isn\u2019t offered for Mail: it can reach your messages, files, or the web.'),
-    makeEl('span', 'Message pending. 3 messages pending. Sends after the current step.'),
-    makeEl('span', 'Agent permissions preset selector, current: Auto'),
-    makeEl('span', 'Added MCP server "figma", but it failed to start: timeout')
-  ]
-});
-bodyEl.appendChild(v241Area);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [v241Area] }]);
-flushMockRafs();
-assertEq('2.41.1 Secure field on screen', v241Area.childNodes[0].childNodes[0].textContent, '屏幕上包含密码或安全字段');
-assertEq('2.41.1 Executed notebook cells', v241Area.childNodes[1].childNodes[0].textContent, '已执行 Notebook 单元格');
-assertEq('2.41.1 Queued message redesign', v241Area.childNodes[2].childNodes[0].textContent, '消息已排队。将在智能体完成工作后发送。可用操作：立即发送、编辑、删除。');
-assertEq('2.41.1 Workspace Trust unavailable', v241Area.childNodes[3].childNodes[0].textContent, '工作区信任不可用');
-assertEq('2.41.1 Waiting sensitive action', v241Area.childNodes[4].childNodes[0].textContent, '等待确认敏感操作');
-assertEq('2.41.1 Computer Use permission dynamic', v241Area.childNodes[5].childNodes[0].textContent, 'Antigravity 需要“Accessibility”权限才能使用您的电脑。');
-assertEq('2.41.1 Curly apostrophe dynamic regex (IP)', v241Area.childNodes[6].childNodes[0].textContent, '找不到 example.com 的服务器 IP 地址。');
-assertEq('2.41.1 Curly apostrophe dynamic regex (Couldn’t)', v241Area.childNodes[7].childNodes[0].textContent, '无法通过 Antigravity 验证此应用。“允许”选项将保持停用状态，请重试或拒绝。');
-assertEq('2.41.1 Curly apostrophe dynamic regex (isn’t)', v241Area.childNodes[8].childNodes[0].textContent, '未针对 Mail 提供“始终允许”选项：该应用可访问您的消息、文件或网页。');
-assertEq('2.41.1 Queued pending count dynamic', v241Area.childNodes[9].childNodes[0].textContent, '消息待发送。共有 3 条待发送消息。将在当前步骤完成后发送。');
-assertEq('2.41.1 Permissions preset selector dynamic', v241Area.childNodes[10].childNodes[0].textContent, '智能体权限预设选择器，当前：Auto');
-assertEq('2.41.1 MCP server failed to start dynamic', v241Area.childNodes[11].childNodes[0].textContent, '已添加 MCP 服务器“figma”，但未能启动：timeout');
-v241Area.remove();
-
 const resetFontRes = window.__ag_reset_font_prefs_fn(true);
 assertTrue(
   'V10.2 Reset removes #ag-v10-font-override & restores defaults',
@@ -1222,41 +1018,13 @@ assertTrue(
   resetFontRes.chatSize === 'default'
 );
 
-// --- 4.7 v1.3 Quota Pill Guard CSS & 2.33.0 Slash Command Localization ---
+// --- 4.7 v1.3 Quota Pill Guard CSS & Early-head DCL Recovery ---
 assertTrue(
   'v1.3 #ag-ui-widgets bundles #ag-titlebar-quota-pill guard & fill: none !important',
   uiWidgetsStyle.textContent.includes('#ag-titlebar-quota-pill') &&
   uiWidgetsStyle.textContent.includes('__AG_QUOTA_BAR_GUARD_START__') &&
   uiWidgetsStyle.textContent.includes('fill: none !important')
 );
-const slashCmdExpect = [
-  ['goal', '持续运行任务，直至指定目标完全达成。'],
-  ['deep', '规划、构建与验证'],
-  ['review', '代码审查智能体'],
-  ['teamwork', '团队协作工作流'],
-  ['compact', '立即压缩当前对话'],
-  ['automation', '交互式向导']
-];
-for (let i = 0; i < slashCmdExpect.length; i++) {
-  const row = slashCmdPopup.childNodes[i];
-  const cmdName = row.childNodes[0].childNodes[0].textContent;
-  const cmdDesc = row.childNodes[1].childNodes[0].textContent;
-  assertEq('v1.3 Slash cmd name preserved: ' + slashCmdExpect[i][0], cmdName, slashCmdExpect[i][0]);
-  assertTrue('v1.3 Slash cmd desc translated: ' + slashCmdExpect[i][0], cmdDesc.includes(slashCmdExpect[i][1]));
-}
-window.__ag_set_ui_lang_fn('en', true);
-assertEq(
-  'v1.3 Slash /goal desc restored to EN on toggle',
-  slashCmdPopup.childNodes[0].childNodes[1].childNodes[0].textContent,
-  'Run until the specified goal is completely finished.'
-);
-window.__ag_set_ui_lang_fn('target', true);
-assertEq(
-  'v1.3 Slash /goal desc re-translated to ZH on toggle',
-  slashCmdPopup.childNodes[0].childNodes[1].childNodes[0].textContent,
-  '持续运行任务，直至指定目标完全达成。'
-);
-assertEq('v1.3 Add Context Browser translated', addCtxBrowser.childNodes[0].textContent, '浏览器');
 
 // Early-head DCL recovery test for detached ag-user-plugin-widgets
 document.body = null;
@@ -1273,7 +1041,6 @@ assertTrue(
   'v1.3 DCL handler recovers detached #ag-user-plugin-widgets & keeps enabled',
   !!recoveredPluginStyle && recoveredPluginStyle.parentElement === headEl && recoveredPluginStyle.disabled === false
 );
-window.__ag_set_ui_lang_fn('target', true);
 
 // --- 4.8 v1.5 Feature #6 (Token Analytics API Cost Estimation) ---
 assertTrue(
@@ -1476,11 +1243,6 @@ bodyEl.appendChild(rehRowMock);
 bodyEl.appendChild(npRowMock);
 window.__ag_sync_font_rows_fn();
 assertEq('v1.5 Smart Enhancements header translated in ZH', enhSectionMock.querySelector('[data-ag-enhance-section-title="1"]').textContent, '智能增强工具');
-window.__ag_set_ui_lang_fn('en', false);
-window.__ag_sync_font_rows_fn();
-assertEq('v1.5 Smart Enhancements header switches to EN', enhSectionMock.querySelector('[data-ag-enhance-section-title="1"]').textContent, 'Smart Enhancements');
-window.__ag_set_ui_lang_fn('target', false);
-window.__ag_sync_font_rows_fn();
 
 window.__ag_set_next_prompt_enabled(false, true);
 assertEq('v1.5 Next-prompt toggle Off saved to localStorage', localStorage.getItem('ag-patch-next-prompt'), 'off');
@@ -1509,57 +1271,23 @@ settingsTriggerBtn.click();
 assertTrue('Deadlock healer cleared settingsOpen from URL', __replacedUrl && !__replacedUrl.includes('settingsOpen') && !__replacedUrl.includes('settingsScreen'));
 bodyEl.childNodes = savedBodyChildren;
 
-// --- 6. Performance Benchmark (10,000 DOM text nodes via MutationObserver + rAF flush) ---
-const benchContainer = makeEl('div');
-bodyEl.appendChild(benchContainer);
-const sampleTexts = [
-  'Hello world this is a regular English sentence in a chat message',
-  'const foo = bar(123);',
-  'Demo Workspace',
-  'Sample App v2.1',
-  'Settings',
-  'Show 42 breakdowns',
-  'Random project readme file name.md',
-  'Weekly limit',
-  'Agent finished: deploy',
-  'https://example.com/foo/bar'
-];
-const benchNodes = [];
-for (let i = 0; i < 1000; i++) {
-  for (let j = 0; j < 10; j++) {
-    const sp = makeEl('span', sampleTexts[j]);
-    benchContainer.appendChild(sp);
-    benchNodes.push(sp.childNodes[0]);
-  }
-}
-const t0 = Date.now();
-__lastI18nObserverCb([{ type: 'childList', target: benchContainer, addedNodes: benchContainer.childNodes }]);
-flushMockRafs();
-const dt = Date.now() - t0;
-console.log('BENCHMARK: 10,000 text nodes processed in ' + dt + ' ms');
-assertTrue('10,000 nodes benchmark < 50 ms (got ' + dt + ' ms)', dt < 50);
-
 // --- 7. Simulated Restart Persistence Check (New Ephemeral Port & Fresh Window State) ---
 for (const k of Object.keys(localStorage)) delete localStorage[k];
 window.__ag_persist_preset_timer = null;
 window.__ag_pending_persist_map = null;
-window.__ag_host_ui_lang = null;
-window.__ag_runtime_ui_lang = null;
 window.__ag_runtime_light_preset = null;
 window.__ag_runtime_dark_preset = null;
 window.__ag_v10_font_prefs = null;
 __memDiskStorage['ag.patch.lightPreset'] = 'morandi';
 __memDiskStorage['ag.patch.darkPreset'] = 'claude-warm';
-__memDiskStorage['ag.patch.uiLang'] = 'en';
 __memDiskStorage['ag.patch.fontPrefs'] = JSON.stringify({ ui: 'pingfang', chat: 'songti', input: 'default', code: 'menlo-pingfang', chatSize: '16px' });
 __memDiskStorage['ag.patch.nextPromptEnabled'] = 'off';
 __runV10BootAgain();
 assertEq('Simulated restart restored light preset from IPC', document.documentElement.getAttribute('data-ag-preset'), 'morandi');
 assertEq('Simulated restart restored dark preset from IPC', document.documentElement.getAttribute('data-ag-dark-preset'), 'claude-warm');
-assertEq('Simulated restart restored uiLang=en from IPC', document.documentElement.getAttribute('data-ag-lang'), 'en');
+assertEq('Simulated restart keeps self-UI Chinese', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
 assertEq('Simulated restart restored nextPromptEnabled=off from IPC', localStorage.getItem('ag-patch-next-prompt'), 'off');
 assertEq('Simulated restart disabled nextPrompt predictor', window.__ag_next_prompt_test.readNextPromptEnabled(), false);
-assertEq('Simulated restart kept text in EN', settingsBrowser.childNodes[0].textContent, 'Browser');
 const restoredFontStyle = document.getElementById('ag-v10-font-override');
 assertTrue(
   'Simulated restart restored font prefs from IPC into #ag-v10-font-override',
@@ -1576,342 +1304,17 @@ for (const k of Object.keys(localStorage)) delete localStorage[k];
 for (const k of Object.keys(__memDiskStorage)) delete __memDiskStorage[k];
 window.__ag_persist_preset_timer = null;
 window.__ag_pending_persist_map = null;
-window.__ag_host_ui_lang = null;
-window.__ag_runtime_ui_lang = null;
 window.__ag_runtime_light_preset = null;
 window.__ag_runtime_dark_preset = null;
 window.__ag_v10_font_prefs = null;
 __memDiskStorage['ag.v10.lightPreset'] = 'absolutely';
 __memDiskStorage['ag.v10.darkPreset'] = 'onyx';
-__memDiskStorage['ag.v10.uiLang'] = 'target';
 __memDiskStorage['ag.v10.fontPrefs'] = JSON.stringify({ ui: 'pingfang', chat: 'anthropic-pingfang', input: 'default', code: 'default', chatSize: '15px' });
 __runV10BootAgain();
 assertEq('Legacy migration restored light preset', document.documentElement.getAttribute('data-ag-preset'), 'absolutely');
 assertEq('Legacy migration restored dark preset', document.documentElement.getAttribute('data-ag-dark-preset'), 'onyx');
-assertEq('Legacy migration restored uiLang=target', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
 assertEq('Legacy migration restored font prefs into ag-patch-font-prefs', JSON.parse(localStorage.getItem('ag-patch-font-prefs')).chatSize, '15px');
 assertTrue('Legacy migration applied PingFang SC + Anthropic Serif + 15px', (document.getElementById('ag-v10-font-override')?.textContent || '').includes('15px'));
-
-// --- 4.9b v1.5.3 Public Default Localization for 2.36/2.37 Upgrade & Status Strings ---
-const pubUpgradeBtn = makeEl('button', 'Upgrade');
-const pubUpgradePro = makeEl('button', 'Upgrade to AI Pro');
-const pubUpgradeUltra = makeEl('button', 'Upgrade to AI Ultra');
-const pubUpgradePlus = makeEl('button', 'Upgrade to AI Plus');
-const pubProPlan = makeEl('span', 'Pro plan');
-const pubNotAvail = makeEl('span', 'Not available on your plan');
-const pubSubagentAppr = makeEl('span', 'Subagent needs approval');
-const pubYourPlan = makeEl('span', 'Your plan: Google AI Ultra');
-const pubContainer = makeEl('div', null, {
-  children: [
-    pubUpgradeBtn,
-    pubUpgradePro,
-    pubUpgradeUltra,
-    pubUpgradePlus,
-    pubProPlan,
-    pubNotAvail,
-    pubSubagentAppr,
-    pubYourPlan
-  ]
-});
-bodyEl.appendChild(pubContainer);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [pubContainer] }]);
-flushMockRafs();
-assertEq('v1.5.3 Public default: Upgrade translated', pubUpgradeBtn.textContent, '升级方案');
-assertEq('v1.5.3 Public default: Upgrade to AI Pro translated', pubUpgradePro.textContent, '升级至 AI Pro');
-assertEq('v1.5.3 Public default: Upgrade to AI Ultra translated', pubUpgradeUltra.textContent, '升级至 AI Ultra');
-assertEq('v1.5.3 Public default: Upgrade to AI Plus translated', pubUpgradePlus.textContent, '升级至 AI Plus');
-assertEq('v1.5.3 Public default: Pro plan translated', pubProPlan.textContent, 'Pro 套餐');
-assertEq('v1.5.3 Public default: Not available on your plan translated', pubNotAvail.textContent, '当前订阅方案未包含');
-assertEq('v1.5.3 Public default: Subagent needs approval translated', pubSubagentAppr.textContent, '子智能体需要审批');
-assertEq('v1.5.3 Public default: Your plan regex translated', pubYourPlan.textContent, '当前套餐：Google AI Ultra');
-
-// --- 4.10 v1.5.3 Usage Panel Exempt + Async model-quota-plan-footer E2E Simulation ---
-const mkTextNode = (txt) => ({
-  nodeType: 3,
-  _val: String(txt),
-  get nodeValue() { return this._val; },
-  set nodeValue(v) { this._val = String(v); },
-  get textContent() { return this._val; },
-  set textContent(v) { this._val = String(v); },
-  get parentNode() { return this.parentElement; }
-});
-
-__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
-  i18nOverride: {
-    'Usage': 'Usage',
-    'Gemini Models': 'Gemini Models',
-    'Weekly limit': 'Weekly limit',
-    '5h limit': '5h limit',
-    'Claude and GPT models': 'Claude and GPT models',
-    '% left': '% left',
-    'Upgrade': 'Upgrade',
-    'Upgrade to AI Ultra': 'Upgrade to AI Ultra',
-    'Upgrade to AI Pro': 'Upgrade to AI Pro',
-    _exemptPopups: ['addContext', 'quota'],
-    _exemptRegexes: [
-      '^Resets\\s+in\\b',
-      '^Weekly\\s+limit,\\s*resets\\s+in\\b',
-      '^5h\\s+limit,\\s*resets\\s+in\\b',
-      '^(?:<?\\d+(?:\\.\\d+)?)?%\\s*left$'
-    ]
-  }
-}));
-
-// Scenario A: Async loading -> append buckets + model-quota-plan-footer into model-quota-panel
-const usageHdrA = makeEl('span', 'Usage');
-const refreshingA = makeEl('span', 'Refreshing...');
-const quotaPanelA = makeEl('div', null, {
-  attrs: { 'data-testid': 'model-quota-panel' },
-  children: [
-    makeEl('div', null, { children: [usageHdrA] }),
-    makeEl('div', null, { attrs: { 'data-testid': 'model-quota-refreshing' }, children: [refreshingA] })
-  ]
-});
-const portalA = makeEl('div', null, {
-  attrs: { 'data-base-ui-portal': '' },
-  children: [
-    makeEl('div', null, {
-      attrs: { 'data-slot': 'menu-content', role: 'menu' },
-      children: [quotaPanelA]
-    })
-  ]
-});
-bodyEl.appendChild(portalA);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [portalA] }]);
-flushMockRafs();
-assertEq('v1.5.3 Usage loading header stays EN', usageHdrA.textContent, 'Usage');
-assertEq('v1.5.3 Usage loading text stays EN', refreshingA.textContent, 'Refreshing...');
-
-const gemGrpA = makeEl('span', 'Gemini Models');
-const weeklyLblA = makeEl('span', 'Weekly limit');
-const weeklyResetA = makeEl('span', 'Resets in 6d 6h');
-const pctLeftTextA = mkTextNode('% left');
-const pctSpanA = makeEl('span', null, { children: [mkTextNode('62'), pctLeftTextA] });
-const h5LblA = makeEl('span', '5h limit');
-const h5ResetA = makeEl('span', 'Resets in 2h 55m');
-const cgGrpA = makeEl('span', 'Claude and GPT models');
-const cgResetA = makeEl('span', 'Resets in 21h 27m');
-const bucketsDivA = makeEl('div', null, {
-  children: [gemGrpA, weeklyLblA, weeklyResetA, pctSpanA, h5LblA, h5ResetA, cgGrpA, cgResetA]
-});
-const planNameSpanA = makeEl('span', 'Google AI Pro', { attrs: { 'data-testid': 'model-selector-plan-name' } });
-const planSubSpanA = makeEl('span', 'Higher limits on AI Ultra', { attrs: { 'data-testid': 'model-selector-plan-subtitle' } });
-const upgradeBtnSpanA = makeEl('span', 'Upgrade to AI Ultra');
-const footerElA = makeEl('div', null, {
-  attrs: { role: 'menuitem', 'data-testid': 'model-quota-plan-footer' },
-  children: [planNameSpanA, planSubSpanA, upgradeBtnSpanA]
-});
-quotaPanelA.appendChild(bucketsDivA);
-quotaPanelA.appendChild(footerElA);
-__lastI18nObserverCb([{ type: 'childList', target: quotaPanelA, addedNodes: [bucketsDivA, footerElA] }]);
-flushMockRafs();
-
-assertEq('v1.5.3 Scenario A: Usage stays EN', usageHdrA.textContent, 'Usage');
-assertEq('v1.5.3 Scenario A: Weekly limit stays EN', weeklyLblA.textContent, 'Weekly limit');
-assertEq('v1.5.3 Scenario A: Resets in 6d 6h stays EN', weeklyResetA.textContent, 'Resets in 6d 6h');
-assertEq('v1.5.3 Scenario A: % left stays EN', pctLeftTextA.nodeValue, '% left');
-assertEq('v1.5.3 Scenario A: Resets in 21h 27m stays EN', cgResetA.textContent, 'Resets in 21h 27m');
-assertEq('v1.5.3 Scenario A: Google AI Pro stays EN', planNameSpanA.textContent, 'Google AI Pro');
-assertEq('v1.5.3 Scenario A: Higher limits on AI Ultra translated', planSubSpanA.textContent, '升级 AI Ultra 获取更高额度');
-assertEq('v1.5.3 Scenario A: Upgrade to AI Ultra button stays EN', upgradeBtnSpanA.textContent, 'Upgrade to AI Ultra');
-
-// Scenario B: Cached one-shot mount with footer already inside model-quota-panel
-const resetB = makeEl('span', 'Resets in 6d 6h');
-const subB = makeEl('span', 'Higher limits on AI Pro');
-const btnB = makeEl('span', 'Upgrade');
-const portalB = makeEl('div', null, {
-  attrs: { 'data-base-ui-portal': '' },
-  children: [
-    makeEl('div', null, {
-      attrs: { 'data-slot': 'menu-content', role: 'menu' },
-      children: [
-        makeEl('div', null, {
-          attrs: { 'data-testid': 'model-quota-panel' },
-          children: [
-            makeEl('span', 'Usage'),
-            makeEl('span', 'Weekly limit'),
-            resetB,
-            makeEl('div', null, {
-              attrs: { role: 'menuitem', 'data-testid': 'model-quota-plan-footer' },
-              children: [makeEl('span', 'Google AI Plus'), subB, btnB]
-            })
-          ]
-        })
-      ]
-    })
-  ]
-});
-bodyEl.appendChild(portalB);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [portalB] }]);
-flushMockRafs();
-assertEq('v1.5.3 Scenario B: Resets in 6d 6h stays EN', resetB.textContent, 'Resets in 6d 6h');
-assertEq('v1.5.3 Scenario B: Higher limits on AI Pro translated', subB.textContent, '升级 AI Pro 获取更高额度');
-assertEq('v1.5.3 Scenario B: Upgrade button stays EN', btnB.textContent, 'Upgrade');
-
-// Scenario C: EN/ZH full-body TreeWalker toggle
-window.__ag_set_ui_lang_fn('en', true);
-assertEq('v1.5.3 Scenario C: EN toggle restores Higher limits on AI Ultra', planSubSpanA.textContent, 'Higher limits on AI Ultra');
-window.__ag_set_ui_lang_fn('target', true);
-assertEq('v1.5.3 Scenario C: ZH toggle keeps Usage EN', usageHdrA.textContent, 'Usage');
-assertEq('v1.5.3 Scenario C: ZH toggle keeps Weekly limit EN', weeklyLblA.textContent, 'Weekly limit');
-assertEq('v1.5.3 Scenario C: ZH toggle keeps Resets in 6d 6h EN', weeklyResetA.textContent, 'Resets in 6d 6h');
-assertEq('v1.5.3 Scenario C: ZH toggle keeps % left EN', pctLeftTextA.nodeValue, '% left');
-assertEq('v1.5.3 Scenario C: ZH toggle keeps Upgrade to AI Ultra EN', upgradeBtnSpanA.textContent, 'Upgrade to AI Ultra');
-assertEq('v1.5.3 Scenario C: ZH toggle keeps Google AI Pro EN', planNameSpanA.textContent, 'Google AI Pro');
-assertEq('v1.5.3 Scenario C: ZH toggle translates Higher limits on AI Ultra', planSubSpanA.textContent, '升级 AI Ultra 获取更高额度');
-
-// --- 4.10b Antigravity 2.38.0 UI Strings + Combined Context Window & Quota Popover ---
-const ctxTitleEl = makeEl('div', 'Context Window');
-const ctxPctNumNode = mkTextNode('42');
-const ctxPctUnitNode = mkTextNode('% used');
-const ctxPctSpan = makeEl('span', null, { children: [ctxPctNumNode, ctxPctUnitNode] });
-const ctxTokUsedNode = mkTextNode('42K');
-const ctxTokOfNode = mkTextNode(' of');
-const ctxTokSpNode = mkTextNode(' ');
-const ctxTokMaxNode = mkTextNode('100K');
-const ctxTokUnitNode = mkTextNode(' tokens');
-const ctxTokSpan = makeEl('span', null, {
-  children: [ctxTokUsedNode, ctxTokOfNode, ctxTokSpNode, ctxTokMaxNode, ctxTokUnitNode]
-});
-const ctxInstrEl = makeEl('span', 'Instructions and tools');
-const ctxConvEl = makeEl('span', 'Conversation');
-const ctxFreeEl = makeEl('span', 'Free');
-const ctxQuotaHdrEl = makeEl('span', 'Usage');
-const ctxQuotaWeeklyEl = makeEl('span', 'Weekly limit');
-const ctxQuotaResetEl = makeEl('span', 'Resets in 6d 6h');
-const ctxBtnInd = makeEl('button', null, { attrs: { 'data-testid': 'context-usage-indicator', 'aria-label': 'Context window 42% full' } });
-const ctxComboDialog = makeEl('div', null, {
-  attrs: { role: 'dialog' },
-  children: [
-    makeEl('div', null, {
-      attrs: { 'data-testid': 'context-usage-panel' },
-      children: [ctxTitleEl, ctxPctSpan, ctxTokSpan, ctxInstrEl, ctxConvEl, ctxFreeEl]
-    }),
-    makeEl('div', null, {
-      attrs: { 'data-testid': 'model-quota-panel' },
-      children: [ctxQuotaHdrEl, ctxQuotaWeeklyEl, ctxQuotaResetEl]
-    })
-  ]
-});
-const v238RunsIn = makeEl('span', 'Runs in');
-const v238SameConv = makeEl('span', 'Same conversation each run');
-const v238NewConv = makeEl('span', 'New conversation each run');
-const v238InSameConv = makeEl('span', 'in the same conversation');
-const v238HideName = makeEl('span', 'Hide name and email');
-const v238Hidden = makeEl('span', 'Hidden');
-const v238HideSnow = makeEl('span', 'Hide snow');
-const v238SendImmDesc = makeEl('span', 'Send after the current tool call.');
-const v238RateCall = makeEl('span', 'Rate call');
-const v238GoodVoice = makeEl('button', null, { attrs: { 'aria-label': 'Good voice call' } });
-const v238ShowMore = makeEl('button', 'Show 200 more (350 remaining)');
-const v238Cookies = makeEl('span', '5 cookies');
-const v238UseReset = makeEl('button', 'Use reset');
-const v238PermPreset = makeEl('span', 'Permission preset');
-const v238MktDisabled = makeEl('span', 'The plugin marketplace is disabled by your organization.');
-const v238EnvSubtitle = makeEl('div', 'Configure global network secrets and environment variables for your cloud environments.');
-const v238EnvNetSec = makeEl('h3', 'Network secrets');
-const v238EnvAddSec = makeEl('button', '+ Add secret');
-const v238EnvSecDesc = makeEl('div', 'Never exposed inside your environment. Injected by the proxy only on requests to allowed hosts.');
-const v238EnvSecEmpty = makeEl('div', 'No global network secrets saved yet.');
-const v238EnvVars = makeEl('h3', 'Environment variables');
-const v238EnvAddVar = makeEl('button', '+ Add variable');
-const v238EnvVarDesc = makeEl('div', 'Available directly inside your environment. Code running in your environment can read these values.');
-const v238EnvVarEmpty = makeEl('div', 'No global environment variables saved yet.');
-const v238EnvKeyLabel = makeEl('label', 'Key');
-const v238EnvModal = makeEl('div', null, { attrs: { 'data-testid': 'credential-modal' }, children: [v238EnvKeyLabel] });
-const v238ApiKeys = makeEl('h3', 'API Keys');
-const v238BankedResets = makeEl('h3', 'Banked Resets');
-const v238Container = makeEl('div', null, {
-  children: [
-    ctxBtnInd, ctxComboDialog, v238RunsIn, v238SameConv, v238NewConv, v238InSameConv,
-    v238HideName, v238Hidden, v238HideSnow, v238SendImmDesc, v238RateCall,
-    v238GoodVoice, v238ShowMore, v238Cookies, v238UseReset, v238PermPreset, v238MktDisabled,
-    v238EnvSubtitle, v238EnvNetSec, v238EnvAddSec, v238EnvSecDesc, v238EnvSecEmpty,
-    v238EnvVars, v238EnvAddVar, v238EnvVarDesc, v238EnvVarEmpty, v238EnvModal,
-    v238ApiKeys, v238BankedResets
-  ]
-});
-bodyEl.appendChild(v238Container);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [v238Container] }]);
-flushMockRafs();
-assertEq('2.38.0 Context indicator aria-label', ctxBtnInd.getAttribute('aria-label'), '上下文窗口已使用 42%');
-assertEq('2.38.0 Context Window title inside shared popover', ctxTitleEl.textContent, '上下文窗口');
-assertEq('2.38.0 Context % used split node', ctxPctSpan.childNodes.map(n => n.nodeValue).join(''), '42% 已用');
-assertEq('2.38.0 Context tokens split nodes', ctxTokSpan.childNodes.map(n => n.nodeValue).join(''), '42K / 100K Token');
-assertEq('2.38.0 Context Instructions and tools', ctxInstrEl.textContent, '指令与工具');
-assertEq('2.38.0 Context Conversation (not 会话与输入快捷键)', ctxConvEl.textContent, '对话内容');
-assertEq('2.38.0 Context Free (context-only)', ctxFreeEl.textContent, '剩余可用');
-assertEq('2.38.0 Shared popover Quota Usage stays EN', ctxQuotaHdrEl.textContent, 'Usage');
-assertEq('2.38.0 Shared popover Quota Weekly limit stays EN', ctxQuotaWeeklyEl.textContent, 'Weekly limit');
-assertEq('2.38.0 Shared popover Quota Resets stays EN', ctxQuotaResetEl.textContent, 'Resets in 6d 6h');
-assertEq('2.38.0 Automations Runs in', v238RunsIn.textContent, '运行于');
-assertEq('2.38.0 Automations Same conversation each run', v238SameConv.textContent, '每次在同一对话中运行');
-assertEq('2.38.0 Automations New conversation each run', v238NewConv.textContent, '每次新建对话运行');
-assertEq('2.38.0 Automations in the same conversation', v238InSameConv.textContent, '在同一对话中');
-assertEq('2.38.0 Settings Hide name and email', v238HideName.textContent, '隐藏姓名和邮箱');
-assertEq('2.38.0 Settings Hidden', v238Hidden.textContent, '已隐藏');
-assertEq('2.38.0 Snow Hide snow', v238HideSnow.textContent, '隐藏雪花');
-assertEq('2.38.0 Queued Send after current tool call', v238SendImmDesc.textContent, '在当前工具调用结束后发送。');
-assertEq('2.38.0 Live Voice Rate call', v238RateCall.textContent, '通话评分');
-assertEq('2.38.0 Live Voice Good voice call aria-label', v238GoodVoice.getAttribute('aria-label'), '通话体验良好');
-assertEq('2.38.0 Review Show 200 more (350 remaining)', v238ShowMore.textContent, '再显示 200 项（剩余 350 项）');
-assertEq('2.38.0 Browser 5 cookies', v238Cookies.textContent, '5 个 Cookie');
-assertEq('2.38.0 Quota Use reset', v238UseReset.textContent, '使用重置额度');
-assertEq('2.38.0 Permissions Permission preset', v238PermPreset.textContent, '权限预设');
-assertEq('2.38.0 Marketplace disabled by org', v238MktDisabled.textContent, '插件市场已被您的组织禁用。');
-assertEq('2.38.0 Environments subtitle', v238EnvSubtitle.textContent, '为您的云端环境配置全局网络密钥和环境变量。');
-assertEq('2.38.0 Environments Network secrets', v238EnvNetSec.textContent, '网络密钥');
-assertEq('2.38.0 Environments + Add secret', v238EnvAddSec.textContent, '+ 添加密钥');
-assertEq('2.38.0 Environments secret desc', v238EnvSecDesc.textContent, '绝不会暴露在您的环境中，仅在向允许的主机发起请求时由代理注入。');
-assertEq('2.38.0 Environments secret empty', v238EnvSecEmpty.textContent, '尚未保存任何全局网络密钥。');
-assertEq('2.38.0 Environments Environment variables', v238EnvVars.textContent, '环境变量');
-assertEq('2.38.0 Environments + Add variable', v238EnvAddVar.textContent, '+ 添加变量');
-assertEq('2.38.0 Environments var desc', v238EnvVarDesc.textContent, '在您的环境中直接可用，环境中运行的代码可以读取这些值。');
-assertEq('2.38.0 Environments var empty', v238EnvVarEmpty.textContent, '尚未保存任何全局环境变量。');
-assertEq('2.38.0 Environments modal Key', v238EnvKeyLabel.textContent, '变量名');
-assertEq('2.38.0 Models API Keys', v238ApiKeys.textContent, 'API 密钥');
-assertEq('2.38.0 Models Banked Resets', v238BankedResets.textContent, '备用重置次数');
-
-// Toast Notification (isMarkdown: true) with [data-markdown-root] + split icon text nodes
-const toastStyleEl = makeEl('style', '.markdown-alert { color: red; }');
-const toastTitleP = makeEl('p', 'Conversation Archived');
-const toastTitleMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastStyleEl, toastTitleP] });
-const toastTuneIcon = makeEl('svg', null, { attrs: { 'aria-label': 'tune' } });
-const toastBodyP = makeEl('p', null, {
-  children: [mkTextNode('View archived in the sidebar ('), toastTuneIcon, mkTextNode(' Customize Sidebar).')]
-});
-const toastBodyMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastBodyP] });
-const toastFilterIcon = makeEl('svg', null, { attrs: { 'aria-label': 'filter_list' } });
-const toastBodyFilterP = makeEl('p', null, {
-  children: [mkTextNode('View archived in the sidebar ('), toastFilterIcon, mkTextNode(' menu).')]
-});
-const toastBodyFilterMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastBodyFilterP] });
-const toastInnerCode = makeEl('code', 'Conversation Archived');
-const toastPushP = makeEl('p', null, {
-  children: [mkTextNode('The branch was pushed. '), makeEl('a', 'Open a pull request', { attrs: { href: 'https://github.com/org/repo/pull/1' } })]
-});
-const toastPushMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [toastPushP, toastInnerCode] });
-const toastUndoBtn = makeEl('button', 'Undo', { attrs: { 'data-testid': 'toast-notification-action' } });
-const toastBox = makeEl('div', null, {
-  attrs: { 'data-testid': 'toast-notification' },
-  children: [toastTitleMd, toastBodyMd, toastBodyFilterMd, toastPushMd, toastUndoBtn]
-});
-const chatMarkdownP = makeEl('p', 'Conversation Archived');
-const chatMarkdownMd = makeEl('div', null, { attrs: { 'data-markdown-root': '' }, children: [chatMarkdownP] });
-const outsideMenuTail = makeEl('span', 'menu).');
-const toastTestWrap = makeEl('div', null, { children: [toastBox, chatMarkdownMd, outsideMenuTail] });
-bodyEl.appendChild(toastTestWrap);
-__lastI18nObserverCb([{ type: 'childList', target: bodyEl, addedNodes: [toastTestWrap] }]);
-flushMockRafs();
-assertEq('Toast markdown title translated', toastTitleP.textContent, '对话已归档');
-assertEq('Toast markdown style untouched', toastStyleEl.textContent, '.markdown-alert { color: red; }');
-assertEq('Toast markdown body customize sidebar', toastBodyP.childNodes.filter(n => n.nodeType === 3).map(n => n.nodeValue).join(''), '在侧边栏查看已归档内容（ 自定义侧边栏）。');
-assertEq('Toast markdown body filter menu', toastBodyFilterP.childNodes.filter(n => n.nodeType === 3).map(n => n.nodeValue).join(''), '在侧边栏查看已归档内容（ 菜单）。');
-assertEq('Toast markdown inner code untouched', toastInnerCode.textContent, 'Conversation Archived');
-assertEq('Toast markdown push body & link', toastPushP.childNodes[0].nodeValue + toastPushP.childNodes[1].textContent, '分支已推送。 打开拉取请求');
-assertEq('Toast action Undo translated', toastUndoBtn.textContent, '撤销');
-assertEq('Chat markdown Conversation Archived stays EN', chatMarkdownP.textContent, 'Conversation Archived');
-assertEq('Outside toast menu). stays EN', outsideMenuTail.textContent, 'menu).');
 
 // --- 4.11 Native Integrated Addons (Mascot, Effort Slider, Inline Diff, Omni) Settings & Persistence ---
 assertTrue('Native addons APIs exposed', typeof window.__agReadAddonPrefs === 'function' && typeof window.__agSetAddonPrefs === 'function' && typeof window.__agReadInlineDiff === 'function' && typeof window.__agOmniRpc === 'function' && typeof window.__agOpenOmniFile === 'function');
@@ -1990,7 +1393,6 @@ const subrowMocks = [
   })
 ];
 subrowMocks.forEach((el) => bodyEl.appendChild(el));
-window.__ag_set_ui_lang_fn('target', false);
 window.__ag_sync_font_rows_fn();
 assertEq('Mascot row label in ZH', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, '桌面像素宠物（Dual Mascot）');
 assertEq('Neko row label in ZH', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Gemini 猫娘（功能看板娘）');
@@ -2003,20 +1405,6 @@ assertEq('Splash row label in ZH', addonMocks[4].querySelector('[data-ag-addon-l
 assertEq('Effort row label in ZH', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, '推理等级滑块（Codex / Claude）');
 assertEq('InlineDiff row label in ZH', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, '对话内联 Diff 预览');
 assertEq('Omni row label in ZH', addonMocks[7].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni 侧边栏与路径预览');
-window.__ag_set_ui_lang_fn('en', false);
-window.__ag_sync_font_rows_fn();
-assertEq('Mascot row label in EN', addonMocks[0].querySelector('[data-ag-addon-label="1"]').textContent, 'Desktop Pixel Pets');
-assertEq('Neko row label in EN', addonMocks[1].querySelector('[data-ag-addon-label="1"]').textContent, 'Gemini Neko Assistant');
-assertEq('ContextRingEnhance row label in EN', addonMocks[2].querySelector('[data-ag-addon-label="1"]').textContent, 'Context Ring Popup Enhance');
-assertEq('MascotDrag subrow label in EN', subrowMocks[0].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Pet Drag Area');
-assertEq('AmbientScope subrow label in EN', subrowMocks[1].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Ambient Effect Area');
-assertEq('CosmosMotion subrow label in EN', subrowMocks[2].querySelector('[data-ag-addon-subrow-label="1"]').textContent, 'Cosmo Dual Motion & Code Rain');
-assertEq('Ambient row label in EN', addonMocks[3].querySelector('[data-ag-addon-label="1"]').textContent, 'Ambient Seasonal Effects');
-assertEq('Splash row label in EN', addonMocks[4].querySelector('[data-ag-addon-label="1"]').textContent, 'Cold-Boot Particle Splash');
-assertEq('Effort row label in EN', addonMocks[5].querySelector('[data-ag-addon-label="1"]').textContent, 'Reasoning Effort Slider (Codex / Claude)');
-assertEq('InlineDiff row label in EN', addonMocks[6].querySelector('[data-ag-addon-label="1"]').textContent, 'Inline Diff Preview');
-assertEq('Omni row label in EN', addonMocks[7].querySelector('[data-ag-addon-label="1"]').textContent, 'Omni Side-Pane & Path Preview');
-window.__ag_set_ui_lang_fn('target', false);
 
 window.__agSetAddonPrefs({ mascot: 'r:k1,c1+m', mascotDrag: 'window', nekoAssistant: false, contextRingEnhance: false, ambient: 'sakura', ambientScope: 'official', splashEnabled: false, splashSound: false, cosmosMotion: 'immersive', cosmosCodeRain: false, effortSlider: false, inlineDiff: false, omniViewer: false });
 assertEq('data-ag-ctx-ring-enhance attr toggles to 0 when disabled', document.documentElement.getAttribute('data-ag-ctx-ring-enhance'), '0');
@@ -2081,9 +1469,8 @@ const updRowMock = makeEl('div', null, {
 });
 bodyEl.appendChild(updRowMock);
 window.__ag_v10_last_patch_update = null;
-window.__ag_set_ui_lang_fn('target', false);
 window.__ag_sync_font_rows_fn();
-assertEq('Patch update row label in ZH', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, '汉化增强补丁更新');
+assertEq('Patch update row label in ZH', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, '整合包增强更新');
 assertEq('Patch update check btn when idle (ZH)', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, '检查更新');
 assertEq('Patch update row hasUpdate=false when idle', updRowMock.getAttribute('data-has-update'), 'false');
 
@@ -2095,13 +1482,6 @@ assertTrue('Patch update sub reflects v1.7.0 in ZH', updRowMock.querySelector('[
 assertEq('Patch update pill reflects 新版 v1.7.0', updRowMock.querySelector('[data-ag-patch-update-pill="1"]').textContent, '新版 v1.7.0');
 assertEq('Patch update row marks data-has-update=true', updRowMock.getAttribute('data-has-update'), 'true');
 assertEq('Patch update button switches to 立即更新…', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, '立即更新…');
-
-window.__ag_set_ui_lang_fn('en', false);
-window.__ag_sync_font_rows_fn();
-assertEq('Patch update row label in EN', updRowMock.querySelector('[data-ag-patch-update-label="1"]').textContent, 'Patch Updates');
-assertEq('Patch update pill reflects New v1.7.0 in EN', updRowMock.querySelector('[data-ag-patch-update-pill="1"]').textContent, 'New v1.7.0');
-assertEq('Patch update button switches to Update Now… in EN', updRowMock.querySelector('[data-ag-patch-update-btn="1"]').textContent, 'Update Now…');
-window.__ag_set_ui_lang_fn('target', false);
 
 const uiW = document.getElementById('ag-ui-widgets')?.textContent || '';
 assertTrue(
@@ -2131,6 +1511,83 @@ __emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, {
 }));
 assertEq('patchUpdateCheck=true restores settings update row visibility', updRowMock.style.display, '');
 updRowMock.remove();
+
+// Appearance Patch Settings Collapsible Drawer & Multi-Section Card Tests
+assertEq('Patch drawer defaults to collapsed', window.__ag_read_patch_drawer_open_fn(), false);
+const mockDrawerBody = makeEl('div', null, { attrs: { 'data-ag-patch-drawer-body': '1' } });
+mockDrawerBody.style.display = 'none';
+const mockDrawerToggle = makeEl('button', null, {
+  attrs: { 'data-ag-patch-drawer-toggle': '1', 'aria-expanded': 'false' },
+  children: [
+    makeEl('span', '', { attrs: { 'data-ag-patch-drawer-title': '1' } }),
+    makeEl('span', '', { attrs: { 'data-ag-patch-drawer-upd-pill': '1' } }),
+  ],
+});
+const mockQuotaCard = makeEl('div', null, { attrs: { 'data-ag-patch-card': 'quota' } });
+const mockQuotaSec = makeEl('div', null, {
+  attrs: { 'data-ag-patch-sec': 'quota' },
+  children: [
+    makeEl('h3', '', { attrs: { 'data-ag-patch-sec-title': 'quota' } }),
+    mockQuotaCard,
+  ],
+});
+const mockDrawer = makeEl('div', null, {
+  attrs: { 'data-ag-patch-settings-drawer': '1', 'data-expanded': 'false' },
+  children: [
+    mockDrawerToggle,
+    mockDrawerBody,
+    makeEl('h3', '', { attrs: { 'data-ag-patch-sec-title': 'theme-lang' } }),
+    mockQuotaSec,
+  ],
+});
+document.body.appendChild(mockDrawer);
+window.__ag_sync_font_rows_fn();
+assertEq('Patch drawer title in ZH', mockDrawer.querySelector('[data-ag-patch-drawer-title="1"]').textContent, '整合包增强设置');
+assertEq('Theme & Appearance section title in ZH', mockDrawer.querySelector('[data-ag-patch-sec-title="theme-lang"]').textContent, '主题与外观');
+assertEq('Quota section hidden when empty', mockQuotaSec.style.display, 'none');
+mockQuotaCard.appendChild(makeEl('div', null, { attrs: { 'data-ag-quota-style-row': '1' } }));
+window.__ag_sync_font_rows_fn();
+assertEq('Quota section shown when rows mounted', mockQuotaSec.style.display, '');
+assertEq('Quota section title in ZH', mockDrawer.querySelector('[data-ag-patch-sec-title="quota"]').textContent, '常驻配额条');
+window.__ag_set_patch_drawer_open_fn(true);
+assertEq('Patch drawer expands on toggle', mockDrawer.getAttribute('data-expanded'), 'true');
+assertEq('Patch drawer aria-expanded=true', mockDrawerToggle.getAttribute('aria-expanded'), 'true');
+assertEq('Patch drawer body visible when expanded', mockDrawerBody.style.display, '');
+assertEq('Patch drawer open state persisted', window.__ag_read_patch_drawer_open_fn(), true);
+window.__ag_set_patch_drawer_open_fn(false);
+assertEq('Patch drawer collapses back cleanly', mockDrawer.getAttribute('data-expanded'), 'false');
+assertEq('Patch drawer body hidden when collapsed', mockDrawerBody.style.display, 'none');
+mockDrawer.remove();
+
+// Optional local early_custom.js (document-start) hook test
+window.__ag_early_custom_js_ran = false;
+__userBundleMock.earlyCustomJs = 'window.__ag_test_early_ran = (window.__ag_test_early_ran || 0) + 1;';
+__runV10BootAgain();
+assertEq('Optional early_custom.js executes once in main world at document-start', window.__ag_test_early_ran, 1);
+delete __userBundleMock.earlyCustomJs;
+
+// Verify no DOM i18n, no lang switcher row, and self-UI stays Chinese even with stale localStorage EN
+__memLocalStorage['ag-patch-ui-lang'] = 'en';
+const noI18nProbe = makeEl('button', 'Settings');
+document.body.appendChild(noI18nProbe);
+const noI18nSecTitle = makeEl('h3', '', { attrs: { 'data-ag-patch-sec-title': 'theme-lang' } });
+const noI18nUpdLbl = makeEl('span', '', { attrs: { 'data-ag-patch-update-label': '1' } });
+const noI18nUpdRow = makeEl('div', null, { attrs: { 'data-ag-patch-update-row': '1' }, children: [noI18nUpdLbl] });
+const noI18nDrawer = makeEl('div', null, {
+  attrs: { 'data-ag-patch-settings-drawer': '1', 'data-expanded': 'true' },
+  children: [noI18nSecTitle, noI18nUpdRow],
+});
+document.body.appendChild(noI18nDrawer);
+__runV10BootAgain();
+assertEq('No DOM i18n: official DOM text untouched', noI18nProbe.childNodes[0].textContent, 'Settings');
+assertEq('No DOM i18n: MutationObserver absent', window.__ag_i18n_observer, undefined);
+assertEq('No DOM i18n: context menu translator absent', window.__ag_translate_context_menu_items, undefined);
+assertEq('No DOM i18n: self-UI stays Chinese', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
+window.__ag_sync_font_rows_fn();
+assertEq('No DOM i18n: section title is 主题与外观', noI18nSecTitle.textContent, '主题与外观');
+assertEq('No DOM i18n: update label is 整合包增强更新', noI18nUpdLbl.textContent, '整合包增强更新');
+noI18nProbe.remove();
+noI18nDrawer.remove();
 
 if (failures > 0) {
   console.log('TOTAL FAILURES:', failures);
@@ -2881,40 +2338,30 @@ print('__SH_END__');
         assert out_cold == {}, f"冷启动旧 CHECKPOINT 守卫应返回 {{}}，实得 {out_cold}"
     print("REHYDRATE_HOOK_TEST_OK")
 
-    backend_js_path = os.path.join(os.path.dirname(__file__), "assets", "patch_backend.js")
-    with open(backend_js_path, "r", encoding="utf-8") as f:
-        backend_src = f.read()
-    norm_idx = backend_src.find("function normalizeOverrideDict(rawObj)")
-    assert norm_idx != -1, "patch_backend.js 缺少 normalizeOverrideDict"
-    norm_end = backend_src.find("\n}\n", norm_idx)
-    assert norm_end != -1, "无法定位 normalizeOverrideDict 结束边界"
-    norm_fn_src = backend_src[norm_idx : norm_end + 3]
-    norm_probe = norm_fn_src + """
-const res = normalizeOverrideDict({
-  _comment: "strip me",
-  _exemptPopups: ["addContext", "quota"],
-  _exemptRegexes: ["^Resets\\\\s+in\\\\b", "^(?:<?\\\\d+(?:\\\\.\\\\d+)?)?%\\\\s*left$"],
-  "% left": "% left",
-});
-if (res._comment !== undefined) throw new Error("_comment not stripped");
-if (JSON.stringify(res._exemptPopups) !== JSON.stringify(["addContext", "quota"])) throw new Error("_exemptPopups lost");
-if (res._exemptRegexes.length !== 2) throw new Error("_exemptRegexes lost");
-if (res["% left"] !== "% left") throw new Error("static override lost");
-print("OVERRIDE_EXEMPT_BRIDGE_OK");
-"""
-    norm_res = subprocess.run([JSC_PATH, "-e", norm_probe], capture_output=True, text=True)
-    assert norm_res.returncode == 0 and "OVERRIDE_EXEMPT_BRIDGE_OK" in norm_res.stdout, (
-        f"normalizeOverrideDict 回归校验失败: {norm_res.stdout} {norm_res.stderr}"
-    )
-    print("OVERRIDE_EXEMPT_BRIDGE_OK")
+    # Verify zh-TW compatibility fixes in mw / plugins / runtime_template / quota-bar
+    repo_root = os.path.dirname(os.path.abspath(__file__))
+    ring_src = open(os.path.join(repo_root, "src", "runtime", "mw", "07_context_ring.js"), "r", encoding="utf-8").read()
+    assert "用量|配額|配额" in ring_src, "07_context_ring.js 必须匹配繁/简中文 Usage 标题"
+    neko_src = open(os.path.join(repo_root, "src", "runtime", "mw", "06_neko_widget.js"), "r", encoding="utf-8").read()
+    assert "繼續|核准|允許" in neko_src and "拒絕|略過|確認" in neko_src, "06_neko_widget.js 必须兼容繁中确认按钮"
+    mascot_suf_src = open(os.path.join(repo_root, "src", "plugins", "mascot_suffix.js"), "r", encoding="utf-8").read()
+    ambient_src = open(os.path.join(repo_root, "src", "runtime", "mw", "05_ambient_effects.js"), "r", encoding="utf-8").read()
+    assert "佇列" in mascot_suf_src and "佇列" in ambient_src, "宠物与氛围特效排队检测必须兼容繁中「佇列」"
+    assert "淺色|深色|跟随系统|跟隨系統|系統" in antigravity_patcher.harden_quota_bar_js(qb_raw_js), "quota-bar.js 必须兼容繁中主题按钮组"
+    print("ZHTW_COMPAT_CHECKS_OK")
 
     # GPL-3.0 License, Attribution Notices & Mascot/Effort Slider Plugin Builders Check
-    repo_root = os.path.dirname(os.path.abspath(__file__))
     license_txt = open(os.path.join(repo_root, "LICENSE"), "r", encoding="utf-8").read()
     assert "GNU GENERAL PUBLIC LICENSE" in license_txt and "Version 3" in license_txt, "LICENSE 必须为 GNU GPL-3.0"
     notice_txt = open(os.path.join(repo_root, "NOTICE"), "r", encoding="utf-8").read()
     tpn_txt = open(os.path.join(repo_root, "THIRD_PARTY_NOTICES.md"), "r", encoding="utf-8").read()
-    for req_attr in ("RMvdesi/obsidian-prism", "LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider", "yunjuanyunshu114-byte/antigravity-observer"):
+    for req_attr in (
+        "RMvdesi/obsidian-prism",
+        "LLYSH-HANNARI/antigravity-Codex-Claude-effort-slider",
+        "yunjuanyunshu114-byte/antigravity-observer",
+        "rimesekai/antigravity-file-preview",
+        "gggGalvin/cosmo-dual",
+    ):
         assert req_attr in notice_txt and req_attr in tpn_txt, f"NOTICE / THIRD_PARTY_NOTICES.md 缺少署名: {req_attr}"
     for req_neko_file in (
         os.path.join(repo_root, "upstream_neko", "LICENSE"),
@@ -3013,56 +2460,74 @@ print("OVERRIDE_EXEMPT_BRIDGE_OK");
         )
     finally:
         os.unlink(tmp_plg_path)
+    assert "body:has(.ces-ag-panel-enhanced) [role='menu']:has([data-testid='orchestrator-picker-effort'])" in effort_js, (
+        "effort slider CSS 必须限定在 body:has(.ces-ag-panel-enhanced) 下，防止屏蔽设置页模型子菜单"
+    )
+    assert "if (!findAntigravityPanel(d)) return null;" in effort_js, (
+        "findOrchestratorSubmenu 必须在无 model-selector-panel 时跳过设置页下拉菜单"
+    )
+    # Bug #2 & #7 regression assertions (Effort Slider IDE proxy disabled + zh-TW View Usage & effort parsing)
+    assert "window.__agCodexSliderAllowIdeProxy = false;" in effort_js, "effort slider 必须默认禁用 IDE 反向代理桥接"
+    assert "w.__agCodexSliderAllowIdeProxy === true" in effort_js, "resolveHostBridge 必须门控 IDE 代理分支"
+    assert "檢視用量" in effort_js and "查看用量" in effort_js and "特高" in effort_js and "最高" in effort_js, (
+        "effort slider 必须兼容繁/简中用量悬停防误触与思考档位反解析"
+    )
+    # Bug #1 regression assertion (early_custom host guard)
+    assert "const isLikelyAgyHost = () => {" in rt_tpl_txt and "if (!isLikelyAgyHost()) return;" in rt_tpl_txt, (
+        "runOptionalUserEarlyCustomJs 必须过滤非宿主 frame"
+    )
+    # Bug #3 regression assertion (Follow System live group binding inside drawer)
+    assert "__ag_live_theme_group" in rt_tpl_txt and "data-ag-patch-settings-drawer" in rt_tpl_txt, (
+        "跟随系统开关必须在重挂载时更新 live group 并兼容抽屉祖先回退"
+    )
+    # Bug #4 regression assertions (autoCheckPatchUpdates + app_storage autoCheck gating)
+    assert "autoCheckPatchUpdates: userCfg.autoCheckPatchUpdates !== false" in backend_js_txt, (
+        "readUserBundle 必须读取 autoCheckPatchUpdates 配置"
+    )
+    assert "readPatchUpdateAutoCheckPref" in backend_js_txt, (
+        "主进程启动检查更新必须尊重 app_storage.json 中的 autoCheck 开关"
+    )
+    assert "updPrefs.autoCheck !== false && lastUpdInfo" in rt_tpl_txt, (
+        "渲染层 updHasNew 计算必须受 updPrefs.autoCheck !== false 门控"
+    )
+    assert "if (updPrefs && updPrefs.autoCheck === false) return;" in rt_tpl_txt, (
+        "v10:patch-update:available IPC 处理必须拦截关闭自动检查后的后台推送"
+    )
+    # Bug #5 regression assertions (2.41+ approval cards + non-colliding turnSig hash)
+    for req_np_sel in (
+        '[data-testid="inline-permission-card"]',
+        '[data-testid="interaction-takeover-card"]',
+        '[data-testid^="inline-permission-scope-"]',
+        '[data-testid^="inline-card-option-"]',
+        "computeNpSnippetHash",
+        "m.sig",
+    ):
+        assert req_np_sel in rt_tpl_txt, f"next_prompt_ghost.js 缺少审批门控或 turnSig 修复: {req_np_sel}"
+    # Bug #6 regression assertions (remote-metrics.js keeps Chinese on i18n:false + ringTooltipHtml & contextFraction)
+    rm_txt = open(os.path.join(repo_root, "upstream_ghang", "remote-metrics.js"), "r", encoding="utf-8").read()
+    assert "ctx?.modules?.i18n === false" not in rm_txt, "remote-metrics.js 不得因 i18n:false 强制切英文"
+    assert "ringTooltipHtml" in rm_txt and "contextFraction" in rm_txt, (
+        "remote-metrics.js 必须输出 ringTooltipHtml 与 contextFraction"
+    )
+    # Bug #8 regression assertions (cosmos buttons cleanup + enabled:false hot-update teardown)
+    assert "button[data-ag-cosmos-btn], button[data-ag-cosmos-dark-btn]" in rt_tpl_txt, (
+        "禁用清理分支必须移除 cosmos 主题按钮"
+    )
+    assert "if (nextBundle.enabled === false)" in rt_tpl_txt and "__ag_runtime_disabled_hot = true;" in rt_tpl_txt, (
+        "onUserConfigUpdatedIpc 必须处理 enabled:false 热更新卸载"
+    )
+    # Bug #9 regression assertions (patchDrawerOpen cross-port IPC persistence)
+    assert "ag.patch.drawerOpen" in rt_tpl_txt and "__agSetPatchDrawerOpen" in rt_tpl_txt, (
+        "整合包抽屉展开状态必须接入 V10_STORAGE_KEYS 跨端口持久化"
+    )
+    # Bug #10 regression assertion (neko zh-TW project placeholder filtering)
+    assert "選擇專案|切換專案|專案" in neko_src, "06_neko_widget.js 必须过滤繁中项目占位文案"
+    # Active button contrast polish assertion
+    assert "var(--onyx-raised, var(--card, #ffffff))" in theme_css_txt, (
+        "font_picker.css 选中态按钮必须使用 --onyx-raised 提升浅色/暖色主题对比度"
+    )
+    print("BUGFIX_1_TO_10_ASSERTIONS_OK")
     print("MASCOT_EFFORT_SYNTAX_OK")
-
-    with tempfile.TemporaryDirectory(prefix="ag_native_patch_test_") as tmp_native_dir:
-        os.makedirs(os.path.join(tmp_native_dir, "dist", "computer"), exist_ok=True)
-        os.makedirs(os.path.join(tmp_native_dir, "dist", "remote"), exist_ok=True)
-        with open(os.path.join(tmp_native_dir, "dist", "tray.js"), "w", encoding="utf-8") as f:
-            f.write(
-                "function formatRunningAgentsLabel(count) {\n"
-                "    return ((count > 0 ? `${count}` : 'No') +\n"
-                "        ' agent' +\n"
-                "        (count === 1 ? '' : 's') +\n"
-                "        ' running');\n"
-                "}\n"
-            )
-        with open(os.path.join(tmp_native_dir, "dist", "updater.js"), "w", encoding="utf-8") as f:
-            f.write(
-                'MenuUpdateStep["CheckForUpdates"] = "Check for Updates";\n'
-                'MenuUpdateStep["CheckingForUpdates"] = "Checking for Updates...";\n'
-                'MenuUpdateStep["DownloadingUpdate"] = "Downloading Update...";\n'
-                'MenuUpdateStep["RestartToUpdate"] = "Restart to Update";\n'
-                "title: 'Check for Updates',\nmessage: 'No updates available',\nbuttons: ['OK'],\n"
-            )
-        with open(os.path.join(tmp_native_dir, "dist", "preload.js"), "w", encoding="utf-8") as f:
-            f.write("const api = { showContextMenu: (items) => electron_1.ipcRenderer.invoke('window:show-context-menu', items), };\n")
-        with open(os.path.join(tmp_native_dir, "dist", "deviceChooser.js"), "w", encoding="utf-8") as f:
-            f.write(
-                "const KIND_NOUNS = { hid: 'HID device', usb: 'USB device', serial: 'serial port', };\n"
-                "title: 'Connect a device',\n"
-                "message: `${origin} wants to connect to a ${KIND_NOUNS[kind]}`,\n"
-                "? 'Select a device:'\n: 'No compatible devices found.',\n"
-                "buttons: [...snapshot.map(({ label }) => label), 'Cancel'],\n"
-            )
-        with open(os.path.join(tmp_native_dir, "dist", "webauthn.js"), "w", encoding="utf-8") as f:
-            f.write(
-                "title: 'Choose a Passkey',\n"
-                "message: `Sign in to ${rpLabel}`,\n"
-                "detail: 'Select a passkey account to continue:',\n"
-                "buttons: [...accountLabels, 'Cancel'],\n"
-            )
-        with open(os.path.join(tmp_native_dir, "dist", "remote", "sshPrompts.js"), "w", encoding="utf-8") as f:
-            f.write("buttons: confirm ? ['Yes', 'No'] : ['Cancel'],\n")
-        patched_cnt = antigravity_patcher.patch_native_electron_files(tmp_native_dir)
-        assert patched_cnt == 22, f"patch_native_electron_files 期望替换 22 处，实际 {patched_cnt}"
-        assert "个智能体运行中" in open(os.path.join(tmp_native_dir, "dist", "tray.js"), encoding="utf-8").read()
-        assert 'MenuUpdateStep["RestartToUpdate"] = "重启以更新"' in open(os.path.join(tmp_native_dir, "dist", "updater.js"), encoding="utf-8").read()
-        assert "__ag_translate_context_menu_items(items" in open(os.path.join(tmp_native_dir, "dist", "preload.js"), encoding="utf-8").read()
-        assert "title: '连接设备'," in open(os.path.join(tmp_native_dir, "dist", "deviceChooser.js"), encoding="utf-8").read()
-        assert "title: '选择通行密钥 (Passkey)'," in open(os.path.join(tmp_native_dir, "dist", "webauthn.js"), encoding="utf-8").read()
-        assert "buttons: confirm ? ['是', '否'] : ['取消']," in open(os.path.join(tmp_native_dir, "dist", "remote", "sshPrompts.js"), encoding="utf-8").read()
-    print("NATIVE_ELECTRON_PATCH_TEST_OK")
 
     compiled_js = antigravity_patcher.generate_injection_script()
     full_test_js = build_test_js(compiled_js)

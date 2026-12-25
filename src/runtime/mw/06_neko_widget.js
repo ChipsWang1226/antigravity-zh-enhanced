@@ -472,7 +472,7 @@
       for (const sel of ['[data-testid="project-header"]', '[data-testid="project-selector-trigger"]']) {
         const el = fVis(sel);
         const txt = el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '';
-        if (txt && !/^(Select|Choose|Projects?|选择项目|切换项目)$/i.test(txt)) return txt.slice(0, 60);
+        if (txt && !/^(Select|Choose|Projects?|选择项目|切换项目|選擇專案|切換專案|專案)$/i.test(txt)) return txt.slice(0, 60);
       }
       if (st.convState && st.convState.projectName) return String(st.convState.projectName).trim();
       if (st.convState && st.convState.title) return String(st.convState.title).trim();
@@ -501,7 +501,7 @@
       }
       for (const box of qVisAll('[data-testid="artifact-card"], [data-testid="bubble-artifact-card"], [data-testid="changed-files-card"]')) {
         for (const btn of qVisAll('button', box)) {
-          if (/^(Proceed|Approve|Allow|继续|批准|允许|确认)(\s*•.*)?$/i.test(String(btn.textContent || '').trim())) {
+          if (/^(Proceed|Approve|Allow|继续|批准|允许|确认|繼續|核准|允許|確認)(\s*•.*)?$/i.test(String(btn.textContent || '').trim())) {
             return mk('review', '方案/改动待审查确认');
           }
         }
@@ -661,7 +661,7 @@
       if (t.closest('[data-testid="inline-permission-allow"], [data-testid^="inline-permission-scope-"], [data-testid="inline-permission-deny"], [data-testid="inline-card-submit"], [data-testid="inline-card-skip"], [data-testid="inline-card-dismiss"], [data-testid="inline-card-freeform-submit"], [data-testid^="inline-card-option-"], [data-testid="subagent-approve"], [data-testid="subagent-deny"], [data-testid="interaction-continue-button"], [data-testid="interaction-skip-button"], [data-testid="ask-question-option"], [data-testid="ask-question-dismiss-button"], [data-testid="webview-prompt-ok"], [data-testid="webview-prompt-cancel"], [data-testid="declared-permissions-confirm"], [data-testid="declared-permissions-next"], [data-testid="computer-permissions-continue"], [data-testid="external-link-confirm-open"], [data-testid="external-link-confirm-cancel"]')) return true;
       const btn = t.closest('button');
       if (btn && btn.closest && btn.closest('[data-testid="artifact-card"], [data-testid="bubble-artifact-card"], [data-testid="changed-files-card"]')) {
-        return /^(Proceed|Approve|Allow|Reject|Deny|Skip|继续|批准|允许|拒绝|跳过|确认)(\s*•.*)?$/i.test(String(btn.textContent || '').trim());
+        return /^(Proceed|Approve|Allow|Reject|Deny|Skip|继续|批准|允许|拒绝|跳过|确认|繼續|核准|允許|拒絕|略過|確認)(\s*•.*)?$/i.test(String(btn.textContent || '').trim());
       }
       return false;
     }
@@ -695,9 +695,9 @@
       }
     }
 
-    function syncThinkingTransition() {
+    function syncThinkingTransition(cidOverride) {
       const thinking = isThinkingNow();
-      const cid = detectConvId();
+      const cid = cidOverride !== undefined ? cidOverride : detectConvId();
       if (st.wasThinking && !thinking) {
         if (st.activeReview && (!st.activeReview.convId || st.activeReview.convId === cid)) {
           st.wasThinking = false;
@@ -1508,8 +1508,8 @@
       } catch {} finally { refreshBusy = false; }
     }
 
-    function syncConvChanged() {
-      const next = detectConvId();
+    function syncConvChanged(cidOverride) {
+      const next = cidOverride !== undefined ? cidOverride : detectConvId();
       if (next === st.activeConvId) return false;
       const prev = st.activeConvId;
       st.activeConvId = next;
@@ -1521,10 +1521,17 @@
       return true;
     }
 
+    let nekoResizeRaf = 0;
     const onCompStart = () => { st.composing = true; };
     const onCompEnd = () => { st.composing = false; };
     const onVisChange = () => { if (document.hidden) suspendAudioNow(); else void refreshNekoState(false); };
-    const onWinResize = () => { requestAnimationFrame(applyPosition); };
+    const onWinResize = () => {
+      if (nekoResizeRaf) return;
+      nekoResizeRaf = requestAnimationFrame(() => {
+        nekoResizeRaf = 0;
+        applyPosition();
+      });
+    };
     const onDocClick = (e) => {
       const root = document.getElementById(NEKO_ROOT_ID);
       if (st.panelMode && root && !root.contains(e.target)) { st.panelMode = ''; syncPanelVisibility(); }
@@ -1603,21 +1610,24 @@
     bootNekoAssets(0);
 
     st.pollTimer = setInterval(() => {
-      if (st.disposed || getPrefs().nekoAssistant === false) return;
+      if (st.disposed || document.hidden || getPrefs().nekoAssistant === false) return;
       if (!document.getElementById(NEKO_ROOT_ID) && st.booted) mountNekoWidget();
       pollTick += 1;
-      const switched = syncConvChanged();
+      const cid = detectConvId();
+      const switched = syncConvChanged(cid);
       syncReviewAlert();
-      syncThinkingTransition();
+      syncThinkingTransition(cid);
       updatePoseDom();
-      if (!switched && pollTick % 6 === 0) {
-        void refreshNekoState(isThinkingNow() || Boolean(st.activeReview));
+      if (!switched && pollTick % 4 === 0) {
+        const busy = isThinkingNow();
+        void refreshNekoState(busy);
       }
-    }, 280);
+    }, 500);
 
     cleanups.push(() => {
       st.disposed = true;
       if (st.pollTimer) { clearInterval(st.pollTimer); st.pollTimer = null; }
+      if (nekoResizeRaf) { cancelAnimationFrame(nekoResizeRaf); nekoResizeRaf = 0; }
       if (bootRetryTimer) { clearTimeout(bootRetryTimer); bootRetryTimer = null; }
       clearReviewTimer();
       clearPokeBubbleTimer();

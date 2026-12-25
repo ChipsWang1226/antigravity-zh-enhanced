@@ -567,6 +567,13 @@
   let ambientSparks = [];
   let ambientRafId = 0;
   let ambientLastTs = 0;
+  let ambientResizeDirty = true;
+  let ambientLastResizeCheckTs = 0;
+  let ambientLastHostGeo = null;
+  let ambientLastTextCheckTs = 0;
+  let ambientCachedActors = [];
+  let ambientActorsScannedAt = 0;
+  let ambientFpCanvasWasDirty = false;
   let ambientObs = null;
   let ambientResizeObs = null;
   let ambientSyncTimer = null;
@@ -621,7 +628,7 @@
       const ed = ambientAnchorCard.querySelector('[data-lexical-editor="true"], [contenteditable="true"], textarea');
       if (!ed) return 0;
       if (ed.tagName === 'TEXTAREA' || ed.tagName === 'INPUT') return String(ed.value || '').length;
-      const txt = String(ed.innerText || ed.textContent || '').replace(/[\u200B\uFEFF\r\n]/g, '');
+      const txt = String(ed.textContent || '').replace(/[\u200B\uFEFF\r\n]/g, '');
       return txt.length;
     } catch (_) {
       return 0;
@@ -820,7 +827,7 @@
         if (pr && pr.height >= 2) {
           if (isValidTray(prev, composerRect.top)) {
             const txt = String(prev.textContent || '');
-            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
+            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送|佇列|代理完成後傳送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
             if (looksLikeQueue) return prev;
           }
           break;
@@ -1006,6 +1013,10 @@
     ambientTopHost = null;
     ambientFootprints = [];
     ambientSparks = [];
+    ambientCachedActors = [];
+    ambientActorsScannedAt = 0;
+    ambientFpCanvasWasDirty = false;
+    ambientLastHostGeo = null;
   }
 
   function unmountAllAmbient() {
@@ -1017,7 +1028,8 @@
   }
 
   function resizeAmbientCanvases() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ambientResizeDirty = false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const hideBgForOfficialSnow = ambientMode === 'snow' && ambientScope === 'official';
     if (ambientBgCanvas && ambientBgCtx) {
       if (hideBgForOfficialSnow) {
@@ -1113,7 +1125,10 @@
     if (needsResizeObserve && typeof ResizeObserver === 'function') {
       if (ambientResizeObs) { try { ambientResizeObs.disconnect(); } catch (_) {} }
       ambientResizeObs = new ResizeObserver(() => {
-        if (!ambientDisposed && ambientMode !== 'off') resizeAmbientCanvases();
+        if (!ambientDisposed && ambientMode !== 'off') {
+          ambientResizeDirty = true;
+          resizeAmbientCanvases();
+        }
       });
       if (ambientAnchorCard) ambientResizeObs.observe(ambientAnchorCard);
       if (ambientTopHost && ambientTopHost !== ambientAnchorCard) ambientResizeObs.observe(ambientTopHost);
@@ -1123,6 +1138,11 @@
   function tickAmbient(ts) {
     ambientRafId = 0;
     if (ambientDisposed || ambientMode === 'off' || document.hidden) return;
+    const minFrameMs = (typeof document.hasFocus === 'function' && !document.hasFocus()) ? 44 : 26;
+    if (ambientLastTs > 0 && ts - ambientLastTs < minFrameMs) {
+      ambientRafId = requestAnimationFrame(tickAmbient);
+      return;
+    }
     const dtMs = ambientLastTs > 0 ? Math.min(100, ts - ambientLastTs) : 16;
     const dtSec = dtMs / 1000;
     ambientLastTs = ts;
@@ -1130,11 +1150,33 @@
     if (t.key !== ambientLastPaletteKey) renderAmbientComposerDeco();
 
     const eff = ambientMode;
-    resizeAmbientCanvases();
+    const hostRect = (ambientTopHost && ambientTopHost.isConnected) ? ambientTopHost.getBoundingClientRect() : null;
+    if (hostRect) {
+      if (
+        !ambientLastHostGeo ||
+        Math.abs(hostRect.left - ambientLastHostGeo.left) >= 1 ||
+        Math.abs(hostRect.top - ambientLastHostGeo.top) >= 1 ||
+        Math.abs(hostRect.width - ambientLastHostGeo.width) >= 1 ||
+        Math.abs(hostRect.bottom - ambientLastHostGeo.bottom) >= 1
+      ) {
+        ambientLastHostGeo = { left: hostRect.left, top: hostRect.top, width: hostRect.width, height: hostRect.height, bottom: hostRect.bottom };
+        ambientResizeDirty = true;
+      }
+    } else if (ambientLastHostGeo) {
+      ambientLastHostGeo = null;
+      ambientResizeDirty = true;
+    }
+    if (ambientResizeDirty || ts - ambientLastResizeCheckTs >= 1200) {
+      ambientLastResizeCheckTs = ts;
+      resizeAmbientCanvases();
+    }
 
     if (eff === 'snow') {
-      // Check input text length (catches programmatic clears / send resets even without keyup)
-      handleComposerTextCheck();
+      // Throttled fallback check for programmatic clears / send resets (input/keyup already handle immediate response)
+      if (ts - ambientLastTextCheckTs >= 400) {
+        ambientLastTextCheckTs = ts;
+        handleComposerTextCheck();
+      }
 
       // 1. Official Procedural Corner Frost melt / regrow interpolation
       if (ambientFrostCtx && ambientFrostW > 0 && ambientFrostH > 0) {
@@ -1165,7 +1207,6 @@
           const sp = t.snowOfficial;
           const ctxFrac = ambientSnowSim ? ambientSnowSim.getContextFraction() : 0;
           const baseCount = Math.round(20 + 24 * Math.pow(clamp01(ctxFrac), 1.5));
-          const hostRect = (ambientTopHost && ambientTopHost.isConnected) ? ambientTopHost.getBoundingClientRect() : null;
           const refW = hostRect && hostRect.width > 80 ? (hostRect.width + 32) : 640;
           const areaScale = zr.fullscreen
             ? Math.min(2.6, Math.max(1.2, (w * h) / (refW * 320)))
@@ -1222,12 +1263,13 @@
       if (w > 0 && h > 0) {
         ambientBgCtx.clearRect(0, 0, w, h);
         const maxFall = zr.fullscreen ? h + 14 : (hy + 23);
+        const stepScale = dtMs / 16.67;
         for (let i = 0; i < ambientParticles.length; i++) {
           const p = ambientParticles[i];
-          p.phase += 0.018;
-          p.x += p.vx + Math.sin(p.phase) * 0.24;
-          p.y += p.vy;
-          p.rot += p.vrot;
+          p.phase += 0.018 * stepScale;
+          p.x += (p.vx + Math.sin(p.phase) * 0.24) * stepScale;
+          p.y += p.vy * stepScale;
+          p.rot += p.vrot * stepScale;
           if (eff === 'stardust' && p.y < -8) ambientParticles[i] = makeAmbientParticle(eff, w, hy, false);
           else if (eff !== 'stardust' && (p.y > maxFall || p.x > w + 16 || p.x < -16)) ambientParticles[i] = makeAmbientParticle(eff, w, hy, false);
 
@@ -1279,95 +1321,111 @@
     }
 
     // Track real pixel pets (.ag-v2-mascot-actor & mini crabs) and stamp footprints on ambientTopHost
-    if (ambientTopHost && ambientTopHost.isConnected && ambientFpCanvas && ambientFpCtx) {
-      const cardRect = ambientTopHost.getBoundingClientRect();
-      const fw = Math.max(1, cardRect.width);
-      ambientFpCtx.clearRect(0, 0, fw, 26);
-      const actors = ambientTopHost.querySelectorAll('.ag-cs-dual-stage .ag-v2-mascot-actor, .ag-cs-dual-stage .ag-v2-mini-crab-canvas');
-      for (let i = 0; i < actors.length; i++) {
-        const act = actors[i];
-        const ar = act.getBoundingClientRect();
-        if (!ar || ar.width < 12 || Math.abs(ar.bottom - cardRect.top) > 30) continue;
-        const relX = ar.left + ar.width * 0.5 - cardRect.left;
-        if (relX < 6 || relX > fw - 6) continue;
-        let tr = petTrackMap.get(act);
-        if (!tr) {
-          tr = { lastX: relX, parity: 0 };
-          petTrackMap.set(act, tr);
-        } else if (Math.abs(relX - tr.lastX) >= 11) {
-          const dir = relX >= tr.lastX ? 1 : -1;
-          tr.lastX = relX;
-          tr.parity = 1 - tr.parity;
-          let fy = 15 + tr.parity * 2;
-          if (eff === 'snow' && ambientSnowSim) {
-            const surf = ambientSnowSim.getRidgeSurfaceOffset(relX);
-            if (surf.valid) {
-              fy = Math.max(3, Math.min(20, Math.round(11 + surf.drop - surf.height * 0.55) + tr.parity));
-              if (Math.random() < 0.65) ambientSnowSim.spawnPetKick(relX, dir);
+    if (ambientTopHost && ambientTopHost.isConnected && ambientFpCanvas && ambientFpCtx && hostRect) {
+      const fw = Math.max(1, hostRect.width);
+      if (ts - ambientActorsScannedAt >= 260) {
+        ambientActorsScannedAt = ts;
+        ambientCachedActors = Array.from(
+          ambientTopHost.querySelectorAll('.ag-cs-dual-stage .ag-v2-mascot-actor, .ag-cs-dual-stage .ag-v2-mini-crab-canvas')
+        );
+      } else if (ambientCachedActors.length > 0) {
+        ambientCachedActors = ambientCachedActors.filter((el) => el && el.isConnected);
+      }
+      const actors = ambientCachedActors;
+      const hasWork = actors.length > 0 || ambientFootprints.length > 0 || ambientSparks.length > 0;
+      if (!hasWork && !ambientFpCanvasWasDirty) {
+        // Skip empty footprint clearRect/loop
+      } else {
+        ambientFpCtx.clearRect(0, 0, fw, 26);
+        ambientFpCanvasWasDirty = false;
+        for (let i = 0; i < actors.length; i++) {
+          const act = actors[i];
+          const ar = act.getBoundingClientRect();
+          if (!ar || ar.width < 12 || Math.abs(ar.bottom - hostRect.top) > 30) continue;
+          const relX = ar.left + ar.width * 0.5 - hostRect.left;
+          if (relX < 6 || relX > fw - 6) continue;
+          let tr = petTrackMap.get(act);
+          if (!tr) {
+            tr = { lastX: relX, parity: 0 };
+            petTrackMap.set(act, tr);
+          } else if (Math.abs(relX - tr.lastX) >= 11) {
+            const dir = relX >= tr.lastX ? 1 : -1;
+            tr.lastX = relX;
+            tr.parity = 1 - tr.parity;
+            let fy = 15 + tr.parity * 2;
+            if (eff === 'snow' && ambientSnowSim) {
+              const surf = ambientSnowSim.getRidgeSurfaceOffset(relX);
+              if (surf.valid) {
+                fy = Math.max(3, Math.min(20, Math.round(11 + surf.drop - surf.height * 0.55) + tr.parity));
+                if (Math.random() < 0.65) ambientSnowSim.spawnPetKick(relX, dir);
+              }
+            }
+            ambientFootprints.push({ x: relX, y: fy, dir, life: 1.0 });
+            if (eff !== 'snow' && Math.random() < 0.6) {
+              ambientSparks.push({
+                x: relX,
+                y: fy,
+                vx: -dir * (0.25 + Math.random() * 0.5),
+                vy: -(0.3 + Math.random() * 0.55),
+                life: 1.0,
+                color: eff === 'sakura' ? '#f9a8d4' : (eff === 'stardust' ? t.gold : '#f59e0b')
+              });
             }
           }
-          ambientFootprints.push({ x: relX, y: fy, dir, life: 1.0 });
-          if (eff !== 'snow' && Math.random() < 0.6) {
-            ambientSparks.push({
-              x: relX,
-              y: fy,
-              vx: -dir * (0.25 + Math.random() * 0.5),
-              vy: -(0.3 + Math.random() * 0.55),
-              life: 1.0,
-              color: eff === 'sakura' ? '#f9a8d4' : (eff === 'stardust' ? t.gold : '#f59e0b')
-            });
+        }
+
+        for (let i = ambientFootprints.length - 1; i >= 0; i--) {
+          const fp = ambientFootprints[i];
+          fp.life -= dtMs / 3600;
+          if (fp.life <= 0) { ambientFootprints.splice(i, 1); continue; }
+          const a = Math.min(1, fp.life * 1.25);
+          ambientFpCtx.save();
+          if (eff === 'snow') {
+            ambientFpCtx.globalAlpha = a * 0.72;
+            ambientFpCtx.fillStyle = t.footprintMain;
+            ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+            ambientFpCtx.fillRect(Math.round(fp.x + (fp.dir > 0 ? 3 : -2)), Math.round(fp.y - 1), 2, 1);
+            ambientFpCtx.fillStyle = '#ffffff';
+            ambientFpCtx.globalAlpha = a * 0.42;
+            ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y + 2), 3, 1);
+          } else if (eff === 'stardust') {
+            ambientFpCtx.globalAlpha = a * 0.85;
+            ambientFpCtx.fillStyle = t.gold;
+            ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+            ambientFpCtx.globalAlpha = a * 0.45;
+            ambientFpCtx.fillStyle = t.accent;
+            ambientFpCtx.fillRect(Math.round(fp.x - 1), Math.round(fp.y - 1), 5, 1);
+          } else if (eff === 'sakura') {
+            ambientFpCtx.globalAlpha = a * 0.82;
+            ambientFpCtx.fillStyle = '#f472b6';
+            ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+            ambientFpCtx.fillStyle = '#fbcfe8';
+            ambientFpCtx.fillRect(Math.round(fp.x + 2), Math.round(fp.y - 1), 2, 1);
+          } else {
+            ambientFpCtx.globalAlpha = a * 0.85;
+            ambientFpCtx.fillStyle = '#f59e0b';
+            ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
+            ambientFpCtx.fillStyle = '#D97757';
+            ambientFpCtx.fillRect(Math.round(fp.x - 1), Math.round(fp.y + 1), 2, 1);
           }
+          ambientFpCtx.restore();
+          ambientFpCanvasWasDirty = true;
         }
-      }
 
-      for (let i = ambientFootprints.length - 1; i >= 0; i--) {
-        const fp = ambientFootprints[i];
-        fp.life -= dtMs / 3600;
-        if (fp.life <= 0) { ambientFootprints.splice(i, 1); continue; }
-        const a = Math.min(1, fp.life * 1.25);
-        ambientFpCtx.save();
-        if (eff === 'snow') {
-          ambientFpCtx.globalAlpha = a * 0.72;
-          ambientFpCtx.fillStyle = t.footprintMain;
-          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
-          ambientFpCtx.fillRect(Math.round(fp.x + (fp.dir > 0 ? 3 : -2)), Math.round(fp.y - 1), 2, 1);
-          ambientFpCtx.fillStyle = '#ffffff';
-          ambientFpCtx.globalAlpha = a * 0.42;
-          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y + 2), 3, 1);
-        } else if (eff === 'stardust') {
-          ambientFpCtx.globalAlpha = a * 0.85;
-          ambientFpCtx.fillStyle = t.gold;
-          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
-          ambientFpCtx.globalAlpha = a * 0.45;
-          ambientFpCtx.fillStyle = t.accent;
-          ambientFpCtx.fillRect(Math.round(fp.x - 1), Math.round(fp.y - 1), 5, 1);
-        } else if (eff === 'sakura') {
-          ambientFpCtx.globalAlpha = a * 0.82;
-          ambientFpCtx.fillStyle = '#f472b6';
-          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
-          ambientFpCtx.fillStyle = '#fbcfe8';
-          ambientFpCtx.fillRect(Math.round(fp.x + 2), Math.round(fp.y - 1), 2, 1);
-        } else {
-          ambientFpCtx.globalAlpha = a * 0.85;
-          ambientFpCtx.fillStyle = '#f59e0b';
-          ambientFpCtx.fillRect(Math.round(fp.x), Math.round(fp.y), 3, 2);
-          ambientFpCtx.fillStyle = '#D97757';
-          ambientFpCtx.fillRect(Math.round(fp.x - 1), Math.round(fp.y + 1), 2, 1);
+        for (let i = ambientSparks.length - 1; i >= 0; i--) {
+          const s = ambientSparks[i];
+          const stepScale = dtMs / 16.67;
+          s.x += s.vx * stepScale;
+          s.y += s.vy * stepScale;
+          s.life -= 0.036 * stepScale;
+          if (s.life <= 0) { ambientSparks.splice(i, 1); continue; }
+          ambientFpCtx.globalAlpha = s.life * 0.85;
+          ambientFpCtx.fillStyle = s.color;
+          ambientFpCtx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
+          ambientFpCanvasWasDirty = true;
         }
-        ambientFpCtx.restore();
+        ambientFpCtx.globalAlpha = 1;
       }
-
-      for (let i = ambientSparks.length - 1; i >= 0; i--) {
-        const s = ambientSparks[i];
-        s.x += s.vx;
-        s.y += s.vy;
-        s.life -= 0.036;
-        if (s.life <= 0) { ambientSparks.splice(i, 1); continue; }
-        ambientFpCtx.globalAlpha = s.life * 0.85;
-        ambientFpCtx.fillStyle = s.color;
-        ambientFpCtx.fillRect(Math.round(s.x), Math.round(s.y), 2, 2);
-      }
-      ambientFpCtx.globalAlpha = 1;
     }
 
     ambientRafId = requestAnimationFrame(tickAmbient);
@@ -1417,8 +1475,10 @@
     ambientSyncTimer = setTimeout(() => {
       ambientSyncTimer = null;
       mountAmbientComposer();
+      ambientResizeDirty = true;
+      ambientActorsScannedAt = 0;
       if (ambientMode === 'snow') syncAmbientSnowContext(false);
-    }, 120);
+    }, 220);
   }
 
   const onAmbientPrefsSync = (ev) => {
@@ -1449,7 +1509,10 @@
     }
   };
   const onAmbientResize = () => {
-    if (ambientMode !== 'off') resizeAmbientCanvases();
+    if (ambientMode !== 'off') {
+      ambientResizeDirty = true;
+      resizeAmbientCanvases();
+    }
   };
   document.addEventListener('__ag_v10_addon_prefs_sync', onAmbientPrefsSync);
   document.addEventListener('__ag_v10_metrics_sync', onAmbientMetricsSync);
@@ -1468,7 +1531,32 @@
           }
         }
         const t = m.target;
-        if (t && typeof t.closest === 'function' && t.closest('#ag-ambient-top-edge, #ag-ambient-corners, #ag-ambient-footprints-canvas, .ag-cs-crab, [data-testid="autoscroll-viewport"]')) continue;
+        if (t && typeof t.closest === 'function' && t.closest('#ag-ambient-top-edge, #ag-ambient-corners, #ag-ambient-footprints-canvas, .ag-cs-crab, [data-testid="autoscroll-viewport"], [data-markdown-root], pre, code, .monaco-editor, .xterm')) continue;
+        if (
+          ambientAnchorCard?.isConnected &&
+          ambientTopHost?.isConnected &&
+          t &&
+          t.nodeType === 1 &&
+          !ambientAnchorCard.contains(t) &&
+          !ambientTopHost.contains(t) &&
+          t !== ambientAnchorCard.parentElement &&
+          t !== ambientTopHost.parentElement
+        ) {
+          let maybeRelevant = false;
+          const added = m.addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            const n = added[j];
+            if (!n || n.nodeType !== 1) continue;
+            if (
+              (n.matches && n.matches('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer-card, [data-testid*="queue" i]')) ||
+              (n.firstElementChild && n.querySelector && n.querySelector('.surface-composer-card, [data-testid="agent-input-box"]'))
+            ) {
+              maybeRelevant = true;
+              break;
+            }
+          }
+          if (!maybeRelevant) continue;
+        }
         scheduleAmbientSync();
         return;
       }

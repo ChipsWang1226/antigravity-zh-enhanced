@@ -34,6 +34,7 @@
   let currentDragMode = readMascotDragMode();
   let stageEl = null;
   let anchorCard = null;
+  let primaryComposerEl = null;
   let anchorKind = 'composer';
   let anchorHoverEl = null;
   let anchorWrap = null;
@@ -96,7 +97,7 @@
         if (pr && pr.height >= 2) {
           if (isValidTray(prev, composerRect.top)) {
             const txt = String(prev.textContent || '');
-            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
+            const looksLikeQueue = /排队发送消息|Queued|智能体完成工作后发送|佇列|代理完成後傳送/i.test(txt) || Boolean(prev.querySelector?.('button, [role="button"], [data-testid*="queue" i]'));
             if (looksLikeQueue) return { host: prev, kind: 'queued', hoverEl: prev, wrapEl: null };
           }
           break;
@@ -156,6 +157,7 @@
     }
     anchorKind = 'composer';
     anchorHoverEl = null;
+    primaryComposerEl = null;
     try { document.documentElement.removeAttribute('data-ag-cs-has-crab'); } catch (_) {}
   }
 
@@ -164,6 +166,7 @@
     if (currentMode === 'off') { unmountRig(); return; }
     const card = findPrimaryCard();
     if (!card) { unmountRig(); return; }
+    primaryComposerEl = card.closest('[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer') || card;
     const resolved = findMascotHost(card);
     const host = resolved.host || card;
     const nextKind = resolved.kind || 'composer';
@@ -231,7 +234,7 @@
 
   function scheduleSync() {
     if (disposed || syncTimer) return;
-    syncTimer = setTimeout(() => { syncTimer = null; syncMascot(); }, 90);
+    syncTimer = setTimeout(() => { syncTimer = null; syncMascot(); }, 150);
   }
 
   const onPrefsSync = (ev) => {
@@ -272,28 +275,103 @@
   };
   document.addEventListener('contextmenu', onPetContext, true);
 
+  let hoverRectCache = null;
+  let hoverRectCacheEl = null;
+  let hoverRectCacheTs = 0;
+  let hoverMoveRaf = 0;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
   const onPointerMoveQueuedPass = (ev) => {
     if (!stageEl) return;
     const targetEl = anchorHoverEl;
     if (!targetEl || !targetEl.isConnected) {
+      hoverRectCache = null;
+      hoverRectCacheEl = null;
       if (stageEl.hasAttribute('data-ag-mascot-pass')) stageEl.removeAttribute('data-ag-mascot-pass');
       return;
     }
-    const r = targetEl.getBoundingClientRect();
-    const insideBody = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top + 8 && ev.clientY <= r.bottom;
-    stageEl.toggleAttribute('data-ag-mascot-pass', insideBody);
+    lastPointerX = ev.clientX;
+    lastPointerY = ev.clientY;
+    if (hoverMoveRaf) return;
+    hoverMoveRaf = requestAnimationFrame(() => {
+      hoverMoveRaf = 0;
+      if (!stageEl || !anchorHoverEl || !anchorHoverEl.isConnected) return;
+      const now = Date.now();
+      if (!hoverRectCache || hoverRectCacheEl !== anchorHoverEl || now - hoverRectCacheTs > 180) {
+        hoverRectCacheEl = anchorHoverEl;
+        hoverRectCache = anchorHoverEl.getBoundingClientRect();
+        hoverRectCacheTs = now;
+      }
+      const r = hoverRectCache;
+      const insideBody = lastPointerX >= r.left && lastPointerX <= r.right && lastPointerY >= r.top + 8 && lastPointerY <= r.bottom;
+      stageEl.toggleAttribute('data-ag-mascot-pass', insideBody);
+    });
   };
   document.addEventListener('pointermove', onPointerMoveQueuedPass, { passive: true });
 
+  const MASCOT_SKIP_SEL = '.ag-cs-crab, [data-ag-owned="1"], [data-markdown-root], pre, code, .monaco-editor, .xterm';
+  const MASCOT_INTEREST_SEL = '[data-testid="agent-input-box"], [id="antigravity.agentSidePanelInputBox"], .surface-composer, .surface-composer-card, [data-testid="model-selector-trigger"], [data-testid="input-cancel-button"], [data-testid="stop-button"], [data-testid="model-selector-panel"], [data-testid="slash-command-menu"], [data-testid="permissions-menu"], [data-testid="interaction-takeover-card"], [data-testid*="queue" i]';
+  function isMascotRelevantNode(n) {
+    if (!n || n.nodeType !== 1) return false;
+    if (n.matches && n.matches(MASCOT_INTEREST_SEL)) return true;
+    return Boolean(n.firstElementChild && n.querySelector && n.querySelector(MASCOT_INTEREST_SEL));
+  }
+  const onMascotVisChange = () => {
+    if (!disposed && !document.hidden) {
+      hoverRectCache = null;
+      scheduleSync();
+    }
+  };
+  document.addEventListener('visibilitychange', onMascotVisChange);
   function startMascotBoot() {
     if (disposed) return;
     if (typeof MutationObserver === 'function' && document.body && !observer) {
       observer = new MutationObserver((muts) => {
+        if (document.hidden) return;
+        let relevant = false;
+        const compParent = primaryComposerEl && primaryComposerEl.isConnected ? primaryComposerEl.parentElement : null;
         for (let i = 0; i < muts.length; i++) {
-          const t = muts[i].target;
-          if (t && typeof t.closest === 'function' && t.closest('.ag-cs-crab')) return;
+          const m = muts[i];
+          const t = m.target;
+          if (t && typeof t.closest === 'function' && t.closest(MASCOT_SKIP_SEL)) continue;
+          if (m.type === 'attributes') {
+            if (t === document.documentElement || t === document.body || (t && t.matches && t.matches(MASCOT_INTEREST_SEL))) {
+              relevant = true;
+              break;
+            }
+            continue;
+          }
+          if (!anchorCard || !anchorCard.isConnected || !primaryComposerEl || !primaryComposerEl.isConnected) {
+            relevant = true;
+            break;
+          }
+          if (
+            t &&
+            t.nodeType === 1 &&
+            (t === anchorCard ||
+              anchorCard.contains(t) ||
+              t === primaryComposerEl ||
+              primaryComposerEl.contains(t) ||
+              (compParent && t === compParent))
+          ) {
+            relevant = true;
+            break;
+          }
+          const added = m.addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            if (isMascotRelevantNode(added[j])) { relevant = true; break; }
+          }
+          if (relevant) break;
+          const removed = m.removedNodes;
+          for (let k = 0; k < removed.length; k++) {
+            if (isMascotRelevantNode(removed[k])) { relevant = true; break; }
+          }
+          if (relevant) break;
         }
-        scheduleSync();
+        if (relevant) {
+          hoverRectCache = null;
+          scheduleSync();
+        }
       });
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-ag-theme-mode', 'aria-expanded', 'disabled'] });
     }
@@ -309,8 +387,10 @@
     disposed = true;
     document.removeEventListener('DOMContentLoaded', startMascotBoot);
     if (syncTimer) { clearTimeout(syncTimer); syncTimer = null; }
+    if (hoverMoveRaf) { cancelAnimationFrame(hoverMoveRaf); hoverMoveRaf = 0; }
     if (observer) { try { observer.disconnect(); } catch (_) {} observer = null; }
     document.removeEventListener('__ag_v10_addon_prefs_sync', onPrefsSync);
+    document.removeEventListener('visibilitychange', onMascotVisChange);
     document.removeEventListener('contextmenu', onPetContext, true);
     document.removeEventListener('pointermove', onPointerMoveQueuedPass, true);
     document.removeEventListener('pointermove', onPointerMoveQueuedPass);

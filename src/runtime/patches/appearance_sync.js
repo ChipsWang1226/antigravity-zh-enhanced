@@ -79,6 +79,9 @@
       const npModel = String(boot.nextPromptModel || 'gemini-2.5-flash');
       return en
         ? {
+            drawerTitle: 'Patch Enhancements',
+            themeLangTitle: 'Theme & Appearance',
+            quotaSecTitle: 'Quota Bar',
             sectionTitle: 'Smart Enhancements',
             sectionSub: 'Post-compaction rehydration hook & next-prompt prediction',
             rehydrateLabel: 'Post-Compact Rehydration (Hook)',
@@ -150,6 +153,9 @@
             offText: 'Off'
           }
         : {
+            drawerTitle: '整合包增强设置',
+            themeLangTitle: '主题与外观',
+            quotaSecTitle: '常驻配额条',
             sectionTitle: '智能增强工具',
             sectionSub: '长对话防失忆、交互增强与本地只读预览（首次默认全开，升级保留设置）',
             rehydrateLabel: '压缩后防失忆（PreInvocation Hook）',
@@ -210,7 +216,7 @@
             ],
             cosmosRainOn: '代码雨：开',
             cosmosRainOff: '代码雨：关',
-            updateLabel: '汉化增强补丁更新',
+            updateLabel: '整合包增强更新',
             updateSubOk: `当前已安装 __PATCH_DISPLAY__ · 有新版时仅在设置入口轻提示`,
             updateSubFound: (ver) => `发现新版本 ${ver}（当前 __PATCH_DISPLAY__）`,
             updatePillFound: (ver) => `新版 ${ver}`,
@@ -250,7 +256,47 @@
       return true;
     }
 
+    const PATCH_DRAWER_OPEN_LS_KEY = 'ag_v10_patch_drawer_open';
+    function readPatchDrawerOpen() {
+      try {
+        const raw = String(v10ReadStorage(PATCH_DRAWER_OPEN_LS_KEY) || '').trim().toLowerCase();
+        return raw === '1' || raw === 'true' || raw === 'open';
+      } catch (_) {
+        return false;
+      }
+    }
+    function setPatchDrawerOpen(open) {
+      const next = Boolean(open);
+      if (typeof window.__agSetPatchDrawerOpen === 'function') {
+        window.__agSetPatchDrawerOpen(next ? '1' : '0');
+      } else {
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(PATCH_DRAWER_OPEN_LS_KEY, next ? '1' : '0');
+          }
+        } catch (_) {}
+      }
+      const drawers = document.querySelectorAll('[data-ag-patch-settings-drawer="1"]');
+      for (let i = 0; i < drawers.length; i++) {
+        const d = drawers[i];
+        d.setAttribute('data-expanded', next ? 'true' : 'false');
+        const btn = d.querySelector('[data-ag-patch-drawer-toggle="1"]');
+        if (btn) btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+        const body = d.querySelector('[data-ag-patch-drawer-body="1"]');
+        if (body) body.style.display = next ? '' : 'none';
+      }
+    }
+
     function syncAppearanceFontRows() {
+      if (
+        typeof document === 'undefined' ||
+        typeof document.querySelector !== 'function' ||
+        !document.querySelector(
+          '[data-ag-patch-settings-drawer="1"], [data-ag-font-section="1"], [data-ag-font-slot-row], [data-ag-font-size-row="1"], [data-ag-enhance-section="1"], [data-ag-rehydrate-row="1"], [data-ag-next-prompt-row="1"], [data-ag-addon-subrow], [data-ag-addon-row], [data-ag-patch-update-row="1"]'
+        )
+      ) {
+        return;
+      }
       const prefs = window.__ag_v10_font_prefs || readV10FontPrefs();
       const en = isUiEnglish();
       const fsStr = getFontUiStrings();
@@ -472,7 +518,7 @@
       const updPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true, ignoredVersion: '' };
       const lastUpdInfo = window.__ag_v10_last_patch_update || null;
       const updIgnored = Boolean(lastUpdInfo && updPrefs.ignoredVersion && (updPrefs.ignoredVersion === lastUpdInfo.latestVersion || updPrefs.ignoredVersion === lastUpdInfo.latestTag));
-      const updHasNew = Boolean(lastUpdInfo && lastUpdInfo.ok && lastUpdInfo.hasUpdate && lastUpdInfo.latestDisplay && !updIgnored);
+      const updHasNew = Boolean(updPrefs.autoCheck !== false && lastUpdInfo && lastUpdInfo.ok && lastUpdInfo.hasUpdate && lastUpdInfo.latestDisplay && !updIgnored);
       const updRows = document.querySelectorAll('[data-ag-patch-update-row="1"]');
       const updModuleOn = MODULES.patchUpdateCheck !== false;
       for (let i = 0; i < updRows.length; i++) {
@@ -513,7 +559,33 @@
           if (b.textContent !== wantTxt) b.textContent = wantTxt;
         }
       }
+
+      const drawers = document.querySelectorAll('[data-ag-patch-settings-drawer="1"]');
+      for (let i = 0; i < drawers.length; i++) {
+        const dr = drawers[i];
+        const dTitle = dr.querySelector('[data-ag-patch-drawer-title="1"]');
+        if (dTitle && dTitle.textContent !== enhStr.drawerTitle) dTitle.textContent = enhStr.drawerTitle;
+        const dPill = dr.querySelector('[data-ag-patch-drawer-upd-pill="1"]');
+        if (dPill) {
+          const showDrawerPill = updModuleOn && updHasNew;
+          dPill.style.display = showDrawerPill ? 'inline-flex' : 'none';
+          const wantPill = showDrawerPill ? enhStr.updatePillFound(lastUpdInfo.latestDisplay) : '';
+          if (dPill.textContent !== wantPill) dPill.textContent = wantPill;
+        }
+        const tlTitle = dr.querySelector('[data-ag-patch-sec-title="theme-lang"]');
+        if (tlTitle && tlTitle.textContent !== enhStr.themeLangTitle) tlTitle.textContent = enhStr.themeLangTitle;
+        const qTitle = dr.querySelector('[data-ag-patch-sec-title="quota"]');
+        if (qTitle && qTitle.textContent !== enhStr.quotaSecTitle) qTitle.textContent = enhStr.quotaSecTitle;
+        const qSec = dr.querySelector('[data-ag-patch-sec="quota"]');
+        const qCard = dr.querySelector('[data-ag-patch-card="quota"]');
+        if (qSec && qCard) {
+          const hasQuotaRows = Boolean(qCard.childNodes && qCard.childNodes.length > 0);
+          qSec.style.display = hasQuotaRows ? '' : 'none';
+        }
+      }
     }
     window.__ag_sync_font_rows_fn = syncAppearanceFontRows;
+    window.__ag_set_patch_drawer_open_fn = setPatchDrawerOpen;
+    window.__ag_read_patch_drawer_open_fn = readPatchDrawerOpen;
 
     function mountWarmNightBtnOnGroup(group) {

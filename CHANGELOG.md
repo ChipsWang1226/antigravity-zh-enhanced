@@ -6,6 +6,50 @@ All notable changes to **antigravity-zh-enhanced** are documented in this file.
 
 ---
 
+## [v1.8.00] - 2026-12-25 (`20261225-v1.8.00`)
+
+### 📢 重大架构转型：正式退役外挂 DOM 汉化，全面转向主题美化与功能增强整合包
+
+由于 **Google 官方已正式下发内置中文支持（如繁体中文 `zh-TW`）**，本版本正式取消补丁的整页 DOM 汉化层，全面轻量化并专注于主题美化与功能增强体验：
+
+- **彻底移除旧版汉化体系**：删除 `data/*`、`assets/dictionary.json`、`assets/dynamic_regex.json`、`src/runtime/patches/i18n_*`、`build_assets.py` 中的 `DEFAULT_EXCLUDE_I18N` / `normalizeOverrideDict()` / DOM `MutationObserver` 翻译器、`antigravity_patcher.py` 中的原生 Electron 菜单/弹窗文案硬替换，以及整合包设置中多余的 `[ EN | 中文 ]` 语言切换开关（用户本机 `~/.gemini/antigravity/patch_user/i18n.override.json` 保留不动、不再读取）。
+- **官方多语言原生兼容**：完整保留 Antigravity `2.43.1` 官方语言渲染（零翻译开销、零冲突）；补丁自绘增强界面保持清晰简体中文，并补齐官方繁体中文兼容性（上下文圆环 `Usage / 用量 / 配額`、猫娘确认按钮 `繼續/核准/允許/拒絕/略過/確認`、宠物与氛围排队态「佇列」、配额条主题文案 `系統/跟隨系統/淺色/深色/選取專案`）。
+- **新增可选早期注入钩子**：`src/backend/core.js` 与 `build_assets.py` 新增通用可选的 `~/.gemini/antigravity/patch_user/early_custom.js`（document-start）加载钩子，默认不存在且零副作用。
+
+### 🐛 集中修复 10 项高 / 中 / 低优先级缺陷 & 界面优化
+
+- **修复推理等级滑块误隐藏「设置 → 模型」二级子菜单**：将 4 条隐藏 CSS 选择器限定在 `body:has(.ces-ag-panel-enhanced)` 下，并在 `findOrchestratorSubmenu()` 增加 `findAntigravityPanel(d)` 守卫（`antigravity_patcher.py`）。
+- **#1 `early_custom.js` 宿主守卫**：在 `runOptionalUserEarlyCustomJs()` 中补充 `isLikelyAgyHost()` 过滤，避免子 frame 或非宿主页面误执行（`build_assets.py`）。
+- **#2 禁用推理滑条 IDE 反向代理误请求**：设置 `window.__agCodexSliderAllowIdeProxy = false` 并门控 `resolveHostBridge()`，消除桌面端 `127.0.0.1` 启动请求 `/__ag_codex_slider/*` 导致的 404、`EventSource` 报错与失效更新/卸载区（`src/plugins/effort_slider_suffix.js`、`antigravity_patcher.py`）。
+- **#3 「跟随系统」开关跨重挂载保活**：在创建及重扫复用 `sfRow` 时均绑定/更新 `swBtn.__ag_live_theme_group = group`，并在 `__ag_handle_sys_follow_toggle` 增加 `live group → 抽屉父节点 → .agy-card → document` 多级回退（`build_assets.py`）。
+- **#4 自动检查更新关闭彻底拦截后台联网与提示**：主进程 `activeConfig` 读取 `autoCheckPatchUpdates` 并新增 `readPatchUpdateAutoCheckPref()` 读取 `app_storage.json` 门控启动定时器；渲染层 `updHasNew` 与 `v10:patch-update:available` 监听同步受 `autoCheck !== false` 门控（`src/backend/core.js`、`appearance_sync.js`、`runtime_tail.js`）。
+- **#5 下一句预测 2.41+/2.43.1 审批门控与 `turnSig` 防碰撞**：补齐 `inline-permission-card` / `interaction-takeover-card` / `inline-permission-scope-*` / `inline-card-option-*` 等选择器；`computeConversationTurnSig()` 改为优先读取 `m.sig` 并使用 FNV-1a 内容哈希替代固定长度（`src/runtime/patches/next_prompt_ghost.js`）。
+- **#6 Remote SSH 指标中文与圆环字段对齐**：移除 `ctx?.modules?.i18n === false` 强制英文逻辑，并补齐 `ringTooltipHtml` 与 `contextFraction`（`upstream_ghang/remote-metrics.js`）。
+- **#7 推理滑条多语言用量防误触与档位解析**：`findViewUsageTrigger()` 兼容 `檢視用量 / 查看用量 / 用量` 300ms 悬停防误触；扩展 `AG_MODEL_LABEL_RE`、`AG_DISPLAY_EFFORT_RE` 与 `normalizeEffortKey()` 兼容 `無/无/低/中/高/特高/極高/极高/最高/最大`（`antigravity_patcher.py`）。
+- **#8 `enabled: false` 清理与热更新卸载**：禁用分支补齐移除 `cosmos` 双按钮与属性；`onUserConfigUpdatedIpc` 在运行中切至 `enabled: false` 时执行完整热卸载（`build_assets.py`、`src/runtime/patches/runtime_tail.js`）。
+- **#9 折叠抽屉展开状态跨端口持久化**：将 `ag_v10_patch_drawer_open` 接入 `V10_STORAGE_KEYS` / `ag.patch.drawerOpen`（`boot_storage.js`、`appearance_sync.js`）。
+- **#10 猫娘繁中占位项目名过滤**：补充排除 `選擇專案|切換專案|專案`（`src/runtime/mw/06_neko_widget.js`）。
+- **视觉与文档同步**：提升 `.ag-font-size-btn[data-active="true"]` 在浅色/Claude 暖色主题下的选中态对比度（`--onyx-raised` + 细边框阴影 + `font-weight: 600`）；更新 `docs/images/` 4 张新版实机截图、`NOTICE`（补齐 `rimesekai/antigravity-file-preview` 与 `gggGalvin/cosmo-dual`）、`README.md` / `README_EN.md` 与 CLI 说明文案，并在 `test_suite.py` 新增全量回归断言。
+
+> **English Summary**: Major milestone release **`v1.8.00`** pivots this project from a DOM localization patch into a pure **Theme & Enhancement Suite**. Following Google's rollout of native built-in Chinese localization (`zh-TW`) in Antigravity, all legacy DOM dictionary files (`data/*`, `assets/dictionary.json`, `assets/dynamic_regex.json`), native Electron menu overrides, and the redundant `[ EN | 中文 ]` switcher have been cleanly retired for zero DOM translation overhead and full compatibility with official locales. All patch-owned UIs remain crisp Chinese. This release also adds an optional `patch_user/early_custom.js` document-start hook, fixes the Effort Slider hiding `Settings → Models` submenus, resolves **10 high/medium/low-priority bugs** (#1–#10), boosts active button contrast inside the settings drawer across light/warm themes, refreshes 4 screenshots in `docs/images/`, and syncs `NOTICE`, docs, CLI descriptions, and regression tests.
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 汉化与美化补丁（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-zh-enhanced
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.7.1...v1.8.00](https://github.com/ChipsWang1226/antigravity-zh-enhanced/compare/v1.7.1...v1.8.00)
+
+---
+
 ## [v1.7.1] - 2026-12-21 (`20261221-v1.7.1`)
 
 ### 🛠️ 宇宙双境深浅双按钮拆分 & 深色星渊透明层修复

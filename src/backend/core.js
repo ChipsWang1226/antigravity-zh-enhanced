@@ -1,4 +1,3 @@
-let uiLangOverride = null; // null | 'en' | 'target'
 let lastBundleDigest = '';
 let cachedCustomFonts = { sig: '', probedAt: 0, list: [] };
 
@@ -162,7 +161,6 @@ function readUserBundle() {
   }
   const modules = Object.assign(
     {
-      i18n: true,
       metrics: true,
       tokenAnalytics: true,
       composerWaxSeal: true,
@@ -189,15 +187,12 @@ function readUserBundle() {
     modules.tokenAnalytics = false;
   }
   modules.metricsCapsule = modules.metrics;
-  if (uiLangOverride === 'en') modules.i18n = false;
-  else if (uiLangOverride === 'target') modules.i18n = true;
 
   if (
     activeConfig &&
     (contextLimit !== activeConfig.contextLimit ||
       contextLimitOverride !== activeConfig.contextLimitOverride ||
-      metricsMode !== activeConfig.metricsMode ||
-      modules.i18n !== activeConfig.modules?.i18n)
+      metricsMode !== activeConfig.metricsMode)
   ) {
     metricsCache.clear();
     lastBestEffortPayloadCache.clear();
@@ -209,8 +204,8 @@ function readUserBundle() {
   const customEditors = Array.isArray(userCfg.installedEditors) ? userCfg.installedEditors : [];
   const customCss = modules.customCss !== false ? readTextSafe(path.join(USER_DIR, 'custom.css'), '') : '';
   const customJs = modules.customJs !== false ? readTextSafe(path.join(USER_DIR, 'custom.js'), '') : '';
+  const earlyCustomJs = modules.customJs !== false ? readTextSafe(path.join(USER_DIR, 'early_custom.js'), '') : '';
   const customJsHash = customJs ? crypto.createHash('sha256').update(customJs).digest('hex').slice(0, 16) : '';
-  const i18nOverride = installedLocale === 'none' ? {} : normalizeOverrideDict(readJsonSafe(path.join(USER_DIR, 'i18n.override.json'), {}));
 
   let installedEditors = [];
   try {
@@ -236,6 +231,7 @@ function readUserBundle() {
     themeVars,
     darkThemeVars,
     nextPrompt: nextPromptCfgRaw,
+    autoCheckPatchUpdates: userCfg.autoCheckPatchUpdates !== false,
     endpoints: [LOCAL_ENDPOINT]
   };
 
@@ -253,8 +249,8 @@ function readUserBundle() {
     darkThemeVars,
     customCss,
     customJs,
+    earlyCustomJs,
     customJsHash,
-    i18nOverride,
     installedEditors,
     customFonts,
     rehydrateEnabled,
@@ -1033,21 +1029,6 @@ function initPatchBackend() {
     }
   });
 
-  ipcMain.on('v10:ui-lang:set', (_event, rawLang) => {
-    const nextLang = String(rawLang || '').trim().toLowerCase() === 'en' ? 'en' : 'target';
-    if (uiLangOverride === nextLang) return;
-    uiLangOverride = nextLang;
-    if (activeConfig.modules) {
-      activeConfig.modules.i18n = nextLang !== 'en';
-    }
-    metricsCache.clear();
-    lastBestEffortPayloadCache.clear();
-    metricsConfigEpoch += 1;
-    for (const sub of subscribers.values()) {
-      syncForSubscriber(sub, true);
-    }
-  });
-
   ipcMain.on('v10:metrics:subscribe', (event, rawPayload) => {
     const sender = event.sender;
     if (!sender || sender.isDestroyed()) return;
@@ -1605,9 +1586,46 @@ function initPatchBackend() {
     }
   });
 
-  // 应用启动 5 秒后后台静默检查一次新版本（遵循 6 小时节流与 autoCheckPatchUpdates 配置）
-  if (activeConfig.enabled && activeConfig.autoCheckPatchUpdates !== false && activeConfig.modules?.patchUpdateCheck !== false) {
+  // 读取渲染层持久化的 ag.patch.updatePrefs.autoCheck（app_storage.json），确保用户关闭自动检查后主进程也不再后台联网
+  const readPatchUpdateAutoCheckPref = () => {
+    try {
+      const storageCandidates = [];
+      if (app && typeof app.getPath === 'function') {
+        try { storageCandidates.push(path.join(app.getPath('userData'), 'app_storage.json')); } catch {}
+      }
+      if (process.platform === 'darwin') {
+        storageCandidates.push(path.join(os.homedir(), 'Library', 'Application Support', 'Antigravity', 'app_storage.json'));
+      } else if (process.platform === 'win32' && process.env.APPDATA) {
+        storageCandidates.push(path.join(process.env.APPDATA, 'Antigravity', 'app_storage.json'));
+      } else {
+        storageCandidates.push(path.join(os.homedir(), '.config', 'Antigravity', 'app_storage.json'));
+      }
+      for (const sp of storageCandidates) {
+        if (!sp || !fs.existsSync(sp)) continue;
+        const data = readJsonSafe(sp, null);
+        const rawPref = data && typeof data === 'object' ? data['ag.patch.updatePrefs'] : null;
+        if (typeof rawPref === 'string' && rawPref.trim()) {
+          const parsed = JSON.parse(rawPref);
+          if (parsed && typeof parsed === 'object' && typeof parsed.autoCheck === 'boolean') {
+            return parsed.autoCheck;
+          }
+        }
+      }
+    } catch {}
+    return true;
+  };
+
+  // 应用启动 5 秒后后台静默检查一次新版本（遵循 6 小时节流、autoCheckPatchUpdates 与前端 autoCheck 开关）
+  if (
+    activeConfig.enabled &&
+    activeConfig.autoCheckPatchUpdates !== false &&
+    activeConfig.modules?.patchUpdateCheck !== false &&
+    readPatchUpdateAutoCheckPref() !== false
+  ) {
     const startupTimer = setTimeout(() => {
+      if (!activeConfig.enabled || activeConfig.autoCheckPatchUpdates === false || activeConfig.modules?.patchUpdateCheck === false || readPatchUpdateAutoCheckPref() === false) {
+        return;
+      }
       void runPatchUpdateCheck({ force: false }).then((res) => {
         if (res && res.ok && res.hasUpdate && webContents && typeof webContents.getAllWebContents === 'function') {
           for (const wc of webContents.getAllWebContents()) {

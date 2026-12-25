@@ -272,6 +272,57 @@
     const onUserConfigUpdatedIpc = (_ev, nextBundle) => {
       if (!nextBundle || typeof nextBundle !== 'object') return;
       try {
+        if (nextBundle.enabled === false) {
+          if (typeof window.__ag_set_next_prompt_enabled === 'function') {
+            try { window.__ag_set_next_prompt_enabled(false, false); } catch (e) {}
+          }
+          window.__ag_v10_last_patch_update = null;
+          v10DispatchCustomEvent('__ag_v10_patch_update_module_sync', JSON.stringify({ enabled: false }));
+          const cleanupMainWorldScript = `(function() {
+            try {
+              if (typeof window.__ag_native_mw_cleanup === 'function') window.__ag_native_mw_cleanup();
+            } catch (e) {}
+            try {
+              if (Array.isArray(window.__ag_v10_main_cleanup_fns)) {
+                var list = window.__ag_v10_main_cleanup_fns.splice(0, window.__ag_v10_main_cleanup_fns.length);
+                for (var i = 0; i < list.length; i++) {
+                  try { if (typeof list[i] === 'function') list[i](); } catch (e) {}
+                }
+              }
+            } catch (e) {}
+          })();`;
+          if (V10_WEBFRAME && typeof V10_WEBFRAME.executeJavaScript === 'function') {
+            try { Promise.resolve(V10_WEBFRAME.executeJavaScript(cleanupMainWorldScript)).catch(() => {}); } catch (e) {}
+          } else {
+            try { new Function(cleanupMainWorldScript)(); } catch (e) {}
+          }
+          try {
+            if (Array.isArray(window.__ag_cleanup_fns) && window.__ag_cleanup_fns.length > 0) {
+              const fns = window.__ag_cleanup_fns.splice(0, window.__ag_cleanup_fns.length);
+              for (let i = 0; i < fns.length; i++) {
+                try { if (typeof fns[i] === 'function') fns[i](); } catch (e) {}
+              }
+            }
+          } catch (e) {}
+          try {
+            ['ag-font-faces', 'ag-custom-fonts', 'ag-ui-widgets', 'ag-user-theme-vars', 'antigravity-user-custom-style', 'ag-v10-font-override', 'ag-live-metrics-tooltip', 'ag-theme-btn-tooltip', 'ag-np-ghost-bar', 'ag-swarm-google-fonts', 'ag-google-sans-flex-fonts'].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.remove();
+            });
+            document.querySelectorAll('[data-ag-patch-settings-drawer="1"], [data-ag-sys-follow-row="1"], [data-ag-lang-row="1"], button[data-ag-warm-night-btn], button[data-ag-morandi-btn], button[data-ag-cosmos-btn], button[data-ag-cosmos-dark-btn], #ag-live-metrics-pill, .ag-live-metrics-pill, [data-ag-metrics-pill], svg[data-ag-agy-logo="1"], svg[data-ag-claude-spark="1"]').forEach((el) => el.remove());
+            if (document.documentElement) {
+              ['data-ag-preset', 'data-ag-dark-preset', 'data-ag-theme-mode', 'data-ag-cosmos-active', 'data-ag-ctx-ring-enhance', 'data-ag-lang', 'data-ag-suppress-native-tt'].forEach((attr) => {
+                document.documentElement.removeAttribute(attr);
+              });
+            }
+          } catch (e) {}
+          if (typeof restoreNativeSurfaces === 'function') {
+            try { restoreNativeSurfaces(); } catch (e) {}
+          }
+          window.__ag_runtime_disabled_hot = true;
+          return;
+        }
+        if (window.__ag_runtime_disabled_hot) return;
         if (nextBundle.modules && typeof nextBundle.modules === 'object') {
           Object.assign(MODULES, nextBundle.modules, {
             googleFonts: false,
@@ -319,15 +370,6 @@
           } catch (e) {}
         }
 
-        if (nextBundle.i18nOverride && typeof nextBundle.i18nOverride === 'object') {
-          rebuildUserI18nOverride(nextBundle.i18nOverride);
-          if (typeof document !== 'undefined' && document.body && typeof restoreAllTranslations === 'function') {
-            restoreAllTranslations(document.body);
-            if (typeof window.__ag_apply_i18n_dom_state === 'function') {
-              window.__ag_apply_i18n_dom_state();
-            }
-          }
-        }
         if (typeof nextBundle.customJs === 'string') {
           USER_CUSTOM_JS_TEXT = nextBundle.customJs;
           const nextHash = String(nextBundle.customJsHash || '');
@@ -340,6 +382,8 @@
     };
     const onPatchUpdateAvailIpc = (_ev, payload) => {
       if (payload && typeof payload === 'object') {
+        const updPrefs = typeof window.__agReadPatchUpdatePrefs === 'function' ? window.__agReadPatchUpdatePrefs() : { autoCheck: true };
+        if (updPrefs && updPrefs.autoCheck === false) return;
         window.__ag_v10_last_patch_update = payload;
         if (typeof window.__ag_sync_font_rows_fn === 'function') {
           try { window.__ag_sync_font_rows_fn(); } catch (e) {}
