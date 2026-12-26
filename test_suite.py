@@ -1589,6 +1589,53 @@ assertEq('No DOM i18n: update label is 整合包增强更新', noI18nUpdLbl.text
 noI18nProbe.remove();
 noI18nDrawer.remove();
 
+// Dynamic hot-disable -> hot-reenable round-trip test via v10:user-config:updated
+const __mockComposerBox = makeEl('div', null, { attrs: { class: 'surface-composer', 'data-ag-has-tray': '1' } });
+const __mockTrayChild = makeEl('div', null, { attrs: { 'data-ag-composer-tray': '1' } });
+__mockComposerBox.appendChild(__mockTrayChild);
+document.body.appendChild(__mockComposerBox);
+assertEq('Pre-hot-disable composer tray listeners bound', window.__ag_composer_tray_listeners_bound, true);
+const __preHotPreset = document.documentElement.getAttribute('data-ag-preset');
+const __preHotCustomDisabled = document.getElementById('ag-custom-fonts').disabled;
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, { enabled: false }));
+assertEq('Hot-disable sets __ag_runtime_disabled_hot', window.__ag_runtime_disabled_hot, true);
+assertEq('Hot-disable unbinds composer tray listeners', window.__ag_composer_tray_listeners_bound, false);
+assertEq('Hot-disable clears data-ag-has-tray', __mockComposerBox.getAttribute('data-ag-has-tray'), null);
+assertEq('Hot-disable clears data-ag-composer-tray', __mockTrayChild.getAttribute('data-ag-composer-tray'), null);
+assertEq('Hot-disable removes #ag-ui-widgets', document.getElementById('ag-ui-widgets'), null);
+assertEq('Hot-disable removes #ag-font-faces', document.getElementById('ag-font-faces'), null);
+assertEq('Hot-disable removes #ag-custom-fonts', document.getElementById('ag-custom-fonts'), null);
+assertEq('Hot-disable removes #ag-user-plugin-widgets', document.getElementById('ag-user-plugin-widgets'), null);
+assertEq('Hot-disable clears data-ag-lang', document.documentElement.getAttribute('data-ag-lang'), null);
+assertEq('Hot-disable clears data-ag-wax-seal', document.documentElement.getAttribute('data-ag-wax-seal'), null);
+assertEq('Hot-disable clears data-ag-preset', document.documentElement.getAttribute('data-ag-preset'), null);
+assertEq('Hot-disable keeps v10:user-config:updated listener alive', Array.isArray(__ipcListeners['v10:user-config:updated']) ? __ipcListeners['v10:user-config:updated'].length : (typeof __ipcListeners['v10:user-config:updated'] === 'function' ? 1 : 0), 1);
+
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, { enabled: true }));
+assertEq('Hot-reenable clears __ag_runtime_disabled_hot', window.__ag_runtime_disabled_hot, false);
+assertEq('Hot-reenable rebinds composer tray listeners cleanly', window.__ag_composer_tray_listeners_bound, true);
+__mockComposerBox.remove();
+assertEq('Hot-reenable restores patch version', window.__ag_patch_version, '__EXPECTED_BUILD_ID__');
+assertEq('Hot-reenable recreates #ag-ui-widgets', !!document.getElementById('ag-ui-widgets'), true);
+assertEq('Hot-reenable keeps #ag-ui-widgets enabled in native mode', document.getElementById('ag-ui-widgets').disabled, false);
+assertEq('Hot-reenable recreates #ag-font-faces', !!document.getElementById('ag-font-faces'), true);
+assertEq('Hot-reenable recreates #ag-custom-fonts', !!document.getElementById('ag-custom-fonts'), true);
+assertEq('Hot-reenable recreates #ag-user-plugin-widgets', !!document.getElementById('ag-user-plugin-widgets'), true);
+assertEq('Hot-reenable restores exact preset', document.documentElement.getAttribute('data-ag-preset'), __preHotPreset);
+assertEq('Hot-reenable restores #ag-custom-fonts disabled state', document.getElementById('ag-custom-fonts').disabled, __preHotCustomDisabled);
+assertEq('Hot-reenable restores data-ag-lang', document.documentElement.getAttribute('data-ag-lang'), 'zh-CN');
+assertEq('Hot-reenable restores data-ag-wax-seal', document.documentElement.getAttribute('data-ag-wax-seal'), 'on');
+assertEq('Hot-reenable restores data-ag-os', !!document.documentElement.getAttribute('data-ag-os'), true);
+assertEq('Hot-reenable keeps exactly 1 config IPC listener', Array.isArray(__ipcListeners['v10:user-config:updated']) ? __ipcListeners['v10:user-config:updated'].length : (typeof __ipcListeners['v10:user-config:updated'] === 'function' ? 1 : 0), 1);
+// Also explicitly verify native preset hot-reenable keeps #ag-custom-fonts disabled & #ag-ui-widgets enabled
+window.__agSetLightPreset('native');
+__memLocalStorage['theme-color-flavor'] = 'native';
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, { enabled: false }));
+__emitIpc('v10:user-config:updated', Object.assign({}, __userBundleMock, { enabled: true }));
+assertEq('Hot-reenable (native) data-ag-preset=native', document.documentElement.getAttribute('data-ag-preset'), 'native');
+assertEq('Hot-reenable (native) disables #ag-custom-fonts', document.getElementById('ag-custom-fonts').disabled, true);
+assertEq('Hot-reenable (native) keeps #ag-ui-widgets enabled', document.getElementById('ag-ui-widgets').disabled, false);
+
 if (failures > 0) {
   console.log('TOTAL FAILURES:', failures);
   throw new Error('Patch Test suite failed with ' + failures + ' failures');
@@ -2463,8 +2510,8 @@ print('__SH_END__');
         )
     finally:
         os.unlink(tmp_plg_path)
-    assert "body:has(.ces-ag-panel-enhanced) [role='menu']:has([data-testid='orchestrator-picker-effort'])" in effort_js, (
-        "effort slider CSS 必须限定在 body:has(.ces-ag-panel-enhanced) 下，防止屏蔽设置页模型子菜单"
+    assert "body.ces-ag-has-panel [role='menu']:has([data-testid='orchestrator-picker-effort'])" in effort_js, (
+        "effort slider CSS 必须限定在 body.ces-ag-has-panel 下，防止屏蔽设置页模型子菜单且避免 body:has 全局重算"
     )
     assert "if (!findAntigravityPanel(d)) return null;" in effort_js, (
         "findOrchestratorSubmenu 必须在无 model-selector-panel 时跳过设置页下拉菜单"
@@ -2512,12 +2559,212 @@ print('__SH_END__');
     assert "ringTooltipHtml" in rm_txt and "contextFraction" in rm_txt, (
         "remote-metrics.js 必须输出 ringTooltipHtml 与 contextFraction"
     )
-    # Bug #8 regression assertions (cosmos buttons cleanup + enabled:false hot-update teardown)
+    # Bug #8 regression assertions (cosmos buttons cleanup + enabled:false hot-update teardown & re-enable)
     assert "button[data-ag-cosmos-btn], button[data-ag-cosmos-dark-btn]" in rt_tpl_txt, (
         "禁用清理分支必须移除 cosmos 主题按钮"
     )
     assert "if (nextBundle.enabled === false)" in rt_tpl_txt and "__ag_runtime_disabled_hot = true;" in rt_tpl_txt, (
         "onUserConfigUpdatedIpc 必须处理 enabled:false 热更新卸载"
+    )
+    assert "performHotDisable" in rt_tpl_txt and "performHotReenable" in rt_tpl_txt and "__ag_config_ipc_cleanup_fn" in rt_tpl_txt, (
+        "热禁用必须保留配置监听并支持改回 enabled:true 时热恢复"
+    )
+    assert "'ag-user-plugin-widgets'" in rt_tpl_txt.split("performHotDisable")[1][:9000], (
+        "热禁用分支必须移除 #ag-user-plugin-widgets 样式表"
+    )
+    # Audit round 2 assertions (effort slider testid/i18n/orch/perf, runtime mirror file-preview, quota-bar SVG fallback, branding)
+    eff_raw_js = open(os.path.join(repo_root, "upstream_effort_slider", "client.js"), "r", encoding="utf-8").read()
+    eff_built = antigravity_patcher.build_effort_slider_plugin_js(eff_raw_js)
+    assert 'data-testid="model-selector-view-usage"' in eff_built and "resolveEffortDisplayForDom" in eff_built, (
+        "effort slider 必须优先使用 model-selector-view-usage 并统一通过 resolveEffortDisplayForDom 保留非英文官方档位显示"
+    )
+    assert "keepLocalOrchHead" in eff_built and "orchRowDispLabel" in eff_built and "wantSubRowTxt" in eff_built, (
+        "effort slider 必须覆盖 Orchestrator 触发按钮、主行与子菜单规划器行的本地化显示"
+    )
+    assert "dragMoveRafId" in eff_built and "lastDragVisualIdx" in eff_built and "claudeCtxCache" in eff_built and "getClaudeRowCache" in eff_built, (
+        "effort slider 必须包含 rAF 拖动合帧、拖动期跳过 Fiber 遍历与 Claude 点阵缓存/限帧优化"
+    )
+    assert "body:has(.ces-ag-panel-enhanced)" not in eff_built and ":has([data-testid='model-selector-effort-group'])" not in eff_built, (
+        "effort slider 不得保留高开销全局 body:has / menuitem:has 选择器"
+    )
+    assert "clip-path:" not in eff_built and "ces-reveal-mask" in eff_built and "ces-reveal-inner" in eff_built, (
+        "effort slider 必须使用纯 GPU translate3d 揭露遮罩，移除每帧 clip-path"
+    )
+    assert "data-ces-dragging" in eff_built and "data-ces-has-effort-group" in eff_built, (
+        "effort slider 必须支持拖动期禁用 CSS 过渡与菜单项直接标记"
+    )
+    assert "ces-track-glow" in eff_built and "var(--ces-energy, 0)" not in eff_built, (
+        "effort slider 必须使用独立 .ces-track-glow 合成层驱动外发光，不再依赖未定义的 --ces-energy"
+    )
+    assert "__ag_bind_runtime_bridges_fn" not in rt_tpl_txt, (
+        "runtime_template.js 不得残留未使用的死变量 __ag_bind_runtime_bridges_fn"
+    )
+    # Dynamic JSC geometry, glow & 3-tier gradient regression check on non-280px track widths
+    eff_geom_probe = (
+        "function mkCls() {\n"
+        "  var s = new Set();\n"
+        "  return { add: function(c){s.add(c);}, remove: function(c){s.delete(c);}, contains: function(c){return s.has(c);} };\n"
+        "}\n"
+        "var trackW = 210;\n"
+        "var roCb = null;\n"
+        "var allByCls = {};\n"
+        "function mkEl(tag) {\n"
+        "  var el = {\n"
+        "    tagName: String(tag || 'div').toUpperCase(),\n"
+        "    attrs: {},\n"
+        "    children: [],\n"
+        "    style: { setProperty: function(k,v){ this[k]=v; }, removeProperty: function(k){ delete this[k]; } },\n"
+        "    classList: mkCls(),\n"
+        "    textContent: '',\n"
+        "    _cls: '',\n"
+        "    setAttribute: function(k,v){ this.attrs[k]=String(v); },\n"
+        "    getAttribute: function(k){ return Object.prototype.hasOwnProperty.call(this.attrs,k) ? this.attrs[k] : null; },\n"
+        "    hasAttribute: function(k){ return Object.prototype.hasOwnProperty.call(this.attrs,k); },\n"
+        "    removeAttribute: function(k){ delete this.attrs[k]; },\n"
+        "    appendChild: function(c){ if (c) { c.parentNode = this; this.children.push(c); } return c; },\n"
+        "    insertBefore: function(c){ return this.appendChild(c); },\n"
+        "    removeChild: function(c){ var i=this.children.indexOf(c); if(i>=0) this.children.splice(i,1); return c; },\n"
+        "    addEventListener: function(){},\n"
+        "    removeEventListener: function(){},\n"
+        "    querySelector: function(){ return null; },\n"
+        "    querySelectorAll: function(){ return []; },\n"
+        "    closest: function(){ return null; },\n"
+        "    contains: function(x){ return x === this || this.children.some(function(c){ return c.contains && c.contains(x); }); },\n"
+        "    getBoundingClientRect: function(){ return { left: 0, top: 0, width: el._cls.indexOf('ces-track')>=0 ? trackW : 280, height: 28 }; },\n"
+        "    getContext: function(){ return null; }\n"
+        "  };\n"
+        "  Object.defineProperty(el, 'className', {\n"
+        "    get: function(){ return el._cls; },\n"
+        "    set: function(v){ el._cls = String(v || ''); String(v || '').split(/\\s+/).forEach(function(c){ if(c){ el.classList.add(c); allByCls[c] = el; } }); }\n"
+        "  });\n"
+        "  return el;\n"
+        "}\n"
+        "var body = mkEl('body');\n"
+        "var head = mkEl('head');\n"
+        "var document = {\n"
+        "  body: body, head: head, documentElement: mkEl('html'), readyState: 'complete',\n"
+        "  createElement: mkEl, getElementById: function(){ return null; },\n"
+        "  querySelector: function(){ return null; }, querySelectorAll: function(){ return []; },\n"
+        "  addEventListener: function(){}, removeEventListener: function(){}\n"
+        "};\n"
+        "function FakeRO(cb){ roCb = cb; }\n"
+        "FakeRO.prototype.observe = function(){};\n"
+        "FakeRO.prototype.disconnect = function(){};\n"
+        "var window = {\n"
+        "  document: document, top: null, location: { protocol: 'http:', hostname: '127.0.0.1' },\n"
+        "  ResizeObserver: FakeRO, navigator: { language: 'en-US' },\n"
+        "  performance: { now: function(){ return 1000; } },\n"
+        "  requestAnimationFrame: function(){ return 1; }, cancelAnimationFrame: function(){},\n"
+        "  getComputedStyle: function(){ return { backgroundColor: 'rgb(24,24,26)', color: 'rgb(255,255,255)' }; },\n"
+        "  addEventListener: function(){}, removeEventListener: function(){},\n"
+        "  matchMedia: function(){ return { matches: false, addEventListener: function(){}, removeEventListener: function(){} }; },\n"
+        "  localStorage: { getItem: function(){ return null; }, setItem: function(){}, removeItem: function(){} }\n"
+        "};\n"
+        "window.top = window; window.window = window; document.defaultView = window;\n"
+        "var self = window, globalThis = window, navigator = window.navigator, localStorage = window.localStorage;\n"
+        "var fn = new Function('ctx', " + json.dumps(eff_built) + ");\n"
+        "fn({ config: { enabled: true }, getAddonPrefs: function(){ return { effortSlider: true }; }, onCleanup: function(){} });\n"
+        "var api = window.AntigravityCodexEffortSlider;\n"
+        "if (!api || !api.mountCodexEffortSlider) throw new Error('missing api');\n"
+        "function runMount(initW, isClaude, levels, curEffort) {\n"
+        "  trackW = initW; roCb = null; allByCls = {};\n"
+        "  var cont = mkEl('div');\n"
+        "  var m = api.mountCodexEffortSlider({\n"
+        "    container: cont, document: document, window: window,\n"
+        "    seat: {\n"
+        "      getSnapshot: function(){\n"
+        "        return { baseName: isClaude ? 'Claude Test' : 'Gemini Test', isClaude: isClaude, theme: isClaude ? 'claude' : 'codex',\n"
+        "          effortLevels: levels, currentEffort: curEffort, locked: false };\n"
+        "      },\n"
+        "      subscribe: function(){ return function(){}; }, commit: function(){}\n"
+        "    }\n"
+        "  });\n"
+        "  return { m: m, ro: roCb, mask: allByCls['ces-reveal-mask'], inner: allByCls['ces-reveal-inner'],\n"
+        "    knob: allByCls['ces-knob-carrier'], fill: allByCls['ces-fill'], glow: allByCls['ces-track-glow'] };\n"
+        "}\n"
+        "// 1) Narrow 210px track on initial mount (usableW = 182): High must be 182.00px, NOT 252.00px!\n"
+        "var r1 = runMount(210, false, ['Low', 'Medium', 'High'], 'High');\n"
+        "if (r1.knob.style.transform !== 'translate3d(182.00px, 0, 0)') throw new Error('init 210 High knob=' + r1.knob.style.transform);\n"
+        "if (r1.mask.style.transform !== 'translate3d(-14.00px, 0, 0)') throw new Error('init 210 High mask=' + r1.mask.style.transform);\n"
+        "if (!(parseFloat(r1.glow.style.opacity) > 0.5)) throw new Error('High glow opacity=' + r1.glow.style.opacity);\n"
+        "if (r1.fill.style.background.indexOf('100%, #4c1d95 100%') >= 0) throw new Error('3-tier codex collapsed tail: ' + r1.fill.style.background);\n"
+        "// 2) Deferred layout (0px -> ResizeObserver 340px, usableW = 312) on hasOffFirst=['Off','Low','High'] at Low (p=0.5, energy=0)\n"
+        "var r2 = runMount(0, true, ['Off', 'Low', 'High'], 'Low');\n"
+        "if (r2.fill.style.background.indexOf('#71717a 50%') < 0 || r2.fill.style.background.indexOf('100%, #704ea2 100%') >= 0) {\n"
+        "  throw new Error('hasOffFirst claude bg=' + r2.fill.style.background);\n"
+        "}\n"
+        "if (r2.glow.style.opacity !== '0') throw new Error('energy=0 glow should be 0, got ' + r2.glow.style.opacity);\n"
+        "trackW = 340;\n"
+        "r2.ro([{ contentRect: { width: 340, height: 28 } }]);\n"
+        "if (r2.knob.style.transform !== 'translate3d(156.00px, 0, 0)') throw new Error('RO 340 Low knob=' + r2.knob.style.transform);\n"
+        "if (r2.mask.style.transform !== 'translate3d(-170.00px, 0, 0)') throw new Error('RO 340 Low mask=' + r2.mask.style.transform);\n"
+        "if (r2.inner.style.transform !== 'translate3d(170.00px, 0, 0)') throw new Error('RO 340 Low inner=' + r2.inner.style.transform);\n"
+        "// 3) In-place switch from Claude Medium (p=0.5) to Codex Medium (p=0.5) on 280px track must keep starsStage aligned at -140.00px\n"
+        "var curIsClaude = true; var subCb3 = null; trackW = 280; allByCls = {};\n"
+        "var m3 = api.mountCodexEffortSlider({\n"
+        "  container: mkEl('div'), document: document, window: window,\n"
+        "  seat: {\n"
+        "    getSnapshot: function(){ return { baseName: curIsClaude ? 'Claude Sonnet' : 'Gemini Carbon', isClaude: curIsClaude, theme: curIsClaude ? 'claude' : 'codex', effortLevels: ['Low','Medium','High'], currentEffort: 'Medium', locked: false }; },\n"
+        "    subscribe: function(cb){ subCb3 = cb; return function(){}; }, commit: function(){}\n"
+        "  }\n"
+        "});\n"
+        "var starsStage3 = allByCls['ces-stars__stage'];\n"
+        "curIsClaude = false; subCb3();\n"
+        "if (starsStage3.style.transform !== 'translate3d(-140.00px, 0, 0)') throw new Error('Claude->Codex same-p starsStage=' + starsStage3.style.transform);\n"
+        "m3.unmount();\n"
+        "r1.m.unmount(); r2.m.unmount();\n"
+        "print('EFFORT_GEOM_GLOW_GRADIENT_OK');\n"
+    )
+    res_geom = subprocess.run([JSC_PATH, "-e", eff_geom_probe], capture_output=True, text=True)
+    assert res_geom.returncode == 0 and "EFFORT_GEOM_GLOW_GRADIENT_OK" in res_geom.stdout, (
+        f"滑块非 280px 几何/光晕/3档渐变回归测试失败: {res_geom.stdout}\n{res_geom.stderr}"
+    )
+    print("EFFORT_GEOM_GLOW_GRADIENT_OK")
+    assert "매우 높음" in eff_built and "사용량" in eff_built and "使用量を表示" in eff_built, (
+        "effort slider 必须支持繁/简/日/韩多语言档位与用量文案"
+    )
+    # Dynamic JSC check of resolveEffortDisplayForDom CJK disambiguation (zh-TW/ja/ko/en)
+    m_start = eff_built.index("  var AG_LOCAL_EFFORT_MAPS = {")
+    m_end = eff_built.index("  function parseModelLabel(label) {")
+    norm_start = eff_built.index("  function normalizeEffortKey(")
+    norm_end = eff_built.index("\n  }", norm_start) + 4
+    eff_loc_probe = (
+        "var window = { __agCodexSliderLastCjkLocale: '' };\n"
+        "var navigator = { language: 'en-US' };\n"
+        "var chrome = { i18n: { getUILanguage: function(){ return 'zh-TW'; } } };\n"
+        + eff_built[norm_start:norm_end] + "\n"
+        + eff_built[m_start:m_end] + "\n"
+        "if (resolveEffortDisplayForDom('xhigh', 'Extra High', '高', null) !== '特高') throw new Error('zh-TW 高->xhigh failed');\n"
+        "if (resolveEffortDisplayForDom('max', 'Max', '高', null) !== '最高') throw new Error('zh-TW 高->max failed');\n"
+        "chrome.i18n.getUILanguage = function(){ return 'ja'; };\n"
+        "if (resolveEffortDisplayForDom('xhigh', 'Extra High', '高', null) !== '超高') throw new Error('ja 高->xhigh failed');\n"
+        "if (resolveEffortDisplayForDom('max', 'Max', '高', null) !== '最大') throw new Error('ja 高->max failed');\n"
+        "if (resolveEffortDisplayForDom('xhigh', 'Extra High', '높음', null) !== '매우 높음') throw new Error('ko failed');\n"
+        "if (resolveEffortDisplayForDom('xhigh', 'Extra High', 'High', null) !== 'Extra High') throw new Error('en ASCII retain failed');\n"
+        "chrome.i18n.getUILanguage = function(){ return ''; };\n"
+        "resolveEffortDisplayForDom('xhigh', 'Extra High', '特高', null);\n"
+        "if (resolveEffortDisplayForDom('max', 'Max', '高', null) !== '最高') throw new Error('cached zh-TW hint failed');\n"
+        "print('EFFORT_LOCALE_DISAMBIG_OK');\n"
+    )
+    res_loc = subprocess.run([JSC_PATH, "-e", eff_loc_probe], capture_output=True, text=True)
+    assert res_loc.returncode == 0 and "EFFORT_LOCALE_DISAMBIG_OK" in res_loc.stdout, f"{res_loc.stdout}\n{res_loc.stderr}"
+    print("EFFORT_LOCALE_DISAMBIG_OK")
+    patcher_src = open(os.path.join(repo_root, "antigravity_patcher.py"), "r", encoding="utf-8").read()
+    assert 'os.path.join("upstream_file_preview", rel_fp)' in patcher_src, (
+        "sync_runtime_mirror 必须镜像 upstream_file_preview/"
+    )
+    assert "pathDs[0].startsWith('M263.85-140')" in qb_raw_js, (
+        "quota-bar findAppearanceThemeGroup 必须提供语言无关的 SVG 路径兜底"
+    )
+    upd_ui_src = open(os.path.join(repo_root, "src", "runtime", "mw", "04_patch_updater_ui.js"), "r", encoding="utf-8").read()
+    assert "Antigravity 整合包增强更新" in upd_ui_src and "Antigravity 汉化增强补丁更新" not in upd_ui_src, (
+        "更新弹窗标题必须统一为新品牌文案"
+    )
+    assert json.dumps("Antigravity 整合包增强更新")[1:-1] in rt_tpl_txt, (
+        "runtime_template.js 中编译后的更新弹窗标题必须同步更新"
+    )
+    assert "已安装 Antigravity 中文增强补丁" not in patcher_src and "未安装汉化补丁" not in patcher_src, (
+        "antigravity_patcher.py status() 不得残留旧汉化品牌文案"
     )
     # Bug #9 regression assertions (patchDrawerOpen cross-port IPC persistence)
     assert "ag.patch.drawerOpen" in rt_tpl_txt and "__agSetPatchDrawerOpen" in rt_tpl_txt, (

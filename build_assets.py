@@ -391,7 +391,7 @@ def build_runtime_template() -> int:
     let earlyCode = '';
     try {
       const ipc = typeof electron_1 !== 'undefined' && electron_1 && electron_1.ipcRenderer ? electron_1.ipcRenderer : null;
-      const b = ipc && typeof ipc.sendSync === 'function' ? ipc.sendSync('v10:user-config:read-sync') : (boot && boot.userBundle);
+      const b = ipc && typeof ipc.sendSync === 'function' ? ipc.sendSync('v10:user-config:read-sync') : (typeof boot !== 'undefined' && boot && boot.userBundle);
       if (b && b.enabled !== false && (!b.modules || b.modules.customJs !== false) && typeof b.earlyCustomJs === 'string') {
         earlyCode = b.earlyCustomJs;
       }
@@ -2061,7 +2061,7 @@ def build_runtime_template() -> int:
     window.__ag_composer_tray_listeners_bound = true;
     const COMPOSER_BOX_SEL = '[id="antigravity.agentSidePanelInputBox"], .surface-composer';
     const onComposerInteraction = (ev) => {
-      if (document.hidden) return;
+      if (window.__ag_runtime_disabled_hot || document.hidden) return;
       const t = ev && ev.target;
       if (!t || typeof t.closest !== 'function') return;
       if (t.closest(COMPOSER_BOX_SEL)) {
@@ -2069,7 +2069,7 @@ def build_runtime_template() -> int:
       }
     };
     const onComposerClickOrFocus = (ev) => {
-      if (document.hidden) return;
+      if (window.__ag_runtime_disabled_hot || document.hidden) return;
       const t = ev && ev.target;
       if (t && typeof t.closest === 'function' && t.closest(COMPOSER_BOX_SEL)) {
         scheduleComposerTraySync(true);
@@ -2080,12 +2080,63 @@ def build_runtime_template() -> int:
     document.addEventListener('click', onComposerClickOrFocus, { capture: true, passive: true });
     document.addEventListener('focusin', onComposerClickOrFocus, { capture: true, passive: true });
     document.addEventListener('transitionend', onComposerInteraction, { capture: true, passive: true });
+    window.__ag_cleanup_fns.push(() => {
+      try {
+        document.removeEventListener('click', onComposerClickOrFocus, { capture: true });
+        document.removeEventListener('focusin', onComposerClickOrFocus, { capture: true });
+        document.removeEventListener('transitionend', onComposerInteraction, { capture: true });
+      } catch (e) {}
+      window.__ag_composer_tray_listeners_bound = false;
+    });
   }
   if (document.body || IS_SWARM_PLUGIN_FRAME) {
     ensureMetricsDomObserver();
     checkRouteAndMountMetrics();
   }"""
     js = must_replace(js, old_metrics_init, new_metrics_init, "composer-tray-listeners")
+
+    # 热禁用/热恢复守卫：确保运行中 enabled:false 后旧观察器回调与清理钩子不复活且不误解绑配置监听
+    js = must_replace(
+        js,
+        "  window.__ag_cleanup_fns = [];",
+        "  if (typeof window.__ag_config_ipc_cleanup_fn === 'function') {\n"
+        "    try { window.__ag_config_ipc_cleanup_fn(); } catch (e) {}\n"
+        "    window.__ag_config_ipc_cleanup_fn = null;\n"
+        "  }\n"
+        "  window.__ag_runtime_disabled_hot = false;\n"
+        "  window.__ag_cleanup_fns = [];",
+        "hot-disable-config-ipc-cleanup",
+    )
+    js = must_replace(
+        js,
+        "  function syncChuanbanPreset() {",
+        "  function syncChuanbanPreset() {\n    if (window.__ag_runtime_disabled_hot) return;",
+        "hot-disable-guard-sync-preset",
+    )
+    js = must_replace(
+        js,
+        "    function ensureAppearanceWarmNightToggle(root, forceRemount = false) {",
+        "    function ensureAppearanceWarmNightToggle(root, forceRemount = false) {\n      if (window.__ag_runtime_disabled_hot) return false;",
+        "hot-disable-guard-ensure-appearance",
+    )
+    js = must_replace(
+        js,
+        "    function syncAppearanceWarmNightToggle() {",
+        "    function syncAppearanceWarmNightToggle() {\n      if (window.__ag_runtime_disabled_hot) return;",
+        "hot-disable-guard-sync-appearance",
+    )
+    js = must_replace(
+        js,
+        "      const scheduleModeSync = () => {",
+        "      const scheduleModeSync = () => {\n        if (window.__ag_runtime_disabled_hot) return;",
+        "hot-disable-guard-mode-sync",
+    )
+    js = must_replace(
+        js,
+        "      const scheduleAppearanceGroupScan = () => {",
+        "      const scheduleAppearanceGroupScan = () => {\n        if (window.__ag_runtime_disabled_hot) return;",
+        "hot-disable-guard-appearance-scan",
+    )
 
     js = js.replace("__PATCH_BUILD_ID__", PATCH_BUILD_ID).replace("__PATCH_DISPLAY__", PATCH_DISPLAY)
 

@@ -1565,10 +1565,21 @@
       if (g.getAttribute('data-ag-theme-toggle-group') === '0') continue;
       const btns = g.querySelectorAll('button');
       if (btns.length >= 3) {
+        const pathDs = Array.from(btns).map((b) => {
+          const p = b.querySelector('svg path');
+          return p ? String(p.getAttribute('d') || '') : '';
+        });
+        if (
+          pathDs[0].startsWith('M263.85-140') &&
+          pathDs[1].startsWith('M565-395') &&
+          pathDs[2].startsWith('M481.15-140')
+        ) {
+          return g;
+        }
         const joined = Array.from(btns)
           .map((b) => String(b.getAttribute('aria-label') || ''))
           .join('|');
-        if (/light|dark|system|浅色|深色|跟随系统|ライト|ダーク/i.test(joined)) return g;
+        if (/light|dark|system|浅色|淺色|深色|跟随系统|跟隨系統|系統|ライト|ダーク|시스템|라이트|밝게|다크|어둡게/i.test(joined)) return g;
       }
     }
     return null;

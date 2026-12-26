@@ -466,34 +466,1046 @@ def build_effort_slider_plugin_js(client_src: str) -> str:
         "        w.location &&\n"
         "        (w.location.protocol === \"http:\" || w.location.protocol === \"https:\") &&",
     )
-    # 兼容官方繁体中文 / 简体中文「檢視用量 / 用量 / 查看用量」的 300ms 悬停防误触延迟
+    # 优先通过官方稳定 data-testid="model-selector-view-usage" 拦截划过展开，再以收窄的多语言精确文案兜底（300ms 防误触）
     tuned = tuned.replace(
-        "if ((text.startsWith(\"View Usage\") || text === \"Usage\") && !text.includes(\"Claude\") && !text.includes(\"Gemini\") && !text.includes(\"GPT\")) {",
-        "if ((text.startsWith(\"View Usage\") || text === \"Usage\" || text === \"檢視用量\" || text === \"查看用量\" || text === \"用量\") && !text.includes(\"Claude\") && !text.includes(\"Gemini\") && !text.includes(\"GPT\")) {",
+        "      function findViewUsageTrigger(target) {\n"
+        "        if (!target || typeof target.closest !== \"function\") return null;\n"
+        "        var item = target.closest('[role=\"menuitem\"], .agy-overlay-item, button');\n"
+        "        if (!item) {\n"
+        "          var div = target.closest('div');\n"
+        "          if (div && div !== panel && panel.contains(div)) {\n"
+        "            var text = (div.textContent || \"\").trim();\n"
+        "            if ((text.startsWith(\"View Usage\") || text === \"Usage\") && !text.includes(\"Claude\") && !text.includes(\"Gemini\") && !text.includes(\"GPT\")) {\n"
+        "              item = div;\n"
+        "            }\n"
+        "          }\n"
+        "        }\n"
+        "        if (!item || !panel.contains(item) || item === panel) return null;\n"
+        "        var itemText = (item.textContent || \"\").trim();\n"
+        "        if (itemText.includes(\"View Usage\") || itemText.includes(\"Usage\")) {\n"
+        "          return item;\n"
+        "        }\n"
+        "        return null;\n"
+        "      }",
+        "      function findViewUsageTrigger(target) {\n"
+        "        if (!target || typeof target.closest !== \"function\") return null;\n"
+        "        var byTestId = target.closest('[data-testid=\"model-selector-view-usage\"]');\n"
+        "        if (byTestId && panel.contains(byTestId)) return byTestId;\n"
+        "        var usageExactRe = /^(?:view\\s+usage|usage|檢視用量|查看用量|用量|使用量を表示|사용량\\s*보기)$/i;\n"
+        "        var item = target.closest('[role=\"menuitem\"], .agy-overlay-item, button');\n"
+        "        if (!item) {\n"
+        "          var div = target.closest('div');\n"
+        "          if (div && div !== panel && panel.contains(div)) {\n"
+        "            var text = (div.textContent || \"\").trim();\n"
+        "            if (usageExactRe.test(text) && !text.includes(\"Claude\") && !text.includes(\"Gemini\") && !text.includes(\"GPT\")) {\n"
+        "              item = div;\n"
+        "            }\n"
+        "          }\n"
+        "        }\n"
+        "        if (!item || !panel.contains(item) || item === panel) return null;\n"
+        "        if (item.getAttribute && item.getAttribute('data-testid') === 'model-selector-view-usage') return item;\n"
+        "        var itemText = (item.textContent || \"\").trim();\n"
+        "        if (usageExactRe.test(itemText)) {\n"
+        "          return item;\n"
+        "        }\n"
+        "        return null;\n"
+        "      }",
     )
-    tuned = tuned.replace(
-        "if (itemText.includes(\"View Usage\") || itemText.includes(\"Usage\")) {",
-        "if (itemText.includes(\"View Usage\") || itemText.includes(\"Usage\") || itemText.includes(\"檢視用量\") || itemText.includes(\"查看用量\") || itemText === \"用量\") {",
-    )
-    # 兼容官方繁体中文 / 简体中文思考档位标签反解析（低/中/高/特高/極高/极高/最高/最大/無/无）
-    tuned = tuned.replace(
+    # 兼容官方繁中 / 简中 / 日语 / 韩语思考档位标签反解析，并在公开版非英文 UI 下保留本地化显示而非强改英文
+    def _must_rep(src: str, old: str, new: str, label: str) -> str:
+        cnt = src.count(old)
+        if cnt != 1:
+            raise RuntimeError(f"[build_effort_slider_plugin_js] 锚点 '{label}' 匹配次数={cnt} (期望=1)")
+        return src.replace(old, new, 1)
+
+    tuned = _must_rep(
+        tuned,
         "  var AG_MODEL_LABEL_RE = /^(.*?)\\s*\\((off|low|medium|high|xhigh|extra\\s+high|extra|max)(?:\\s+thinking)?\\)\\s*$/i;\n"
         "  var AG_DISPLAY_EFFORT_RE = /^(.*?)\\s+(off|low|medium|high|xhigh|extra\\s+high|extra|max)$/i;",
-        "  var AG_MODEL_LABEL_RE = /^(.*?)\\s*\\((off|low|medium|high|xhigh|extra\\s+high|extra|max|無|无|低|中|高|特高|極高|极高|最高|最大)(?:\\s+thinking)?\\)\\s*$/i;\n"
-        "  var AG_DISPLAY_EFFORT_RE = /^(.*?)\\s+(off|low|medium|high|xhigh|extra\\s+high|extra|max|無|无|低|中|高|特高|極高|极高|最高|最大)$/i;",
+        "  var AG_MODEL_LABEL_RE = /^(.*?)\\s*\\((off|low|medium|high|xhigh|extra\\s+high|extra|max|無|无|低|中|高|特高|極高|极高|最高|最大|なし|超高|없음|낮음|보통|높음|매우\\s*높음|최대)(?:\\s+thinking)?\\)\\s*$/i;\n"
+        "  var AG_DISPLAY_EFFORT_RE = /^(.*?)\\s+(off|low|medium|high|xhigh|extra\\s+high|extra|max|無|无|低|中|高|特高|極高|极高|最高|最大|なし|超高|없음|낮음|보통|높음|매우\\s*높음|최대)$/i;",
+        "model-label-regex-i18n",
     )
-    tuned = tuned.replace(
+    tuned = _must_rep(
+        tuned,
         "    if (key === \"extra\" || key === \"extra high\" || key === \"extra-high\" || key === \"extra_high\") {\n"
         "      return \"xhigh\";\n"
         "    }",
-        "    if (key === \"extra\" || key === \"extra high\" || key === \"extra-high\" || key === \"extra_high\" || key === \"特高\" || key === \"極高\" || key === \"极高\") {\n"
+        "    if (key === \"extra\" || key === \"extra high\" || key === \"extra-high\" || key === \"extra_high\" || key === \"特高\" || key === \"極高\" || key === \"极高\" || key === \"超高\" || key === \"매우 높음\") {\n"
         "      return \"xhigh\";\n"
         "    }\n"
-        "    if (key === \"無\" || key === \"无\") return \"off\";\n"
-        "    if (key === \"低\") return \"low\";\n"
-        "    if (key === \"中\") return \"medium\";\n"
-        "    if (key === \"高\") return \"high\";\n"
-        "    if (key === \"最高\" || key === \"最大\") return \"max\";",
+        "    if (key === \"無\" || key === \"无\" || key === \"なし\" || key === \"없음\") return \"off\";\n"
+        "    if (key === \"低\" || key === \"낮음\") return \"low\";\n"
+        "    if (key === \"中\" || key === \"보통\") return \"medium\";\n"
+        "    if (key === \"高\" || key === \"높음\") return \"high\";\n"
+        "    if (key === \"最高\" || key === \"最大\" || key === \"최대\") return \"max\";",
+        "normalize-effort-key-i18n",
+    )
+    # 注入统一的语种感知档位显示解析器（覆盖普通模型与 Orchestrator 全部 5 处渲染点）
+    locale_helper_js = """
+  var AG_LOCAL_EFFORT_MAPS = {
+    "zh-TW": { off: "無", low: "低", medium: "中", high: "高", xhigh: "特高", max: "最高" },
+    "zh-CN": { off: "无", low: "低", medium: "中", high: "高", xhigh: "极高", max: "最大" },
+    "ja":    { off: "なし", low: "低", medium: "中", high: "高", xhigh: "超高", max: "最大" },
+    "ko":    { off: "없음", low: "낮음", medium: "보통", high: "높음", xhigh: "매우 높음", max: "최대" }
+  };
+  function detectHostEffortLocale(curText, docObj) {
+    var cur = String(curText || "").trim();
+    if (/^[\\uAC00-\\uD7AF\\s]+$/.test(cur)) return "ko";
+    if (/^(?:なし|超高)$/.test(cur)) {
+      if (typeof window !== "undefined") window.__agCodexSliderLastCjkLocale = "ja";
+      return "ja";
+    }
+    if (/^(?:無|特高|極高|最高)$/.test(cur)) {
+      if (typeof window !== "undefined") window.__agCodexSliderLastCjkLocale = "zh-TW";
+      return "zh-TW";
+    }
+    if (/^(?:无|极高)$/.test(cur)) {
+      if (typeof window !== "undefined") window.__agCodexSliderLastCjkLocale = "zh-CN";
+      return "zh-CN";
+    }
+    var rawLoc = "";
+    try {
+      if (typeof chrome !== "undefined" && chrome.i18n && typeof chrome.i18n.getUILanguage === "function") {
+        rawLoc = String(chrome.i18n.getUILanguage() || "");
+      }
+    } catch (e) {}
+    if (!rawLoc) {
+      try {
+        var dEl = (docObj && docObj.documentElement) || (typeof document !== "undefined" ? document.documentElement : null);
+        rawLoc = String((dEl && dEl.getAttribute && dEl.getAttribute("lang")) || "");
+      } catch (e) {}
+    }
+    if (!rawLoc) {
+      try {
+        if (typeof localStorage !== "undefined") {
+          rawLoc = String(localStorage.getItem("jetski.language") || localStorage.getItem("locale") || "");
+        }
+      } catch (e) {}
+    }
+    var norm = rawLoc.trim().toLowerCase().replace(/_/g, "-");
+    if (norm === "ja" || norm.indexOf("ja-") === 0) return "ja";
+    if (/^(?:zh-tw|zh-hk|zh-mo|zh-hant)/.test(norm)) return "zh-TW";
+    if (norm === "zh" || norm.indexOf("zh-") === 0) return "zh-CN";
+    if (norm === "ko" || norm.indexOf("ko-") === 0) return "ko";
+    if (typeof window !== "undefined" && window.__agCodexSliderLastCjkLocale) {
+      return window.__agCodexSliderLastCjkLocale;
+    }
+    return "en";
+  }
+  function resolveEffortDisplayForDom(effortKey, fallbackEnLabel, currentDomText, docObj) {
+    if (typeof window !== "undefined" && window.__agCodexSliderForceEnglishLabels === true) {
+      return fallbackEnLabel;
+    }
+    var cur = String(currentDomText || "").trim();
+    if (!cur || !/[^\\x00-\\x7F]/.test(cur)) return fallbackEnLabel;
+    var loc = detectHostEffortLocale(cur, docObj);
+    var map = AG_LOCAL_EFFORT_MAPS[loc];
+    var ek = normalizeEffortKey(effortKey || fallbackEnLabel);
+    if (map && map[ek]) return map[ek];
+    return fallbackEnLabel;
+  }
+"""
+    tuned = _must_rep(
+        tuned,
+        "  function parseModelLabel(label) {",
+        locale_helper_js + "\n  function parseModelLabel(label) {",
+        "inject-effort-locale-helper",
+    )
+    # 1) Trigger button - Orchestrator (保留非英文「協調器」标签，并同步本地化档位)
+    tuned = _must_rep(
+        tuned,
+        "            if (profile.isOrchestrator && profile.baseName) {\n"
+        "              var orchFirstNode = outerSpan.firstChild;\n"
+        "              if (orchFirstNode && orchFirstNode.nodeType === 3 && orchFirstNode.nodeValue !== \"Orchestrator\") {\n"
+        "                orchFirstNode.nodeValue = \"Orchestrator\";\n"
+        "              }\n"
+        "              if (effortSpan) {\n"
+        "                var trigOrchColor = profile.locked\n"
+        "                  ? \"\"\n"
+        "                  : valueColorFor(profile.currentLabel, idx, count, isMax, false, profile.isClaude) || \"\";\n"
+        "                renderSplitEffortSpan(\n"
+        "                  effortSpan,\n"
+        "                  \" \" + profile.baseName + \" \",\n"
+        "                  profile.currentLabel,\n"
+        "                  trigOrchColor,\n"
+        "                  \"trigger-orch-name\",\n"
+        "                  \"trigger-orch-effort\"\n"
+        "                );\n"
+        "              }",
+        "            if (profile.isOrchestrator && profile.baseName) {\n"
+        "              var orchFirstNode = outerSpan.firstChild;\n"
+        "              if (orchFirstNode && orchFirstNode.nodeType === 3 && orchFirstNode.nodeValue !== \"Orchestrator\") {\n"
+        "                var curOrchHead = String(orchFirstNode.nodeValue || \"\").trim();\n"
+        "                var keepLocalOrchHead = curOrchHead && /[^\\x00-\\x7F]/.test(curOrchHead) && !(typeof window !== \"undefined\" && window.__agCodexSliderForceEnglishLabels === true);\n"
+        "                if (!keepLocalOrchHead) orchFirstNode.nodeValue = \"Orchestrator\";\n"
+        "              }\n"
+        "              if (effortSpan) {\n"
+        "                var existingOrchEffEl = effortSpan.querySelector ? effortSpan.querySelector('[data-ces-part=\"trigger-orch-effort\"]') : null;\n"
+        "                var curTrigOrchEffTxt = String((existingOrchEffEl ? existingOrchEffEl.textContent : effortSpan.textContent) || \"\").trim();\n"
+        "                if (curTrigOrchEffTxt.indexOf(profile.baseName) === 0) curTrigOrchEffTxt = curTrigOrchEffTxt.slice(profile.baseName.length).trim();\n"
+        "                var trigOrchLabel = resolveEffortDisplayForDom(profile.currentEffort, profile.currentLabel, curTrigOrchEffTxt, doc);\n"
+        "                var trigOrchColor = profile.locked\n"
+        "                  ? \"\"\n"
+        "                  : valueColorFor(profile.currentLabel, idx, count, isMax, false, profile.isClaude) || \"\";\n"
+        "                renderSplitEffortSpan(\n"
+        "                  effortSpan,\n"
+        "                  \" \" + profile.baseName + \" \",\n"
+        "                  trigOrchLabel,\n"
+        "                  trigOrchColor,\n"
+        "                  \"trigger-orch-name\",\n"
+        "                  \"trigger-orch-effort\"\n"
+        "                );\n"
+        "              }",
+        "orch-trigger-localized",
+    )
+    # 2) Trigger button - normal model
+    tuned = _must_rep(
+        tuned,
+        "                } else if (effortSpan.textContent !== nextEffortText) {\n"
+        "                  effortSpan.textContent = nextEffortText;\n"
+        "                }",
+        "                } else {\n"
+        "                  var wantTrigTxt = \" \" + resolveEffortDisplayForDom(profile.currentEffort, profile.currentLabel, effortSpan.textContent, doc);\n"
+        "                  if (effortSpan.textContent !== wantTrigTxt) effortSpan.textContent = wantTrigTxt;\n"
+        "                }",
+        "normal-trigger-localized",
+    )
+    # 3) Main menu - Orchestrator row
+    tuned = _must_rep(
+        tuned,
+        "          renderSplitEffortSpan(\n"
+        "            orchModelSpan,\n"
+        "            orchRowProf.baseName + \" \",\n"
+        "            orchRowProf.currentLabel,\n"
+        "            orchRowColor,\n"
+        "            \"orch-model-name\",\n"
+        "            \"orch-effort\"\n"
+        "          );",
+        "          var existingOrchRowEffEl = orchModelSpan.querySelector ? orchModelSpan.querySelector('[data-ces-part=\"orch-effort\"]') : null;\n"
+        "          var curOrchRowEffTxt = String((existingOrchRowEffEl ? existingOrchRowEffEl.textContent : orchModelSpan.textContent) || \"\").trim();\n"
+        "          if (curOrchRowEffTxt.indexOf(orchRowProf.baseName) === 0) curOrchRowEffTxt = curOrchRowEffTxt.slice(orchRowProf.baseName.length).trim();\n"
+        "          var orchRowDispLabel = resolveEffortDisplayForDom(orchRowProf.currentEffort, orchRowProf.currentLabel, curOrchRowEffTxt, doc);\n"
+        "          renderSplitEffortSpan(\n"
+        "            orchModelSpan,\n"
+        "            orchRowProf.baseName + \" \",\n"
+        "            orchRowDispLabel,\n"
+        "            orchRowColor,\n"
+        "            \"orch-model-name\",\n"
+        "            \"orch-effort\"\n"
+        "          );",
+        "orch-row-localized",
+    )
+    # 4) Main menu - normal model row
+    tuned = _must_rep(
+        tuned,
+        "          if (sib.textContent !== displayEffort) {\n"
+        "            sib.textContent = displayEffort;\n"
+        "          }",
+        "          var wantRowTxt = resolveEffortDisplayForDom(isSelectedModel ? profile.currentEffort : rowProf.currentEffort, displayEffort, sib.textContent, doc);\n"
+        "          if (sib.textContent !== wantRowTxt) {\n"
+        "            sib.textContent = wantRowTxt;\n"
+        "          }",
+        "normal-row-localized",
+    )
+    # 5) Orchestrator submenu - planner row
+    tuned = _must_rep(
+        tuned,
+        "            if (effSpan.textContent !== dispLabel) {\n"
+        "              effSpan.textContent = dispLabel;\n"
+        "            }",
+        "            var wantSubRowTxt = resolveEffortDisplayForDom(isRowSelected ? profile.currentEffort : rowProf.currentEffort, dispLabel, effSpan.textContent, doc);\n"
+        "            if (effSpan.textContent !== wantSubRowTxt) {\n"
+        "              effSpan.textContent = wantSubRowTxt;\n"
+        "            }",
+        "orch-submenu-row-localized",
+    )
+
+    # ── 性能优化包（消除拖动卡顿、渐变重绘、clip-path 重栅格化、:has 选择器风暴与 Claude 点阵冗余绘制）──
+    # P0. 消除全局 body:has(.ces-ag-panel-enhanced) 与 9 处嵌套 :has() 选择器，改为轻量 body.ces-ag-has-panel 与 row data 属性标记
+    tuned = tuned.replace(
+        "body:has(.ces-ag-panel-enhanced) ",
+        "body.ces-ag-has-panel ",
+    )
+    tuned = tuned.replace(
+        ".ces-ag-panel-enhanced [role='menuitem']:has([data-testid='model-selector-effort-group'])",
+        ".ces-ag-panel-enhanced [role='menuitem'][data-ces-has-effort-group='1']",
+    )
+    tuned = _must_rep(
+        tuned,
+        "      if (!panel.classList.contains(\"ces-ag-panel-enhanced\")) {\n"
+        "        panel.classList.add(\"ces-ag-panel-enhanced\");\n"
+        "      }",
+        "      if (!panel.classList.contains(\"ces-ag-panel-enhanced\")) {\n"
+        "        panel.classList.add(\"ces-ag-panel-enhanced\");\n"
+        "      }\n"
+        "      if (doc && doc.body && doc.body.classList && !doc.body.classList.contains(\"ces-ag-has-panel\")) {\n"
+        "        doc.body.classList.add(\"ces-ag-has-panel\");\n"
+        "      }\n"
+        "      if (panel.querySelectorAll) {\n"
+        "        var egList = panel.querySelectorAll('[data-testid=\"model-selector-effort-group\"]');\n"
+        "        for (var egi = 0; egi < egList.length; egi += 1) {\n"
+        "          var egItem = egList[egi] && egList[egi].closest ? egList[egi].closest('[role=\"menuitem\"]') : null;\n"
+        "          if (egItem && egItem.getAttribute(\"data-ces-has-effort-group\") !== \"1\") {\n"
+        "            egItem.setAttribute(\"data-ces-has-effort-group\", \"1\");\n"
+        "          }\n"
+        "        }\n"
+        "      }",
+        "perf-body-has-panel-add",
+    )
+    tuned = _must_rep(
+        tuned,
+        "      if (activePanel) {\n"
+        "        clearPanelWidthLock(activePanel);\n"
+        "      }",
+        "      if (activePanel) {\n"
+        "        clearPanelWidthLock(activePanel);\n"
+        "      }\n"
+        "      if (doc && doc.body && doc.body.classList && doc.body.classList.contains(\"ces-ag-has-panel\")) {\n"
+        "        doc.body.classList.remove(\"ces-ag-has-panel\");\n"
+        "      }",
+        "perf-body-has-panel-remove",
+    )
+    tuned = _must_rep(
+        tuned,
+        "        if (menuItem) {\n"
+        "          var nextSelectedAttr = isSelectedModel ? \"true\" : \"false\";",
+        "        if (menuItem) {\n"
+        "          if (menuItem.getAttribute(\"data-ces-has-effort-group\") !== \"1\") {\n"
+        "            menuItem.setAttribute(\"data-ces-has-effort-group\", \"1\");\n"
+        "          }\n"
+        "          var nextSelectedAttr = isSelectedModel ? \"true\" : \"false\";",
+        "perf-mark-effort-group-menuitem",
+    )
+    # P1. 纯 GPU translate3d 揭露遮罩 + 静态预烘焙渐变（彻底消除每帧 linear-gradient 贴图重建、clip-path 重栅格化与父级 CSS 变量级联重算）
+    tuned = _must_rep(
+        tuned,
+        "    \".ces-fill {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  width: 100%;\",\n"
+        "    \"  border-radius: \" + FILL_RADIUS_CSS + \";\",\n"
+        "    \"  background: #4d93f8;\",\n"
+        "    \"  clip-path: inset(0 calc(100% - var(--ces-fill, 14px)) 0 0);\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  contain: layout style paint;\",\n"
+        "    \"}\",",
+        "    \".ces-reveal-clip {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  border-radius: 999px;\",\n"
+        "    \"  overflow: hidden;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  contain: strict;\",\n"
+        "    \"}\",\n"
+        "    \".ces-reveal-mask {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  overflow: hidden;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  will-change: transform;\",\n"
+        "    \"}\",\n"
+        "    \".ces-reveal-inner {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  will-change: transform;\",\n"
+        "    \"}\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-track,\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-track::after,\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-track-glow,\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-energy,\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-stars,\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-tick,\",\n"
+        "    \".ces-root[data-ces-dragging='1'] .ces-ag-effort-row {\",\n"
+        "    \"  transition: none !important;\",\n"
+        "    \"}\",\n"
+        "    \".ces-track-glow {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  border-radius: inherit;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  box-shadow: 0 0 16px rgba(168, 85, 247, 0.5);\",\n"
+        "    \"  opacity: 0;\",\n"
+        "    \"  will-change: opacity;\",\n"
+        "    \"  transition: opacity 0.2s ease;\",\n"
+        "    \"}\",\n"
+        "    \".ces-root[data-theme='claude'] .ces-track-glow,\",\n"
+        "    \".ces-inline[data-theme='claude'] .ces-track-glow {\",\n"
+        "    \"  box-shadow: 0 0 16px rgba(167, 139, 250, 0.45);\",\n"
+        "    \"}\",\n"
+        "    \".ces-fill {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  width: 100%;\",\n"
+        "    \"  background: #4d93f8;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"}\",",
+        "perf-gpu-reveal-css-fill",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \"  clip-path: inset(0 calc(100% - var(--ces-fill, 14px)) 0 0);\",\n"
+        "    \"  overflow: hidden;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  opacity: var(--ces-energy, 0);\",\n"
+        "    \"  transition: opacity 0.2s ease;\",\n"
+        "    \"  contain: layout style paint;\",",
+        "    \"  overflow: hidden;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  opacity: 0;\",\n"
+        "    \"  will-change: opacity;\",\n"
+        "    \"  transition: opacity 0.2s ease;\",",
+        "perf-gpu-reveal-css-energy",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \".ces-energy__sweep {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  background: linear-gradient(100deg, transparent 18%, rgba(255, 255, 255, 0.30) 50%, transparent 82%);\",\n"
+        "    \"  transform: translateX(100%);\",\n"
+        "    \"  animation: ces-sweep 2.4s linear infinite;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"}\",",
+        "    \".ces-energy__sweep {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  background: linear-gradient(100deg, transparent 18%, rgba(255, 255, 255, 0.30) 50%, transparent 82%);\",\n"
+        "    \"  transform: translate3d(100%, 0, 0);\",\n"
+        "    \"  will-change: transform;\",\n"
+        "    \"  animation: ces-sweep 2.4s linear infinite;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"}\",",
+        "perf-gpu-sweep-will-change",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \"  border-radius: \" + FILL_RADIUS_CSS + \";\",\n"
+        "    \"  clip-path: inset(0 calc(100% - var(--ces-fill, 14px)) 0 0);\",\n"
+        "    \"  opacity: 0;\",\n"
+        "    \"  transition: opacity 0.2s ease;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  overflow: hidden;\",\n"
+        "    \"  contain: layout style paint;\",",
+        "    \"  opacity: 0;\",\n"
+        "    \"  will-change: opacity;\",\n"
+        "    \"  transition: opacity 0.2s ease;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  overflow: hidden;\",",
+        "perf-gpu-reveal-css-stars",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \"  transform: translate3d(calc(var(--ces-fill, 14px) - 100%), 0, 0);\",\n"
+        "    \"  will-change: transform;\",",
+        "    \"  transform: translate3d(0, 0, 0);\",\n"
+        "    \"  will-change: transform;\",",
+        "perf-gpu-stars-stage",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \"  transform: translate3d(calc(var(--ces-p, 0) * 100%), 0, 0);\",\n"
+        "    \"  will-change: transform;\",",
+        "    \"  transform: translate3d(0, 0, 0);\",\n"
+        "    \"  will-change: transform;\",",
+        "perf-gpu-knob-carrier",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \".ces-claude-canvas {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  /* 固定全宽并通过 GPU clip-path 裁切至圆钮中心，避免拖动期间改变 canvas CSS width 与重建像素缓冲 */\",\n"
+        "    \"  width: 100%;\",\n"
+        "    \"  height: 100%;\",\n"
+        "    \"  border-radius: 999px;\",\n"
+        "    \"  clip-path: inset(0 calc(100% - var(--ces-fill, 14px)) 0 0);\",\n"
+        "    \"  display: none;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  contain: layout style paint;\",\n"
+        "    \"}\",",
+        "    \".ces-claude-canvas {\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  width: 100%;\",\n"
+        "    \"  height: 100%;\",\n"
+        "    \"  display: none;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"}\",",
+        "perf-gpu-claude-canvas-css",
+    )
+    # 挂载 revealClipEl > revealMaskEl > revealInnerEl 包裹 fill/energy/stars/claudeCanvas
+    tuned = _must_rep(
+        tuned,
+        "    var fillEl = doc.createElement(\"div\");\n"
+        "    fillEl.className = \"ces-fill\";\n"
+        "    fillEl.setAttribute(\"data-ces-part\", \"fill\");\n"
+        "    trackEl.appendChild(fillEl);",
+        "    var glowEl = doc.createElement(\"div\");\n"
+        "    glowEl.className = \"ces-track-glow\";\n"
+        "    glowEl.setAttribute(\"aria-hidden\", \"true\");\n"
+        "    trackEl.appendChild(glowEl);\n"
+        "    var revealClipEl = doc.createElement(\"div\");\n"
+        "    revealClipEl.className = \"ces-reveal-clip\";\n"
+        "    var revealMaskEl = doc.createElement(\"div\");\n"
+        "    revealMaskEl.className = \"ces-reveal-mask\";\n"
+        "    var revealInnerEl = doc.createElement(\"div\");\n"
+        "    revealInnerEl.className = \"ces-reveal-inner\";\n"
+        "    revealMaskEl.appendChild(revealInnerEl);\n"
+        "    revealClipEl.appendChild(revealMaskEl);\n"
+        "    trackEl.appendChild(revealClipEl);\n"
+        "    var fillEl = doc.createElement(\"div\");\n"
+        "    fillEl.className = \"ces-fill\";\n"
+        "    fillEl.setAttribute(\"data-ces-part\", \"fill\");\n"
+        "    revealInnerEl.appendChild(fillEl);",
+        "perf-gpu-dom-fill",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    energyEl.appendChild(sweepEl);\n"
+        "    trackEl.appendChild(energyEl);",
+        "    energyEl.appendChild(sweepEl);\n"
+        "    revealInnerEl.appendChild(energyEl);",
+        "perf-gpu-dom-energy",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    starsEl.appendChild(starsStageEl);\n"
+        "    trackEl.appendChild(starsEl);",
+        "    starsEl.appendChild(starsStageEl);\n"
+        "    revealInnerEl.appendChild(starsEl);",
+        "perf-gpu-dom-stars",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    claudeCanvasEl.width = 280;\n"
+        "    claudeCanvasEl.height = 28;\n"
+        "    trackEl.appendChild(claudeCanvasEl);",
+        "    claudeCanvasEl.width = 280;\n"
+        "    claudeCanvasEl.height = 28;\n"
+        "    revealInnerEl.appendChild(claudeCanvasEl);",
+        "perf-gpu-dom-claude-canvas",
+    )
+    # applyVisualPct：JS 端记忆属性避免每帧 getAttribute；静态预烘焙渐变；纯 3 个 translate3d 写入
+    tuned = _must_rep(
+        tuned,
+        "    var lastAppliedOffsetCss = null;\n"
+        "    var lastAppliedFillBg = null;",
+        "    var lastAppliedOffsetCss = null;\n"
+        "    var lastAppliedFillBg = null;\n"
+        "    var lastAppliedFillKey = \"\";\n"
+        "    var lastAppliedTrackW = -1;\n"
+        "    var lastAttrTheme = \"\";\n"
+        "    var lastAttrMax = -1;\n"
+        "    var lastAttrValNow = \"\";\n"
+        "    var lastAttrValText = \"\";\n"
+        "    var lastAttrLocked = null;\n"
+        "    var lastAttrEnergyOn = \"\";\n"
+        "    var lastBaseInitDone = false;",
+        "perf-memo-state-decls",
+    )
+    tuned = _must_rep(
+        tuned,
+        "      var theme = snap.theme || \"codex\";\n"
+        "      if (rootEl.getAttribute(\"data-theme\") !== theme) rootEl.setAttribute(\"data-theme\", theme);\n"
+        "      if (trackEl.getAttribute(\"data-theme\") !== theme) trackEl.setAttribute(\"data-theme\", theme);\n"
+        "      if (container && container.setAttribute && container.getAttribute(\"data-theme\") !== theme) {\n"
+        "        container.setAttribute(\"data-theme\", theme);\n"
+        "      }\n"
+        "\n"
+        "      // 设为 -1，防止 Radix/Base UI FocusScope 在重新打开菜单时将焦点自动抢到推理条上导致框选\n"
+        "      var nextTabIndex = \"-1\";\n"
+        "      if (rootEl.getAttribute(\"tabindex\") !== nextTabIndex) rootEl.setAttribute(\"tabindex\", nextTabIndex);\n"
+        "      if (rootEl.getAttribute(\"aria-valuemin\") !== \"0\") rootEl.setAttribute(\"aria-valuemin\", \"0\");\n"
+        "      var nextValMax = String(Math.max(0, count - 1));\n"
+        "      if (rootEl.getAttribute(\"aria-valuemax\") !== nextValMax) rootEl.setAttribute(\"aria-valuemax\", nextValMax);\n"
+        "      var nextValNow = String(safeIdx);\n"
+        "      if (rootEl.getAttribute(\"aria-valuenow\") !== nextValNow) rootEl.setAttribute(\"aria-valuenow\", nextValNow);\n"
+        "      if (rootEl.getAttribute(\"aria-valuetext\") !== label) rootEl.setAttribute(\"aria-valuetext\", label);\n"
+        "      var nextDisabled = snap.locked ? \"true\" : \"false\";\n"
+        "      if (rootEl.getAttribute(\"aria-disabled\") !== nextDisabled) rootEl.setAttribute(\"aria-disabled\", nextDisabled);\n"
+        "\n"
+        "      if (snap.locked) {\n"
+        "        if (!trackEl.classList.contains(\"is-locked\")) trackEl.classList.add(\"is-locked\");\n"
+        "      } else if (trackEl.classList.contains(\"is-locked\")) {\n"
+        "        trackEl.classList.remove(\"is-locked\");\n"
+        "      }\n"
+        "\n"
+        "      var offsetCss = knobOffsetOf(p, KNOB_RADIUS);\n"
+        "      if (offsetCss !== lastAppliedOffsetCss) {\n"
+        "        lastAppliedOffsetCss = offsetCss;\n"
+        "        trackEl.style.setProperty(\"--ces-fill\", offsetCss);\n"
+        "        trackEl.style.setProperty(\"--ces-p\", String(p));\n"
+        "      }\n"
+        "\n"
+        "      var fillBg = fillBackgroundFor(p, snap.energyStart, snap.energyEnd, snap.isClaude);\n"
+        "      if (fillBg !== lastAppliedFillBg) {\n"
+        "        lastAppliedFillBg = fillBg;\n"
+        "        fillEl.style.background = fillBg;\n"
+        "      }",
+        "      var theme = snap.theme || \"codex\";\n"
+        "      if (theme !== lastAttrTheme) {\n"
+        "        lastAttrTheme = theme;\n"
+        "        rootEl.setAttribute(\"data-theme\", theme);\n"
+        "        trackEl.setAttribute(\"data-theme\", theme);\n"
+        "        if (container && container.setAttribute) container.setAttribute(\"data-theme\", theme);\n"
+        "      }\n"
+        "      if (!lastBaseInitDone) {\n"
+        "        lastBaseInitDone = true;\n"
+        "        rootEl.setAttribute(\"tabindex\", \"-1\");\n"
+        "        rootEl.setAttribute(\"aria-valuemin\", \"0\");\n"
+        "      }\n"
+        "      var nextMaxNum = Math.max(0, count - 1);\n"
+        "      if (nextMaxNum !== lastAttrMax) {\n"
+        "        lastAttrMax = nextMaxNum;\n"
+        "        rootEl.setAttribute(\"aria-valuemax\", String(nextMaxNum));\n"
+        "      }\n"
+        "      var nextValNow = String(safeIdx);\n"
+        "      if (nextValNow !== lastAttrValNow) {\n"
+        "        lastAttrValNow = nextValNow;\n"
+        "        rootEl.setAttribute(\"aria-valuenow\", nextValNow);\n"
+        "      }\n"
+        "      if (label !== lastAttrValText) {\n"
+        "        lastAttrValText = label;\n"
+        "        rootEl.setAttribute(\"aria-valuetext\", label);\n"
+        "      }\n"
+        "      var lockedBool = Boolean(snap.locked);\n"
+        "      if (lockedBool !== lastAttrLocked) {\n"
+        "        lastAttrLocked = lockedBool;\n"
+        "        rootEl.setAttribute(\"aria-disabled\", lockedBool ? \"true\" : \"false\");\n"
+        "        if (trackEl.classList) {\n"
+        "          if (lockedBool) trackEl.classList.add(\"is-locked\");\n"
+        "          else trackEl.classList.remove(\"is-locked\");\n"
+        "        }\n"
+        "      }\n"
+        "      // 仅在切换模型/能量区间时设置一次静态平滑渐变（拖动中零 gradient 解析与 GPU 贴图重建）\n"
+        "      var sKey = (snap.isClaude ? \"C\" : \"X\") + \"|\" + snap.energyStart + \"|\" + snap.energyEnd;\n"
+        "      if (sKey !== lastAppliedFillKey) {\n"
+        "        lastAppliedFillKey = sKey;\n"
+        "        var sPct = Math.round(clamp01(snap.energyStart) * 100);\n"
+        "        var ePct = Math.round(clamp01(snap.energyEnd) * 100);\n"
+        "        var midPct = ePct >= 100 ? (sPct > 0 ? Math.round((sPct + 100) / 2) : 60) : ePct;\n"
+        "        var staticBg = snap.isClaude\n"
+        "          ? (sPct > 0\n"
+        "              ? \"linear-gradient(90deg, rgba(142, 118, 192, 0.18) 0%, #71717a \" + sPct + \"%, #a78bfa \" + midPct + \"%, #704ea2 100%)\"\n"
+        "              : \"linear-gradient(90deg, rgba(142, 118, 192, 0.25) 0%, #a78bfa \" + midPct + \"%, #704ea2 100%)\")\n"
+        "          : (sPct > 0\n"
+        "              ? \"linear-gradient(90deg, #4d93f8 0%, #4d93f8 \" + sPct + \"%, #9333ea \" + midPct + \"%, #4c1d95 100%)\"\n"
+        "              : \"linear-gradient(90deg, #4d93f8 0%, #9333ea \" + midPct + \"%, #4c1d95 100%)\");\n"
+        "        lastAppliedFillBg = staticBg;\n"
+        "        fillEl.style.background = staticBg;\n"
+        "      }\n"
+        "      var curTrackW = cachedCanvasTrackW > 0 ? cachedCanvasTrackW : 280;\n"
+        "      var usableW = Math.max(1, curTrackW - KNOB_SIZE);\n"
+        "      var offsetKey = p.toFixed(4) + \"|\" + curTrackW.toFixed(2);\n"
+        "      if (offsetKey !== lastAppliedOffsetCss || Math.abs(curTrackW - lastAppliedTrackW) > 0.25) {\n"
+        "        lastAppliedOffsetCss = offsetKey;\n"
+        "        lastAppliedTrackW = curTrackW;\n"
+        "        var maskTx = -((1 - p) * usableW + KNOB_RADIUS);\n"
+        "        var maskTxStr = maskTx.toFixed(2);\n"
+        "        var innerTxStr = (-maskTx).toFixed(2);\n"
+        "        var knobTxStr = (p * usableW).toFixed(2);\n"
+        "        revealMaskEl.style.transform = \"translate3d(\" + maskTxStr + \"px, 0, 0)\";\n"
+        "        revealInnerEl.style.transform = \"translate3d(\" + innerTxStr + \"px, 0, 0)\";\n"
+        "        knobCarrierEl.style.transform = \"translate3d(\" + knobTxStr + \"px, 0, 0)\";\n"
+        "        if (starsStageEl) {\n"
+        "          starsStageEl.style.transform = \"translate3d(\" + maskTxStr + \"px, 0, 0)\";\n"
+        "        }\n"
+        "      }",
+        "perf-gpu-apply-visual-pct",
+    )
+    tuned = _must_rep(
+        tuned,
+        "        var energyOn = energy > 0 ? \"1\" : \"0\";\n"
+        "        var energyStr = String(Math.round(energy * 50) / 50);\n"
+        "        if (rootEl.getAttribute(\"data-energy\") !== energyOn) rootEl.setAttribute(\"data-energy\", energyOn);\n"
+        "        if (container && container.setAttribute && container.getAttribute(\"data-energy\") !== energyOn) {\n"
+        "          container.setAttribute(\"data-energy\", energyOn);\n"
+        "        }\n"
+        "        trackEl.style.setProperty(\"--ces-energy\", energyStr);\n"
+        "        energyEl.style.opacity = energyStr;",
+        "        var energyOn = energy > 0 ? \"1\" : \"0\";\n"
+        "        var energyStr = String(Math.round(energy * 50) / 50);\n"
+        "        if (energyOn !== lastAttrEnergyOn) {\n"
+        "          lastAttrEnergyOn = energyOn;\n"
+        "          rootEl.setAttribute(\"data-energy\", energyOn);\n"
+        "          if (container && container.setAttribute) container.setAttribute(\"data-energy\", energyOn);\n"
+        "        }\n"
+        "        energyEl.style.opacity = energyStr;\n"
+        "        if (glowEl && glowEl.style) glowEl.style.opacity = energyStr;",
+        "perf-memo-energy-attr",
+    )
+    # P2. 拖动 pointermove 用 rAF 合帧，防止 120Hz/240Hz 触控板/鼠标一帧内重复执行多次视觉与 Fiber 同步，并标记 data-ces-dragging 关闭过渡动画
+    tuned = _must_rep(
+        tuned,
+        "      notifyDraggingChange(true);\n"
+        "      attachWinDragFallback();",
+        "      if (rootEl && rootEl.setAttribute) rootEl.setAttribute(\"data-ces-dragging\", \"1\");\n"
+        "      notifyDraggingChange(true);\n"
+        "      attachWinDragFallback();",
+        "perf-drag-attr-on",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    function onPointerMove(ev) {\n"
+        "      if (!dragging) return;\n"
+        "      lastHandledPointerEv = ev || null;\n"
+        "      if (ev && ev.buttons === 0 && !buttonDown) return;\n"
+        "      swallowEvent(ev);\n"
+        "      if (\n"
+        "        !hasDragged &&\n"
+        "        downClientX !== null &&\n"
+        "        ev &&\n"
+        "        typeof ev.clientX === \"number\" &&\n"
+        "        Math.abs(ev.clientX - downClientX) < DRAG_THRESHOLD_PX\n"
+        "      ) {\n"
+        "        return;\n"
+        "      }\n"
+        "      hasDragged = true;\n"
+        "      moveToClientX(ev.clientX, false);\n"
+        "    }",
+        "    var dragMoveRafId = null;\n"
+        "    var pendingDragClientX = null;\n"
+        "    function cancelPendingDragMove() {\n"
+        "      if (dragMoveRafId !== null && win && typeof win.cancelAnimationFrame === \"function\") {\n"
+        "        win.cancelAnimationFrame(dragMoveRafId);\n"
+        "      }\n"
+        "      dragMoveRafId = null;\n"
+        "      pendingDragClientX = null;\n"
+        "    }\n"
+        "    function onPointerMove(ev) {\n"
+        "      if (!dragging) return;\n"
+        "      lastHandledPointerEv = ev || null;\n"
+        "      if (ev && ev.buttons === 0 && !buttonDown) return;\n"
+        "      swallowEvent(ev);\n"
+        "      if (\n"
+        "        !hasDragged &&\n"
+        "        downClientX !== null &&\n"
+        "        ev &&\n"
+        "        typeof ev.clientX === \"number\" &&\n"
+        "        Math.abs(ev.clientX - downClientX) < DRAG_THRESHOLD_PX\n"
+        "      ) {\n"
+        "        return;\n"
+        "      }\n"
+        "      hasDragged = true;\n"
+        "      pendingDragClientX = ev.clientX;\n"
+        "      if (win && typeof win.requestAnimationFrame === \"function\") {\n"
+        "        if (dragMoveRafId === null) {\n"
+        "          dragMoveRafId = win.requestAnimationFrame(function () {\n"
+        "            dragMoveRafId = null;\n"
+        "            if (dragging && pendingDragClientX !== null) {\n"
+        "              var cx = pendingDragClientX;\n"
+        "              pendingDragClientX = null;\n"
+        "              moveToClientX(cx, false);\n"
+        "            }\n"
+        "          });\n"
+        "        }\n"
+        "      } else {\n"
+        "        var cxSync = pendingDragClientX;\n"
+        "        pendingDragClientX = null;\n"
+        "        moveToClientX(cxSync, false);\n"
+        "      }\n"
+        "    }",
+        "perf-raf-coalesce-pointermove",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    function endDrag(clientX) {\n"
+        "      if (!dragging) return;",
+        "    function endDrag(clientX) {\n"
+        "      if (!dragging) return;\n"
+        "      cancelPendingDragMove();\n"
+        "      if (rootEl && rootEl.removeAttribute) rootEl.removeAttribute(\"data-ces-dragging\");",
+        "perf-cancel-move-raf-on-end",
+    )
+    tuned = _must_rep(
+        tuned,
+        "        notifyDraggingChange(false);\n"
+        "        stopFrames();\n"
+        "        stopClaudeCanvasAnimation();",
+        "        cancelPendingDragMove();\n"
+        "        notifyDraggingChange(false);\n"
+        "        stopFrames();\n"
+        "        stopClaudeCanvasAnimation();",
+        "perf-cancel-move-raf-on-unmount",
+    )
+    # P3. 连续拖动未跨档位时跳过全量 React Fiber 遍历 (getLiveContext)，仅在跨档 commit 与松手时同步 DOM 装饰
+    tuned = _must_rep(
+        tuned,
+        "        onDraggingChange: function (isNowDragging) {\n"
+        "          isSliderDragging = Boolean(isNowDragging);\n"
+        "          if (!isSliderDragging && deferredScanWhileDragging && !isStopped) {\n"
+        "            deferredScanWhileDragging = false;\n"
+        "            scheduleScan();\n"
+        "          }\n"
+        "        },\n"
+        "        onVisualChange: function (vState) {\n"
+        "          if (lastCommittedSyncKey) {\n"
+        "            var expectedSuffix = \"|\" + (vState && vState.label ? vState.label : \"\");\n"
+        "            if (lastCommittedSyncKey.slice(-expectedSuffix.length) === expectedSuffix) {\n"
+        "              lastCommittedSyncKey = \"\";\n"
+        "              return;\n"
+        "            }\n"
+        "            lastCommittedSyncKey = \"\";\n"
+        "          }\n"
+        "          runInternalMutation(function () {\n"
+        "            var liveCtx = getLiveContext(observedTriggerEl || undefined, panel);\n",
+        "        onDraggingChange: function (isNowDragging) {\n"
+        "          isSliderDragging = Boolean(isNowDragging);\n"
+        "          lastDragVisualIdx = -1;\n"
+        "          if (!isSliderDragging && !isStopped) {\n"
+        "            deferredScanWhileDragging = false;\n"
+        "            scheduleScan();\n"
+        "          }\n"
+        "        },\n"
+        "        onVisualChange: function (vState) {\n"
+        "          if (lastCommittedSyncKey) {\n"
+        "            var expectedSuffix = \"|\" + (vState && vState.label ? vState.label : \"\");\n"
+        "            if (lastCommittedSyncKey.slice(-expectedSuffix.length) === expectedSuffix) {\n"
+        "              lastCommittedSyncKey = \"\";\n"
+        "              return;\n"
+        "            }\n"
+        "            lastCommittedSyncKey = \"\";\n"
+        "          }\n"
+        "          if (isSliderDragging) {\n"
+        "            if (vState && vState.index === lastDragVisualIdx) return;\n"
+        "            lastDragVisualIdx = vState ? vState.index : -1;\n"
+        "          } else {\n"
+        "            lastDragVisualIdx = -1;\n"
+        "          }\n"
+        "          runInternalMutation(function () {\n"
+        "            var liveCtx = getLiveContext(observedTriggerEl || undefined, panel);",
+        "perf-skip-fiber-walk-mid-drag",
+    )
+    tuned = _must_rep(
+        tuned,
+        "      activeMount = mountCodexEffortSlider({",
+        "      var lastDragVisualIdx = -1;\n      activeMount = mountCodexEffortSlider({",
+        "perf-decl-last-drag-visual-idx",
+    )
+    # P4. Claude 点阵画布优化：缓存 2D context、空闲 30fps / 拖动中 20fps 限帧、移除冗余 clearRect、行级波形参数外提
+    tuned = _must_rep(
+        tuned,
+        "      var now = typeof nowTs === \"number\" && nowTs > 0 ? nowTs : nowMs();\n"
+        "      var elapsed = Math.max(0, now - claudeAnimStart);\n"
+        "      var progress = Math.min(1, elapsed / CLAUDE_SWEEP_MS);\n"
+        "      // 相位按帧累加：dt 上限 50ms，防止切后台回来后一次性跳很远\n"
+        "      var frameDt = claudeLastTs > 0 ? Math.min(0.05, Math.max(0, (now - claudeLastTs) / 1000)) : 0;\n"
+        "      claudeLastTs = now;\n"
+        "      claudeFlowTime += frameDt * claudeSpeed;\n"
+        "      var isDark = resolveCachedIsDark();\n"
+        "      if (!hasCachedCanvasRect) {\n"
+        "        refreshTrackRectCache();\n"
+        "        hasCachedCanvasRect = true;\n"
+        "      }\n"
+        "      var trackW = cachedCanvasTrackW > 0 ? cachedCanvasTrackW : 280;\n"
+        "      var canvasW = Math.max(1, Math.round(trackW));\n"
+        "      var th = cachedCanvasTrackH > 0 ? cachedCanvasTrackH : (claudeCanvasEl.height || 28);\n"
+        "      // 画布像素总宽维持与轨道一致（仅 resize 时重分配），绘制范围按圆钮中心 tw 裁切，零 CSS 宽度重排\n"
+        "      var curPct = motionState ? clamp01(motionState.x) : 0;\n"
+        "      var tw = Math.max(1, Math.round(KNOB_RADIUS + (canvasW - KNOB_RADIUS * 2) * curPct));\n"
+        "      if (claudeCanvasEl.width !== canvasW) claudeCanvasEl.width = canvasW;\n"
+        "      if (claudeCanvasEl.height !== th) claudeCanvasEl.height = th;\n"
+        "      var cctx = claudeCanvasEl.getContext && claudeCanvasEl.getContext(\"2d\");\n"
+        "      if (cctx) {\n"
+        "        if (tw < canvasW) {\n"
+        "          cctx.clearRect(0, 0, canvasW, th);\n"
+        "        }\n"
+        "        paintDither(cctx, tw, th, isDark, progress, claudeFlowTime, claudeIntensity);\n"
+        "      }",
+        "      var now = typeof nowTs === \"number\" && nowTs > 0 ? nowTs : nowMs();\n"
+        "      var minClaudeMs = dragging ? 48 : 32;\n"
+        "      if (claudeLastTs > 0 && now - claudeLastTs < minClaudeMs) {\n"
+        "        if (win && typeof win.requestAnimationFrame === \"function\") claudeRafId = win.requestAnimationFrame(stepClaudeCanvas);\n"
+        "        return;\n"
+        "      }\n"
+        "      var elapsed = Math.max(0, now - claudeAnimStart);\n"
+        "      var progress = Math.min(1, elapsed / CLAUDE_SWEEP_MS);\n"
+        "      // 相位按帧累加：dt 上限 50ms，防止切后台回来后一次性跳很远\n"
+        "      var frameDt = claudeLastTs > 0 ? Math.min(0.05, Math.max(0, (now - claudeLastTs) / 1000)) : 0;\n"
+        "      claudeLastTs = now;\n"
+        "      claudeFlowTime += frameDt * claudeSpeed;\n"
+        "      var isDark = resolveCachedIsDark();\n"
+        "      if (!hasCachedCanvasRect) {\n"
+        "        refreshTrackRectCache();\n"
+        "        hasCachedCanvasRect = true;\n"
+        "      }\n"
+        "      var trackW = cachedCanvasTrackW > 0 ? cachedCanvasTrackW : 280;\n"
+        "      var canvasW = Math.max(1, Math.round(trackW));\n"
+        "      var th = cachedCanvasTrackH > 0 ? cachedCanvasTrackH : (claudeCanvasEl.height || 28);\n"
+        "      var curPct = motionState ? clamp01(motionState.x) : 0;\n"
+        "      var tw = Math.max(1, Math.round(KNOB_RADIUS + (canvasW - KNOB_RADIUS * 2) * curPct));\n"
+        "      if (claudeCanvasEl.width !== canvasW) { claudeCanvasEl.width = canvasW; claudeCtxCache = null; }\n"
+        "      if (claudeCanvasEl.height !== th) { claudeCanvasEl.height = th; claudeCtxCache = null; }\n"
+        "      var cctx = claudeCtxCache || (claudeCtxCache = (claudeCanvasEl.getContext && claudeCanvasEl.getContext(\"2d\")) || null);\n"
+        "      if (cctx) {\n"
+        "        paintDither(cctx, tw, th, isDark, progress, claudeFlowTime, claudeIntensity, canvasW);\n"
+        "      }",
+        "perf-claude-canvas-cache-throttle",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    var claudeCanvasEl = doc.createElement(\"canvas\");",
+        "    var claudeCtxCache = null;\n    var claudeCanvasEl = doc.createElement(\"canvas\");",
+        "perf-claude-ctx-cache-decl",
+    )
+    tuned = _must_rep(
+        tuned,
+        "  function paintDither(ctx, w, h, dark, progress, timeSec, intensity) {\n"
+        "    if (!ctx) return;\n"
+        "    var strength = typeof intensity === \"number\" ? clamp01(intensity) : 1;\n"
+        "    ctx.clearRect(0, 0, w, h);",
+        "  var CLAUDE_ROW_CACHE = null;\n"
+        "  function getClaudeRowCache(rows) {\n"
+        "    if (CLAUDE_ROW_CACHE && CLAUDE_ROW_CACHE.length === rows) return CLAUDE_ROW_CACHE;\n"
+        "    var arr = [];\n"
+        "    for (var r = 0; r < rows; r += 1) {\n"
+        "      var rw1 = 3 + Math.floor(hash01(0, r, 47) * 5);\n"
+        "      var rs1 = 5.0 + 10.0 * hash01(0, r, 43);\n"
+        "      var rp1 = hash01(0, r, 53) * Math.PI * 2;\n"
+        "      var rw2 = 2 + Math.floor(hash01(0, r, 61) * 4);\n"
+        "      arr.push({ rw1: rw1, rs1: rs1, rp1: rp1, rw2: rw2, rs2: rs1 * (rw2 / rw1), rp2: hash01(0, r, 71) * Math.PI * 2 });\n"
+        "    }\n"
+        "    CLAUDE_ROW_CACHE = arr;\n"
+        "    return arr;\n"
+        "  }\n"
+        "  function paintDither(ctx, w, h, dark, progress, timeSec, intensity, clearW) {\n"
+        "    if (!ctx) return;\n"
+        "    var strength = typeof intensity === \"number\" ? clamp01(intensity) : 1;\n"
+        "    ctx.clearRect(0, 0, clearW && clearW > w ? clearW : w, h);",
+        "perf-paint-dither-row-cache-head",
+    )
+    tuned = _must_rep(
+        tuned,
+        "        var rowWaves = 3 + Math.floor(hash01(0, row, 47) * 5);\n"
+        "        var rowSpeed = 5.0 + 10.0 * hash01(0, row, 43);\n"
+        "        var rowPhase = hash01(0, row, 53) * Math.PI * 2;\n"
+        "        var rowWaves2 = 2 + Math.floor(hash01(0, row, 61) * 4);\n"
+        "        var rowSpeed2 = rowSpeed * (rowWaves2 / rowWaves);\n"
+        "        var rowPhase2 = hash01(0, row, 71) * Math.PI * 2;\n"
+        "\n"
+        "        var u1 = ((t * rowWaves * Math.PI * 2 + timeSec * rowSpeed + rowPhase) / (Math.PI * 2)) % 1;\n"
+        "        if (u1 < 0) u1 += 1;\n"
+        "        var u2 = ((t * rowWaves2 * Math.PI * 2 + timeSec * rowSpeed2 + rowPhase2) / (Math.PI * 2)) % 1;",
+        "        var rc = getClaudeRowCache(rows)[row];\n"
+        "        var u1 = ((t * rc.rw1 * Math.PI * 2 + timeSec * rc.rs1 + rc.rp1) / (Math.PI * 2)) % 1;\n"
+        "        if (u1 < 0) u1 += 1;\n"
+        "        var u2 = ((t * rc.rw2 * Math.PI * 2 + timeSec * rc.rs2 + rc.rp2) / (Math.PI * 2)) % 1;",
+        "perf-paint-dither-row-cache-use",
+    )
+    # P5. 减轻 GPU 合成压力（弹出层 blur(12px) -> blur(6px)，补齐 will-change）
+    tuned = tuned.replace(
+        "\"  backdrop-filter: blur(12px);\"",
+        "\"  backdrop-filter: blur(6px);\"",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \".ces-track::after {\",\n"
+        "    \"  content: '';\",\n"
+        "    \"  position: absolute;\",\n"
+        "    \"  inset: 0;\",\n"
+        "    \"  border-radius: inherit;\",\n"
+        "    \"  pointer-events: none;\",\n"
+        "    \"  box-shadow: 0 0 16px rgba(168, 85, 247, 0.5);\",\n"
+        "    \"  opacity: 0;\",\n"
+        "    \"  transition: opacity 0.2s ease;\",\n"
+        "    \"}\",",
+        "    \".ces-track::after {\",\n"
+        "    \"  content: none;\",\n"
+        "    \"  display: none;\",\n"
+        "    \"}\",",
+        "perf-track-glow-replace-pseudo",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \".ces-inline[data-energy='1'] .ces-track::after,\",\n"
+        "    \".ces-root[data-energy='1'] .ces-track::after {\",\n"
+        "    \"  opacity: var(--ces-energy, 0);\",\n"
+        "    \"}\",",
+        "    \".ces-inline[data-energy='1'] .ces-track::after,\",\n"
+        "    \".ces-root[data-energy='1'] .ces-track::after {\",\n"
+        "    \"  opacity: 0;\",\n"
+        "    \"}\",",
+        "perf-track-glow-disable-codex-var",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    \".ces-root[data-theme='claude'][data-energy='1'] .ces-track::after,\",\n"
+        "    \".ces-inline[data-theme='claude'][data-energy='1'] .ces-track::after {\",\n"
+        "    \"  box-shadow: 0 0 16px rgba(167, 139, 250, 0.45);\",\n"
+        "    \"  opacity: var(--ces-energy, 0);\",\n"
+        "    \"}\",",
+        "    \".ces-root[data-theme='claude'][data-energy='1'] .ces-track::after,\",\n"
+        "    \".ces-inline[data-theme='claude'][data-energy='1'] .ces-track::after {\",\n"
+        "    \"  opacity: 0;\",\n"
+        "    \"}\",",
+        "perf-track-glow-disable-claude-var",
+    )
+    # P6. 首次挂载实测真实轨道宽度 + ResizeObserver/win.resize 变更宽度时立即重绘纯 GPU transform（避免非 280px 宽度首帧错位/越界）
+    tuned = _must_rep(
+        tuned,
+        "          if (w > 0) {\n"
+        "            cachedCanvasTrackW = w;\n"
+        "            cachedCanvasTrackH = h > 0 ? Math.round(h) : cachedCanvasTrackH;\n"
+        "            hasCachedCanvasRect = true;\n"
+        "            if (dragging) {\n"
+        "              cachedTrackRect = null;\n"
+        "            }\n"
+        "          }",
+        "          if (w > 0) {\n"
+        "            var prevW = cachedCanvasTrackW;\n"
+        "            var nextH = h > 0 ? Math.round(h) : cachedCanvasTrackH;\n"
+        "            var sizeChanged = Math.abs(w - prevW) > 0.25 || nextH !== cachedCanvasTrackH || !hasCachedCanvasRect;\n"
+        "            cachedCanvasTrackW = w;\n"
+        "            cachedCanvasTrackH = nextH;\n"
+        "            hasCachedCanvasRect = true;\n"
+        "            if (dragging) {\n"
+        "              cachedTrackRect = null;\n"
+        "            } else if (sizeChanged && motionState && typeof applyVisualPct === \"function\") {\n"
+        "              var rSnap = readSeatSnapshot();\n"
+        "              applyVisualPct(rSnap, motionState.x, currentShownIndex(rSnap), { skipExternalVisualCallback: true });\n"
+        "            }\n"
+        "          }",
+        "perf-track-ro-repaints-transform",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    function onWinResize() {\n"
+        "      invalidateDarkCache();\n"
+        "      cachedTrackRect = null;\n"
+        "      hasCachedCanvasRect = false;\n"
+        "    }",
+        "    function onWinResize() {\n"
+        "      invalidateDarkCache();\n"
+        "      cachedTrackRect = null;\n"
+        "      hasCachedCanvasRect = false;\n"
+        "      if (!destroyed && !dragging && motionState && typeof applyVisualPct === \"function\") {\n"
+        "        refreshTrackRectCache();\n"
+        "        var wSnap = readSeatSnapshot();\n"
+        "        applyVisualPct(wSnap, motionState.x, currentShownIndex(wSnap), { skipExternalVisualCallback: true });\n"
+        "      }\n"
+        "    }",
+        "perf-win-resize-repaints-transform",
+    )
+    tuned = _must_rep(
+        tuned,
+        "    // 首次同步渲染\n"
+        "    var initSnap = readSeatSnapshot();\n"
+        "    lastCommittedIndex = initSnap.officialIndex;\n"
+        "    var initMotion = ensureMotion(initSnap);\n"
+        "    initMotion.x = pctFromIndex(initSnap.officialIndex, initSnap.count);\n"
+        "    initMotion.target = initMotion.x;\n"
+        "    applyVisualPct(initSnap, initMotion.x, initSnap.officialIndex);",
+        "    // 首次同步渲染（先实测轨道真实像素宽度，避免菜单非 280px 时圆钮与填充条首帧偏移/越界）\n"
+        "    refreshTrackRectCache();\n"
+        "    var initSnap = readSeatSnapshot();\n"
+        "    lastCommittedIndex = initSnap.officialIndex;\n"
+        "    var initMotion = ensureMotion(initSnap);\n"
+        "    initMotion.x = pctFromIndex(initSnap.officialIndex, initSnap.count);\n"
+        "    initMotion.target = initMotion.x;\n"
+        "    applyVisualPct(initSnap, initMotion.x, initSnap.officialIndex);",
+        "perf-init-measure-track-width",
     )
     prefix = """((ctx) => {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -550,7 +1562,7 @@ def harden_quota_bar_js(qb_js: str) -> str:
         ),
         (
             "if (/light|dark|system|浅色|深色|跟随系统|ライト|ダーク/i.test(joined)) return g;",
-            "if (/light|dark|system|浅色|淺色|深色|跟随系统|跟隨系統|系統|ライト|ダーク/i.test(joined)) return g;",
+            "if (/light|dark|system|浅色|淺色|深色|跟随系统|跟隨系統|系統|ライト|ダーク|시스템|라이트|밝게|다크|어둡게/i.test(joined)) return g;",
             "quota-theme-group-zhtw",
         ),
     )
@@ -988,6 +2000,15 @@ def sync_runtime_mirror() -> bool:
         required_files.append((os.path.join(UPSTREAM_EFFORT_DIR, fn), os.path.join("upstream_effort_slider", fn), False))
     for fn in RUNTIME_UPSTREAM_NEKO:
         required_files.append((os.path.join(UPSTREAM_NEKO_DIR, fn), os.path.join("upstream_neko", fn), False))
+    if os.path.isdir(UPSTREAM_FILE_PREVIEW_DIR):
+        for root_dir, dirnames, filenames in os.walk(UPSTREAM_FILE_PREVIEW_DIR):
+            dirnames[:] = [d for d in dirnames if d not in ("__pycache__", ".git")]
+            for fn in sorted(filenames):
+                if fn == ".DS_Store":
+                    continue
+                src_fp = os.path.join(root_dir, fn)
+                rel_fp = os.path.relpath(src_fp, UPSTREAM_FILE_PREVIEW_DIR)
+                required_files.append((src_fp, os.path.join("upstream_file_preview", rel_fp), False))
 
     missing = [src for src, _, _ in required_files if not os.path.isfile(src)]
     if missing:
@@ -1448,12 +2469,16 @@ def verify() -> bool:
         ok = False
 
     if os.path.exists(IDE_ARGV_PATH):
-        with open(IDE_ARGV_PATH, "r", encoding="utf-8") as f:
-            ide_cfg = f.read()
-        has_zh = '"locale": "zh-cn"' in ide_cfg
-        print(f"{'✔' if has_zh else '⚠'} 6. Antigravity IDE locale zh-cn 保持生效: {has_zh}")
+        try:
+            with open(IDE_ARGV_PATH, "r", encoding="utf-8") as f:
+                ide_cfg = f.read()
+            m_loc = re.search(r'"locale"\s*:\s*"([^"]+)"', ide_cfg)
+            loc_val = m_loc.group(1) if m_loc else "默认/未指定"
+            print(f"ℹ 6. Antigravity IDE locale 配置: {loc_val}（整合包不改动官方语言设置）")
+        except Exception as exc:
+            print(f"ℹ 6. 读取 ~/.antigravity-ide/argv.json 失败: {exc}")
     else:
-        print("ℹ 6. 未检测到 ~/.antigravity-ide/argv.json")
+        print("ℹ 6. 未检测到 ~/.antigravity-ide/argv.json（整合包不改动官方语言设置）")
 
     return ok
 
@@ -1469,13 +2494,13 @@ def status() -> None:
     ver_match = re.search(r'"version":"([^"]+)"', preload_code)
     installed_ver = ver_match.group(1) if ver_match else ""
     if "__antigravity_zh_installed" in preload_code:
-        print(f"当前补丁状态    : 已安装 Antigravity 中文增强补丁 {PATCH_DISPLAY if PATCH_BUILD_ID == installed_ver else ''} ({installed_ver or 'unknown'})".strip())
+        print(f"当前补丁状态    : 已安装 Antigravity 主题美化与增强整合包 {PATCH_DISPLAY if PATCH_BUILD_ID == installed_ver else ''} ({installed_ver or 'unknown'})".strip())
     elif "__antigravity_zh_v10_installed" in preload_code:
         print(f"当前补丁状态    : 已安装旧版补丁 ({installed_ver or 'v1.1/v1.0'})（可运行 install 升级至 {PATCH_DISPLAY}）")
     elif "__antigravity_zh_v9_installed" in preload_code:
         print(f"当前补丁状态    : 已安装旧版 V9/v0.9 补丁（可运行 install 升级至 {PATCH_DISPLAY}）")
     else:
-        print("当前补丁状态    : 官方原版（未安装汉化补丁）")
+        print("当前补丁状态    : 官方原版（未安装增强整合包）")
     cs_res = subprocess.run(["codesign", "-v", APP_PATH], capture_output=True, text=True)
     print(f"codesign 状态   : {'PASS' if cs_res.returncode == 0 else 'FAIL'}")
 

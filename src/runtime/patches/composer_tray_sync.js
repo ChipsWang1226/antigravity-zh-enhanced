@@ -3,6 +3,7 @@
 
   function syncComposerTrayState() {
     try {
+      if (typeof window !== 'undefined' && window.__ag_runtime_disabled_hot) return;
       if (typeof document === 'undefined' || document.hidden || typeof document.querySelectorAll !== 'function') return;
       const boxes = document.querySelectorAll('[id="antigravity.agentSidePanelInputBox"], .surface-composer');
       for (let i = 0; i < boxes.length; i++) {
@@ -58,6 +59,7 @@
 
   function scheduleComposerTraySync(withDelay = false) {
     try {
+      if (typeof window !== 'undefined' && window.__ag_runtime_disabled_hot) return;
       if (IS_SWARM_PLUGIN_FRAME || typeof document === 'undefined') return;
       if (!composerTraySyncRafId && typeof requestAnimationFrame === 'function') {
         composerTraySyncRafId = scheduleTrackedHandle(activeMetricsRafs, requestAnimationFrame, () => {
@@ -87,3 +89,4 @@
   }
 
   function checkRouteAndMountMetrics() {
+    if (typeof window !== 'undefined' && window.__ag_runtime_disabled_hot) return;

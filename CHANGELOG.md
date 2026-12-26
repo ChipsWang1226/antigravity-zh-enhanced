@@ -6,6 +6,52 @@ All notable changes to **antigravity-theme-suite** (formerly **antigravity-zh-en
 
 ---
 
+## [v1.8.10] - 2026-12-26 (`20261226-v1.8.10`)
+
+### ⚡ 推理等级滑块纯 GPU 合成重构与宇宙主题菜单流畅度大幅提升
+
+- **纯 GPU `translate3d` 揭露遮罩 + 静态预烘焙渐变**（`antigravity_patcher.py`）：
+  - 彻底移除拖动热路径中每帧重建 `linear-gradient(...)`、重栅格化 `clip-path: inset(...)` 以及改写父级 CSS 变量（`--ces-fill` / `--ces-p` / `--ces-energy`）引发的子树样式重算；改为 `.ces-reveal-clip > .ces-reveal-mask > .ces-reveal-inner` 三层纯 GPU `translate3d` 揭露合成，渐变背景仅在切换模型或档位区间时生成一次，并修正 `ePct >= 100` 尾色重叠与含 `Off` 首档模型的 Claude 中档配色。
+  - 新增独立 `.ces-track-glow` 外发光 GPU 合成层（置于 `.ces-reveal-clip` 外层，支持 Codex / Claude 双主题色），在不依赖 `--ces-energy` CSS 变量的前提下完整保留高档位轨道外围呼吸紫光。
+- **消除全局 `:has()` 选择器风暴与高刷拖动卡顿**（`antigravity_patcher.py`、`src/styles/cosmos_theme.css`）：
+  - 将全局 `body:has(.ces-ag-panel-enhanced)` 与 9 处 `[role='menuitem']:has([data-testid='model-selector-effort-group'])` 替换为轻量 `body.ces-ag-has-panel` 类名与行级 `[data-ces-has-effort-group='1']` 属性标记（菜单关闭时自动回收）。
+  - 拖动 `pointermove` 接入 `requestAnimationFrame` 合帧（120Hz/240Hz 鼠标/触控板同帧合并，卸载时自动 `cancelAnimationFrame`），拖动期打标 `data-ces-dragging="1"` 临时关闭过渡动画并跳过未跨档位时的 `getLiveContext()` 全量 React Fiber 遍历。
+  - 优化 Claude 像素抖动画布：缓存 2D Canvas Context 与行级波形参数、修正限帧时间戳顺序（拖动中 20fps / 空闲 30fps）并改为单次全宽 `clearRect` 防止拖影。
+  - 将宇宙双境（Cosmo Dual）打开态下拉菜单 `[role="menu"][data-open]` 的 `backdrop-filter` 从 `blur(22px)` 降载至 `blur(8px)`，大幅减轻滑块拖动时的合成层重绘压力（设置窗口与对话框仍保持 `blur(22px)`）。
+- **滑块几何、星尘同步与多语言 5 处位置全面修复**（`antigravity_patcher.py`）：
+  - 首次挂载前调用 `refreshTrackRectCache()` 实测轨道真实像素宽度，并在 `trackResizeObserver` 与 `window.resize` 尺寸变化时即时重刷 `translate3d`，彻底解决非 `280px` 宽度菜单首帧圆钮与填充条偏移/越界问题。
+  - 修复在已打开菜单中由 Claude 原地切换至同档位比例 `p` 的 Gemini/Codex 模型时，`starsStageEl` 星尘舞台位移停留在 `0px` 未同步的视觉瑕疵。
+  - `findViewUsageTrigger()` 优先通过官方稳定 `[data-testid="model-selector-view-usage"]` 命中，再以英 / 繁中 / 简中 / 日 / 韩精确文案兜底（300ms 悬停防误触）。
+  - 新增 `resolveEffortDisplayForDom()` 与 CJK 单字消歧，覆盖普通模型及 Orchestrator 顶栏触发器、菜单主行与二级子菜单规划器行全部 5 处 DOM 显示点，支持繁中 / 简中 / 日语 / 韩语而不误切含「高/中/低」字样的模型名称。
+
+### 🛡️ 热禁用 / 热恢复完整闭环、镜像补齐与配额条加固
+
+- **`enabled: false <-> true` 热切换防自复活与零泄漏闭环**（`src/runtime/patches/runtime_tail.js`、`src/runtime/patches/composer_tray_sync.js`、`build_assets.py`）：
+  - 为 `patchMain`、`syncChuanbanPreset`、外观扫描、托盘同步器与全部 IPC/DOM 回调加入 `window.__ag_runtime_disabled_hot` 守卫，彻底阻断热禁用后的异步自复活；同时清理 `#ag-user-plugin-widgets`、`data-ag-composer-tray` / `data-ag-has-tray` 并解绑 `composer_tray_sync` 的 3 个 `document` 捕获监听器。
+  - 将 `v10:user-config:updated` 配置监听器的清理句柄 `__ag_config_ipc_cleanup_fn` 从业务清理数组 `__ag_cleanup_fns` 中独立分离；当运行中把 `patch_user/config.json` 改回 `enabled: true` 时，`performHotReenable()` 完整重入 `runBoot(mergedBoot, false)`，无缝恢复 `#ag-ui-widgets`、主题样式、监听器与 IPC 桥接（多轮往返零监听器泄漏、零重复 `<style>`）。
+- **本地更新自愈镜像补齐 `upstream_file_preview/`**（`antigravity_patcher.py`）：`sync_runtime_mirror()` 现将全格式文件预览插件完整镜像至 `~/.gemini/antigravity/patch_runtime/upstream_file_preview/`，确保官方更新后自动续打补丁不漏装插件。
+- **常驻配额条外观组 SVG 几何兜底**（`upstream_ghang/quota-bar.js`）：`findAppearanceThemeGroup()` 新增官方太阳/月亮/星芒 SVG `path[d]` 几何匹配及繁中/韩语 `aria-label` 兼容，跨任意官方语言稳定挂载配额设置行。
+- **细节与校验统一**（`build_assets.py`、`src/runtime/mw/04_patch_updater_ui.js`、`antigravity_patcher.py`、`test_suite.py`）：补充 `early_custom.js` 注入守卫 `typeof boot !== 'undefined'` 保护；统一更新弹窗标题与 `verify()` / `status()` 品牌输出文案（不再对非 `zh-cn` IDE locale 报警告）；清理 `runtime_tail.js` 死变量并在 `test_suite.py` 新增纯 GPU 滑块非 `280px` 几何/光晕/3档渐变/星尘跨模型同步、多语言 CJK 消歧与热切换动态 JSC 回归测试。
+
+> **English Summary**: Feature-grade stability & performance release **`v1.8.10`** rebuilds the **Reasoning Effort Slider** hot path onto pure GPU `translate3d` reveal compositing with static pre-baked gradients (eliminating per-frame `clip-path`, gradient re-rasterization, and global `body:has()` / `menuitem:has()` selector storms), adds 240Hz `pointermove` rAF coalescing, mid-drag React Fiber walk skipping, a dedicated `.ces-track-glow` compositing layer, real initial track-width measurement + `ResizeObserver` repaints, cross-model starfield stage alignment, Claude dither 2D context caching & frame throttling, and lighter `blur(8px)` open menus under Cosmo Dual. It also completes 5-site multi-locale Effort Slider / Orchestrator CJK disambiguation, closes the `enabled: false <-> true` hot-disable / hot-reenable lifecycle with zero listener leaks or self-resurrection, mirrors `upstream_file_preview/` into `~/.gemini/antigravity/patch_runtime/`, adds language-agnostic SVG `path[d]` fallback to `quota-bar.js`, aligns branding in updater UI / `status()` / `verify()`, and expands dynamic JavaScriptCore regression coverage.
+
+### 🚀 安装与升级指南（Install & Upgrade Guide）
+
+- **方式一：发给 Antigravity / AI 全自动安装或升级（新手推荐）**
+  ```text
+  请帮我下载并安装/升级到这个仓库最新版本的 Antigravity 主题美化与功能增强整合包（按 README 步骤执行）：
+  https://github.com/ChipsWang1226/antigravity-theme-suite
+  ```
+  安装完成后使用 **`⌘ (Command) + Q`** 完全退出并重新打开 Antigravity 即可生效。
+- **方式二：手动终端命令**
+  ```bash
+  git pull origin main && python3 antigravity_patcher.py install
+  ```
+
+- **对比上一版本**：[v1.8.01...v1.8.10](https://github.com/ChipsWang1226/antigravity-theme-suite/compare/v1.8.01...v1.8.10)
+
+---
+
 ## [v1.8.01] - 2026-12-25 (`20261225-v1.8.01`)
 
 ### 🏷️ 仓库正式更名为 `antigravity-theme-suite`

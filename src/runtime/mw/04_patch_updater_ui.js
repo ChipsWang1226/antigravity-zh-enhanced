@@ -53,7 +53,7 @@
     hd.className = 'ag-mascot-modal-hd';
     const title = document.createElement('span');
     title.className = 'ag-mascot-modal-title';
-    title.textContent = en ? 'Antigravity Patch Update' : 'Antigravity 汉化增强补丁更新';
+    title.textContent = en ? 'Antigravity Theme Suite Update' : 'Antigravity 整合包增强更新';
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button'; closeBtn.className = 'ag-mascot-modal-close'; closeBtn.textContent = '✕';
     hd.appendChild(title); hd.appendChild(closeBtn);

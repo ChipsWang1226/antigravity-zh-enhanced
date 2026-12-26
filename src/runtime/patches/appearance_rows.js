@@ -236,7 +236,7 @@
           enhanceCard.setAttribute('data-ag-enhance-ui', '1');
           enhanceCard.className = cardCls;
 
-          // 置顶放置「汉化增强补丁更新」行（可通过 patch_user/config.json modules.patchUpdateCheck=false 完全隐藏）
+          // 置顶放置「整合包增强更新」行（可通过 patch_user/config.json modules.patchUpdateCheck=false 完全隐藏）
           if (MODULES.patchUpdateCheck !== false) {
             const uRow = document.createElement('div');
             uRow.setAttribute('data-ag-patch-update-row', '1');

@@ -199,9 +199,13 @@ html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-prese
   border-color: rgba(170, 163, 198, 0.18) !important;
   backdrop-filter: blur(10px);
 }
-html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body :is(.settings-modal-container, [role="dialog"], [role="menu"][data-open]) {
+html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body :is(.settings-modal-container, [role="dialog"]) {
   background-color: rgba(20, 22, 33, 0.92) !important;
   backdrop-filter: blur(22px) saturate(1.2);
+}
+html[data-ag-theme-mode="dark"][data-ag-dark-preset="cosmos"]:not([data-ag-preset="native"]) body [role="menu"][data-open] {
+  background-color: rgba(20, 22, 33, 0.94) !important;
+  backdrop-filter: blur(8px);
 }
 
 /* 5. 白夜星云（Light Nebula）：浅色模式激活 data-ag-preset="cosmos" */
@@ -278,9 +282,13 @@ html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body .agy-card {
   border-color: rgba(27, 30, 54, 0.08) !important;
   backdrop-filter: blur(10px);
 }
-html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body :is(.settings-modal-container, [role="dialog"], [role="menu"][data-open]) {
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body :is(.settings-modal-container, [role="dialog"]) {
   background-color: rgba(250, 249, 254, 0.94) !important;
   backdrop-filter: blur(22px) saturate(1.15);
+}
+html:not([data-ag-theme-mode="dark"])[data-ag-preset="cosmos"] body [role="menu"][data-open] {
+  background-color: rgba(250, 249, 254, 0.96) !important;
+  backdrop-filter: blur(8px);
 }
 
 /* 6. 宇宙主题专属输入框边缘鼠标光晕 */

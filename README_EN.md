@@ -2,7 +2,7 @@
   <a href="README.md">简体中文</a> | <strong>English</strong> | <a href="CHANGELOG.md">Changelog</a> | <a href="LICENSE">GPL-3.0 License</a> | <a href="THIRD_PARTY_NOTICES.md">Third-Party Notices</a>
 </p>
 
-# Google Antigravity 2.0+ macOS Theme & Enhancement Suite (v1.8.01)
+# Google Antigravity 2.0+ macOS Theme & Enhancement Suite (v1.8.10)
 
 <p align="center"><sub>Formerly <code>antigravity-zh-enhanced</code>, now renamed to <code>antigravity-theme-suite</code> (legacy URLs redirect automatically on GitHub and remain allowlisted by the in-app updater).</sub></p>
 
@@ -16,7 +16,7 @@ An open-source, deeply integrated **UI theme and enhancement suite** for Google 
 > - **Removed**: Legacy static dictionaries (`data/*`, `assets/dictionary.json`), dynamic regex rules (`assets/dynamic_regex.json`), full-page DOM `MutationObserver` translator, Electron native menu/dialog string replacement, and the redundant `[ EN | 中文 ]` switcher row (any legacy `i18n.override.json` in `patch_user/` is left untouched on disk and simply ignored).
 > - **Native Official Locales**: Whatever language you select in official Antigravity settings (Traditional Chinese, English, etc.) renders completely natively with zero DOM translation overhead.
 > - **Clean Chinese Enhancement UIs**: All patch-owned UIs (Settings drawer, live metrics, Context Observer, Neko widget, splash, updater) remain crisp Chinese and stay compatible with official multi-language selectors (`Usage / 用量 / 配額`, `檢視用量`, `低/中/高/特高/最高`, `佇列`, `選擇專案`, etc.).
-> - **10 Bug Fixes Included in `v1.8.00`**: Includes fixing the Effort Slider hiding `Settings → Models` submenus, disabling IDE reverse-proxy 404 requests on Desktop, keeping `Follow System` working across React remounts, blocking background update checks when disabled, and more (full notes in [`CHANGELOG.md`](CHANGELOG.md)).
+> - **Deep Performance Overhaul & Stability Fixes in `v1.8.10`**: Rebuilt the Reasoning Effort Slider onto a **pure GPU `translate3d` compositing pipeline** (zero per-frame `clip-path`, zero gradient re-rasterization, zero global `:has()` selector storms, 240Hz `pointermove` rAF coalescing, Claude dither caching/throttling, and lighter `blur(8px)` Cosmo Dual menus), plus 5-site Orchestrator/multi-locale effort disambiguation, leak-free `enabled: false <-> true` hot-toggle lifecycle, `upstream_file_preview/` runtime mirroring, and SVG geometric fallback in `quota-bar.js` (full notes in [`CHANGELOG.md`](CHANGELOG.md)).
 
 ---
 
@@ -33,7 +33,7 @@ An open-source, deeply integrated **UI theme and enhancement suite** for Google 
 ### 1. Lightweight Architecture, Official Locale Compatibility & Auto-Repatch
 
 - **Retired Invasive DOM Localization**: Following Google's built-in multi-language support, the legacy full-page DOM dictionary engine, dynamic regexes, native menu string replacement, and redundant language switcher row have been removed for zero DOM translation overhead and clean compatibility with official `zh-TW`, `en`, and other locales; patch-owned enhancement panels remain clean Chinese.
-- **Cross-Locale Hardening & Stability (`v1.8.00`)**: Adapted through Antigravity `2.43.1`, covering Context Ring `Usage / 用量 / 配額`, Neko `2.41.1+` permission cards and Traditional Chinese buttons, Effort Slider `檢視用量 / 用量` 300ms hover guard & CJK effort parsing, `佇列` queue detection, plus 10 high/medium/low-priority bug fixes (details in [`CHANGELOG.md`](CHANGELOG.md)).
+- **Cross-Locale Hardening & Stability (`v1.8.00` / `v1.8.10`)**: Adapted through Antigravity `2.43.1`, covering Context Ring `Usage / 用量 / 配額`, Neko `2.41.1+` permission cards and Traditional Chinese buttons, Effort Slider `[data-testid="model-selector-view-usage"]` 300ms hover guard & 5-site CJK/Orchestrator effort disambiguation, language-agnostic SVG `path[d]` fallback in `quota-bar.js`, leak-free `enabled: false <-> true` hot toggling, and full `upstream_file_preview/` mirroring in `patch_runtime` (details in [`CHANGELOG.md`](CHANGELOG.md)).
 - **Auto-Repatch & Deadlock Healing**: Includes TanStack Router settings modal deadlock healing, double-zoom shortcut guard, ASAR 4-byte alignment support, and the macOS "Restart to Update" signature bridge with a `~/.gemini/antigravity/patch_runtime/` local mirror (`autoRepatchOnUpdate`).
 
 ---
@@ -100,9 +100,12 @@ An open-source, deeply integrated **UI theme and enhancement suite** for Google 
 
 ---
 
-### 7. Performance-Tuned Reasoning Effort Slider (`Codex` / `Claude`)
+### 7. Pure-GPU Reasoning Effort Slider (`Codex` / `Claude` · Rebuilt in `v1.8.10`)
 
-- Integrates the original MIT `LLYSH-HANNARI` slider with dedicated Electron rendering optimizations (`requestAnimationFrame` Fiber snapshot caching, scoped DOM observation, removal of expensive per-particle blur shadows, and `contain: layout style`). Right-click the slider to customize animation and ticks.
+- Integrates the MIT `LLYSH-HANNARI` slider with a full **`v1.8.10`** rendering and multi-locale overhaul:
+  - **Pure GPU Compositing**: Replaces per-frame `clip-path`, gradient rebuilds, and cascading CSS variables with a 3-layer `translate3d` reveal mask, static pre-baked gradients, and a dedicated `.ces-track-glow` compositing layer; removes global `body:has()` / `menuitem:has()` selector storms;
+  - **Silky High-Refresh Dragging**: Coalesces 120Hz/240Hz `pointermove` bursts per `rAF`, disables CSS transitions and skips unchanged-detent React Fiber walks while dragging, caches & throttles Claude's 2D dither canvas (20fps drag / 30fps idle), and lowers open Cosmo Dual menu `backdrop-filter` to `blur(8px)`;
+  - **Exact Geometry & Multi-Locale Accuracy**: Measures real track width on initial mount + repaints on `ResizeObserver`, keeps Codex starfield stage aligned when switching from Claude at the same effort ratio, and preserves localized effort labels across all 5 standard & Orchestrator DOM sites (`zh-TW` / `zh-CN` / `ja` / `ko` / `en`). Right-click the slider to customize animation and ticks.
 
 | Gemini / Codex Stardust | Claude Pixel Dither |
 | :---: | :---: |
@@ -177,7 +180,7 @@ https://github.com/ChipsWang1226/antigravity-theme-suite
 git clone https://github.com/ChipsWang1226/antigravity-theme-suite.git
 cd antigravity-theme-suite
 
-# Install or upgrade to v1.8.01 (`v1.6.1+` can also be updated directly inside the app)
+# Install or upgrade to v1.8.10 (`v1.6.1+` can also be updated directly inside the app)
 python3 antigravity_patcher.py install
 ```
 
@@ -201,7 +204,7 @@ python3 antigravity_patcher.py status
 # Run integrity, patch_user hot-reload, syntax, and codesign checks
 python3 antigravity_patcher.py verify
 
-# Run built-in JavaScriptCore unit tests & 10,000-node DOM benchmark
+# Run built-in JavaScriptCore unit tests & component regression checks
 python3 test_suite.py
 
 # Losslessly restore the official English Antigravity desktop app
@@ -240,7 +243,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # Version metadata (current v1.8.01)
+├── version.json                  # Version metadata (current v1.8.10)
 ├── CHANGELOG.md                  # Release changelog & upgrade notes
 ├── docs/images/                  # Sectioned feature screenshots
 ├── src/                          # Modular patch sources (backend / runtime / plugins / styles)
@@ -258,7 +261,7 @@ python3 test_suite.py
 ├── build_assets.py               # Self-contained asset build script (reads src/ + upstream_*)
 ├── antigravity_patcher.py        # Zero-dependency Python 3 installer CLI (install / verify / status / restore)
 ├── restore_english.py            # One-click restore to official English app.asar
-├── test_suite.py                 # JavaScriptCore test suite & 10,000-node benchmark
+├── test_suite.py                 # JavaScriptCore test suite & component regression checks
 ├── LICENSE                       # GNU General Public License v3.0 (GPL-3.0-only)
 ├── NOTICE                        # GPL-3.0 copyright & modification notices
 ├── THIRD_PARTY_NOTICES.md        # Third-party open-source attributions & license index
@@ -286,6 +289,6 @@ Open-sourced under the [**GNU General Public License v3.0 (GPL-3.0-only)**](LICE
 
 ## ⚠️ Disclaimer
 
-- This is an unofficial community localization and UI enhancement tool, not affiliated with Google or the Antigravity team.
+- This is an unofficial community theme and UI enhancement tool, not affiliated with Google or the Antigravity team.
 - Installation modifies `/Applications/Antigravity.app/Contents/Resources/app.asar` locally with ad-hoc codesigning (`codesign --force --deep --sign -`) while keeping an official `app.asar.bak` backup. You can restore anytime via `python3 restore_english.py` or by reinstalling the official app.
 - Use at your own discretion.

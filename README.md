@@ -2,7 +2,7 @@
   <strong>简体中文</strong> | <a href="README_EN.md">English</a> | <a href="CHANGELOG.md">更新日志</a> | <a href="LICENSE">GPL-3.0 协议</a> | <a href="THIRD_PARTY_NOTICES.md">第三方署名</a>
 </p>
 
-# Google Antigravity 2.0+ macOS 主题美化与功能增强整合包 (v1.8.01)
+# Google Antigravity 2.0+ macOS 主题美化与功能增强整合包 (v1.8.10)
 
 <p align="center"><sub>原仓库名：<code>antigravity-zh-enhanced</code>，现已更名为 <code>antigravity-theme-suite</code>（旧链接由 GitHub 自动跳转，旧版应用内更新器保持兼容）</sub></p>
 
@@ -16,7 +16,7 @@
 > - **已彻底移除**：旧版静态词典（`data/*`、`assets/dictionary.json`）、动态正则引擎（`assets/dynamic_regex.json`）、整页 DOM `MutationObserver` 翻译器、Electron 原生菜单/弹窗文案硬替换，以及整合包内多余的 `[ EN | 中文 ]` 语言切换开关（原用户目录 `i18n.override.json` 仍安全保留在磁盘、不会被删除，但不再读取）。
 > - **官方界面原样呈现**：你在 Antigravity 官方设置中选择什么语言（繁体中文、英文等），客户端就原汁原味显示什么语言——零翻译性能损耗、零官方升级错翻风险。
 > - **自绘增强面板保持清晰中文**：所有由本整合包绘制的增强 UI（设置抽屉、性能指标、上下文观察窗、猫娘挂件、开屏与更新窗）继续保持清晰简体中文，并全面适配官方多语言下的选择器与文案（如 `Usage / 用量 / 配額`、`檢視用量`、`低/中/高/特高/最高`、`佇列` 与 `選擇專案` 等）。
-> - **v1.8.00 同步修复 10 项缺陷**：包括修复推理滑条屏蔽「设置 → 模型」二级子菜单、禁用桌面端 IDE 反向代理误请求、修复「跟随系统」开关重渲染失灵、关闭自动检查更新彻底拦截后台联网等（完整细节见 [`CHANGELOG.md`](CHANGELOG.md)）。
+> - **v1.8.10 深度性能优化 & 大规模稳定性修复**：推理等级滑块全面重构为**纯 GPU `translate3d` 合成管线**（零 `clip-path`、零每帧渐变重绘、零全局 `:has()` 选择器风暴、240Hz 拖动 `rAF` 合帧、Claude 点阵缓存限帧与宇宙菜单模糊降载），并补齐 Orchestrator 全部 5 处多语言档位消歧、`enabled: false <-> true` 热禁用/热恢复零泄漏闭环、`patch_runtime` 镜像补齐 `upstream_file_preview/` 与配额条 SVG 几何兜底（完整更新明细见 [`CHANGELOG.md`](CHANGELOG.md)）。
 
 ---
 
@@ -33,7 +33,7 @@
 ### 1. 轻量化架构、官方多语言原生兼容 & 更新自适应
 
 - **告别侵入式 DOM 汉化**：顺应 Google 官方内置多语言支持，已移除旧版整页 DOM 词典、动态正则与原生菜单替换逻辑（及整合包内冗余的语言切换开关），零 DOM 翻译开销，完整兼容官方繁体中文、英文等界面；补丁自绘增强界面保持清晰简体中文。
-- **全组件多语言兼容与稳定性加固（`v1.8.00`）**：适配 Antigravity `2.43.1`，覆盖上下文圆环弹窗 `Usage / 用量 / 配額`、猫娘 `2.41.1+` 权限确认与繁中按钮探测、推理滑块 `檢視用量 / 用量` 300ms 防误触与繁/简档位解析、宠物/氛围排队态「佇列」兼容，并集中修复 10 项高/中/低优先级 Bug（见 [`CHANGELOG.md`](CHANGELOG.md)）。
+- **全组件多语言兼容与稳定性加固（`v1.8.00` / `v1.8.10`）**：适配 Antigravity `2.43.1`，覆盖上下文圆环弹窗 `Usage / 用量 / 配額`、猫娘 `2.41.1+` 权限确认与繁中按钮探测、推理滑块 `[data-testid="model-selector-view-usage"]` + 多语言 300ms 防误触与英/繁/简/日/韩 5 处（含 Orchestrator）档位消歧、配额条主题栏 SVG 几何兜底、`enabled: false <-> true` 热切换零泄漏闭环与 `patch_runtime` 全插件镜像同步（完整修复记录见 [`CHANGELOG.md`](CHANGELOG.md)）。
 - **更新自适应与死锁修复**：内置 TanStack Router 设置弹窗假死自愈、防双倍缩放快捷键保护、ASAR 4 字节对齐读写修复，以及 macOS「重启以更新」签名校验桥接与 `~/.gemini/antigravity/patch_runtime/` 更新后自动续打镜像（支持失败自动回滚与 `autoRepatchOnUpdate` 开关）。
 
 ---
@@ -101,9 +101,12 @@
 
 ---
 
-### 7. 原版推理等级滑块（Codex / Claude Effort Slider）
+### 7. 原版推理等级滑块（Codex / Claude Effort Slider · `v1.8.10` 纯 GPU 流畅重构）
 
-- 集成原版 `LLYSH-HANNARI` 推理等级滑块并完成 4 项性能专项优化（`requestAnimationFrame` Fiber 快照缓存、作用域限定 DOM 监听、移除高耗星光粒子模糊重绘、`contain: layout style`），右键滑条可自定义动画与刻度样式。
+- 集成原版 `LLYSH-HANNARI` 推理等级滑块，并在 **`v1.8.10`** 完成深度渲染管线重构与多语言加固：
+  - **纯 GPU 合成热路径**：以三层 `translate3d` 揭露遮罩 + 静态预烘焙渐变 + 独立 `.ces-track-glow` 外发光层取代每帧 `clip-path`、动态渐变重绘与父级 CSS 变量级联；彻底移除全局 `body:has()` / `menuitem:has()` 选择器风暴；
+  - **高刷顺滑跟手**：拖动 `pointermove` `rAF` 合帧、拖动期临时禁过渡并跳过未跨档 React Fiber 遍历、Claude 点阵 2D Context 缓存限帧（20fps 拖动 / 30fps 空闲），并联动将宇宙双境下拉菜单 `backdrop-filter` 降至 `blur(8px)`；
+  - **几何与多语言精准适配**：首帧实测真实轨道宽度 + `ResizeObserver` 动态重绘（杜绝窄/宽菜单圆钮偏移或越界）、跨模型切回星尘坐标即时对齐，支持繁中 / 简中 / 日语 / 韩语及 Orchestrator 全部 5 处档位显示。右键滑条可自定义动画与刻度样式。
 
 | Gemini / Codex 星尘特效 | Claude 像素抖动（Dither）特效 |
 | :---: | :---: |
@@ -178,7 +181,7 @@ https://github.com/ChipsWang1226/antigravity-theme-suite
 git clone https://github.com/ChipsWang1226/antigravity-theme-suite.git
 cd antigravity-theme-suite
 
-# 安装或升级到 v1.8.01 整合包（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
+# 安装或升级到 v1.8.10 整合包（`v1.6.1+` 亦可在客户端更新窗口内一键升级）
 python3 antigravity_patcher.py install
 ```
 
@@ -241,7 +244,7 @@ python3 test_suite.py
 
 ```text
 .
-├── version.json                  # 版本信息文件（当前 v1.8.01）
+├── version.json                  # 版本信息文件（当前 v1.8.10）
 ├── CHANGELOG.md                  # 版本更新日志（含升级说明）
 ├── docs/images/                  # 分区功能预览截图
 ├── src/                          # 模块化补丁源码（backend / runtime / plugins / styles）
@@ -287,6 +290,6 @@ python3 test_suite.py
 
 ## ⚠️ 免责声明
 
-- 本项目为非官方社区汉化与界面增强工具，与 Google 或 Antigravity 官方团队无任何关联。
+- 本项目为非官方社区主题美化与界面增强工具，与 Google 或 Antigravity 官方团队无任何关联。
 - 安装过程仅在本地修改 `/Applications/Antigravity.app/Contents/Resources/app.asar` 并执行本地自签名（`codesign --force --deep --sign -`），同时会自动留存官方原版备份 `app.asar.bak`，可随时通过 `python3 restore_english.py` 或重新覆盖安装官方客户端完整恢复。
 - 使用前建议确认系统已备好还原方式；对于因使用非官方客户端修改导致的任何直接或间接影响，请使用者自行评估与承担。
